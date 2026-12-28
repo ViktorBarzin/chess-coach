@@ -18,8 +18,6 @@ log = logging.getLogger("chess_coach_engine.queue")
 
 STALE_AFTER = "2 minutes"
 MAX_ATTEMPTS = 2
-DEFAULT_NODES = 200_000  # analysis.budget-config
-DEFAULT_MOVE_NODES = 100_000
 REPO_CONTRACT_SQL = Path(__file__).resolve().parents[2] / "contract" / "sql"
 
 
@@ -30,7 +28,12 @@ class Job:
     target: str
     player_id: str | None
     priority: int
-    attempts: int
+    attempts: int  # claims so far: with status = 'running', the fence results are written under
+    handbacks: int  # claims a stopping worker handed back, which do not count toward giving up
+
+    @property
+    def tries(self) -> int:
+        return self.attempts - self.handbacks
 
 
 @dataclass(frozen=True)
@@ -76,16 +79,18 @@ def claim(conn: Conn, sql: str) -> Job | None:
 
 
 def budgets(conn: Conn) -> Budgets:
-    """engine.nodes and engine.move_nodes from app_setting, read at each claim."""
+    """engine.nodes and engine.move_nodes from app_setting, read before each claim. The defaults
+    are seeded by drizzle/0001_seed_app_settings.sql; a missing row is a broken deployment, so
+    this raises rather than falling back, as src/server/app-settings.server.ts does."""
     rows = dict(
         conn.execute(
             "SELECT key, value FROM app_setting WHERE key IN ('engine.nodes', 'engine.move_nodes')"
         ).fetchall()
     )
-    return Budgets(
-        int(rows.get("engine.nodes", DEFAULT_NODES)),
-        int(rows.get("engine.move_nodes", DEFAULT_MOVE_NODES)),
-    )
+    for key in ("engine.nodes", "engine.move_nodes"):
+        if key not in rows:
+            raise LookupError(f"app_setting {key} is missing")
+    return Budgets(int(rows["engine.nodes"]), int(rows["engine.move_nodes"]))
 
 
 def game_moves(conn: Conn, game_id: str) -> list[str]:
@@ -133,7 +138,7 @@ def _give_back(conn: Conn, job: Job, reason: str) -> Swept:
         "SELECT 1 FROM engine_job WHERE kind = %s AND target = %s AND status = 'queued'",
         (job.kind, job.target),
     ).fetchone()
-    if job.attempts < MAX_ATTEMPTS and queued_twin is None:
+    if job.tries < MAX_ATTEMPTS and queued_twin is None:
         conn.execute(
             "UPDATE engine_job SET status = 'queued', heartbeat_at = NULL WHERE id = %s", (job.id,)
         )
@@ -154,8 +159,10 @@ def _give_back(conn: Conn, job: Job, reason: str) -> Swept:
 
 
 def hand_back(conn: Conn, job_ids: list[str]) -> int:
-    """On SIGTERM: the stopping worker's running jobs go back to queued at once, with the claim's
-    attempt undone, so a rollout costs no attempt and no 2-minute wait (queue.survives-restart).
+    """On SIGTERM: the stopping worker's running jobs go back to queued at once, with the claim
+    counted as a handback, so a rollout costs no attempt and no 2-minute wait
+    (queue.survives-restart). attempts still grows with every claim, so the next claim gets a new
+    fence and the stopping worker can no longer write results for this one.
     A job whose (kind, target) is queued again already is a leftover and ends failed, as in the
     sweep. Returns how many jobs were handed back."""
     if not job_ids:
@@ -175,7 +182,7 @@ def hand_back(conn: Conn, job_ids: list[str]) -> int:
             if queued_twin is None:
                 conn.execute(
                     "UPDATE engine_job SET status = 'queued', heartbeat_at = NULL, "
-                    "attempts = greatest(attempts - 1, 0) WHERE id = %s",
+                    "handbacks = handbacks + 1 WHERE id = %s",
                     (job.id,),
                 )
             else:
@@ -269,7 +276,7 @@ def _fields(job: Job, reason: str) -> dict[str, object]:
     }
 
 
-_JOB_COLUMNS = "id, kind, target, player_id, priority, attempts"
+_JOB_COLUMNS = "id, kind, target, player_id, priority, attempts, handbacks"
 
 
 def _job(row: dict[str, Any]) -> Job:
@@ -281,4 +288,5 @@ def _job(row: dict[str, Any]) -> Job:
         row["player_id"],
         int(row["priority"]),
         int(row["attempts"]),
+        int(row["handbacks"]),
     )

@@ -3,8 +3,10 @@
 -- Classes 0 and 1: oldest job first. Classes 2 and 3: the Player whose
 -- active linked_account.engine_turn_at is oldest (never served first), then
 -- that Player's newest Game (backfill.newest-first, queue.round-robin); the
--- same statement stamps that Player's turn. A claimed `game` job also sets
--- its analysis row to running.
+-- same statement stamps that Player's turn. A job with no Player (its Player
+-- left and no one else holds its Game) has no turn: it waits for every
+-- Player's work in its class. A claimed `game` job also sets its analysis
+-- row to running.
 WITH next AS (
 	SELECT j.id
 	FROM engine_job j
@@ -12,6 +14,7 @@ WITH next AS (
 	LEFT JOIN game g ON g.id = split_part(j.target, ':', 1)
 	WHERE j.status = 'queued' AND j.priority = $1::smallint
 	ORDER BY
+		CASE WHEN $1::smallint IN (2, 3) THEN j.player_id IS NULL END,
 		CASE WHEN $1::smallint IN (2, 3) THEN a.engine_turn_at END ASC NULLS FIRST,
 		CASE WHEN $1::smallint IN (2, 3) THEN j.player_id END,
 		CASE WHEN $1::smallint IN (2, 3) THEN g.end_time END DESC NULLS LAST,

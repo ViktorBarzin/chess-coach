@@ -10,6 +10,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import chess.engine
+import psycopg
 
 from . import queue
 from .analyse import analyse_game, analyse_moves, engine_version, fen_before, open_engine
@@ -31,11 +32,12 @@ def run_one(
 ) -> Job | None:
     """Claim one job, analyse it and write its results; None when the queue is empty.
     An error gives the job back at once, as the sweep would."""
+    # Before the claim: a broken setting stops the worker without costing a job an attempt.
+    budgets = queue.budgets(conn)
     job = queue.claim(conn, sql)
     if job is None:
         return None
     on_claim(job)
-    budgets = queue.budgets(conn)
     try:
         if job.kind == "game":
             evals = analyse_game(engine, queue.game_moves(conn, job.target), budgets.nodes)
@@ -116,10 +118,20 @@ class Worker:
             try:
                 body()
                 delay = 1.0
+                continue
+            except psycopg.OperationalError:
+                # WARNING, not ERROR: a database outage restarts every thread once per backoff
+                # step, and only ERROR reaches GlitchTip. Jobs it holds up still give up with an
+                # ERROR line (queue.gives-up).
+                log.warning(
+                    f"{name} lost the database; restarting",
+                    exc_info=True,
+                    extra={"retry_in_s": delay},
+                )
             except Exception:
                 log.exception(f"{name} stopped; restarting", extra={"retry_in_s": delay})
-                self.stop.wait(delay)
-                delay = min(delay * 2, 60.0)
+            self.stop.wait(delay)
+            delay = min(delay * 2, 60.0)
 
     def _jobs(self) -> None:
         def body() -> None:

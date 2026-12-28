@@ -24,7 +24,8 @@ import {
 	playerGame,
 } from "./db/schema.server";
 import { runChesscomJob } from "./import.server";
-import { getLinkedAccount, linkAccount } from "./link.server";
+import { linkAccount } from "./link.server";
+import { meView } from "./player.server";
 
 // A Backfill of 300 Games parses each PGN with chess.js: a few seconds.
 setDefaultTimeout(30_000);
@@ -178,7 +179,7 @@ describe.skipIf(!testDatabaseUrl)("Linked Account", () => {
 				.insert(linkedAccount)
 				.values({ playerId: "p1", username: "rivalplayer", active: true }),
 		).rejects.toThrow();
-		expect(await getLinkedAccount(env.db, "p1")).toEqual({
+		expect(await meView(env.db, "p1")).toMatchObject({
 			account: {
 				username: "emptyplayer",
 				linkedAt: after(1000).toISOString(),
@@ -189,6 +190,21 @@ describe.skipIf(!testDatabaseUrl)("Linked Account", () => {
 				{ username: "smallplayer", setAsideAt: after(1000).toISOString() },
 			],
 		});
+	});
+
+	test("link.one-account: two links at once for different usernames both succeed, one ends active", async () => {
+		const deps = testDeps(env.db);
+		const results = await Promise.all([
+			linkAccount(env.db, deps.send, "p1", "smallplayer", NOW),
+			linkAccount(env.db, deps.send, "p1", "emptyplayer", NOW),
+		]);
+		expect(results.map((r) => r.kind)).toEqual(["linked", "linked"]);
+		const all = await rows("p1");
+		expect(all.map((r) => r.username).sort()).toEqual([
+			"emptyplayer",
+			"smallplayer",
+		]);
+		expect(all.filter((r) => r.active)).toHaveLength(1);
 	});
 
 	test("link.switch-keeps-work: switching sets the old account aside with its Games and stops its imports", async () => {
@@ -283,5 +299,42 @@ describe.skipIf(!testDatabaseUrl)("Linked Account", () => {
 				data: { playerId: "p1", backfillDone: true },
 			}),
 		);
+	});
+
+	test("queue.new-games-first: a switch-back after a long time away queues only the last day's Games as new", async () => {
+		await linkAndImport("p1", "smallplayer");
+		await linkAndImport("p1", "emptyplayer", after(DAY));
+		const away = makeGame({
+			seed: 12,
+			white: "SmallPlayer",
+			black: "Y",
+			endTime: after(60 * DAY),
+		});
+		const lastNight = makeGame({
+			seed: 13,
+			white: "Z",
+			black: "SmallPlayer",
+			endTime: after(90 * DAY - 3_600_000),
+		});
+		env.fake.addGame("smallplayer", away);
+		env.fake.addGame("smallplayer", lastNight);
+		// The Player opens the app to switch back: they are active.
+		await env.db
+			.update(player)
+			.set({ lastSeenAt: after(90 * DAY) })
+			.where(eq(player.id, "p1"));
+		await linkAndImport("p1", "smallplayer", after(90 * DAY));
+
+		const priority = async (gameId: string) =>
+			(
+				await env.db
+					.select({ priority: engineJob.priority })
+					.from(engineJob)
+					.where(eq(engineJob.target, gameId))
+			)[0]?.priority;
+		// Months of catch-up wait their turn with the Backfills, so they do not
+		// hold up other active Players' new Games.
+		expect(await priority(away.uuid)).toBe(2);
+		expect(await priority(lastNight.uuid)).toBe(0);
 	});
 });

@@ -187,7 +187,7 @@ A Player can delete their account and everything chess-coach holds about them.
 - **analysis.budget-config**: The search budget MUST be a setting, default 200,000 nodes per position, changeable without a release; each Analysis records the budget it used.
 - **analysis.best-line**: For every position the Analysis MUST keep the engine's best move and its continuation, at least 8 half-moves when the game allows.
 - **analysis.all-moves-in-mistakes**: For every Mistake position the Analysis MUST also keep the win chance after each legal move, so a Drill answer can be judged with no engine at hand.
-- **queue.new-games-first**: New Games of active Players MUST be analysed before any Backfill Game, oldest arrival first.
+- **queue.new-games-first**: New Games of active Players MUST be analysed before any Backfill Game, oldest arrival first. A Game that ended more than a day before it was imported, such as one played while its account was set aside, is analysed with the Backfill Games.
 - **queue.round-robin**: Backfill Games MUST be analysed one Game at a time from each Backfilling Player in turn, newest first within each Player.
 - **queue.survives-restart**: A Game whose Analysis was interrupted MUST be analysed again in full; no Game may be lost or produce Mistakes twice.
 - **queue.gives-up**: A Game whose Analysis fails twice MUST be marked failed and skipped, and the failure MUST be reported to the operator.

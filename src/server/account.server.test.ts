@@ -217,6 +217,37 @@ describe.skipIf(!adminUrl)("account.server", () => {
 		).toEqual(["user-stayer"]);
 	});
 
+	test("access.delete-account: the leaver's queued jobs for a shared Game pass to a Player who links it", async () => {
+		await addPlayer(t.db, SUB, "hikaru");
+		await addPlayer(t.db, OTHER, "hikaru");
+		for (const id of ["both", "leaver-only"]) {
+			await addGame(t.db, {
+				id,
+				white: "hikaru",
+				black: "rival",
+				endTime: at("2026-12-01T10:00:00Z"),
+			});
+			await linkGame(t.db, SUB, id, "hikaru", "white");
+		}
+		await linkGame(t.db, OTHER, "both", "hikaru", "white");
+		await t.db.insert(engineJob).values([
+			{ kind: "game", target: "both", playerId: SUB, priority: 2 },
+			{ kind: "moves", target: "both:7", playerId: SUB, priority: 3 },
+			{ kind: "game", target: "leaver-only", playerId: SUB, priority: 2 },
+		]);
+
+		await deleteAccount(t.db, recordingSend().send, SUB);
+
+		const owners = Object.fromEntries(
+			(await t.db.select().from(engineJob)).map((j) => [j.target, j.playerId]),
+		);
+		expect(owners).toEqual({
+			both: OTHER,
+			"both:7": OTHER,
+			"leaver-only": null,
+		});
+	});
+
 	test("runCleanup is safe as a daily sweep: Games someone links stay", async () => {
 		await addPlayer(t.db, OTHER, "stayer");
 		await addAnalysedGame(t.db, OTHER, "stayer", {

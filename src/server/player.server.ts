@@ -10,7 +10,8 @@ import { linkedAccount, player } from "#/server/db/schema.server";
 import type { Db } from "#/server/db.server";
 import { currentSettings } from "#/server/log.server";
 
-const ACTIVE_MS = 7 * 24 * 60 * 60 * 1000;
+/** A Player who opened the app this recently is active (`import.active-cadence`). */
+export const ACTIVE_MS = 7 * 24 * 60 * 60 * 1000;
 
 /** Create the Player if new and stamp `last_seen_at = now`. */
 export async function ensurePlayer(

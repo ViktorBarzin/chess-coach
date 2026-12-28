@@ -19,9 +19,12 @@ import type { JobDeps, JobPayloads, Send } from "#/server/jobs/queues.server";
 /**
  * Delete the Player and their sign-in identity, then queue `cleanup`. The
  * `player` row cascades to linked_account, player_game, weakness_week and
- * log_entry; its engine jobs stay with a null Player, because another Player
- * may share the Game, and `cleanup` drops those whose Game goes. Deleting the
- * Better Auth user cascades to its sessions and accounts.
+ * log_entry. Its engine jobs outlive it, because another Player may share
+ * the Game: each passes to a Player who holds that Game, so it keeps its
+ * place in that Player's turn (`queue.round-robin`). A job no one else holds
+ * is left with a null Player, which the claim serves after every Player's
+ * work, and `cleanup` drops it with its Game. Deleting the Better Auth user
+ * cascades to its sessions and accounts.
  */
 export async function deleteAccount(
 	db: Db,
@@ -29,6 +32,16 @@ export async function deleteAccount(
 	playerId: string,
 ): Promise<void> {
 	await db.transaction(async (tx) => {
+		await tx.execute(sql`
+			update engine_job j set player_id = (
+				select pg.player_id from player_game pg
+				where pg.game_id = split_part(j.target, ':', 1)
+					and pg.player_id <> ${playerId}
+				order by pg.player_id
+				limit 1
+			)
+			where j.player_id = ${playerId}
+		`);
 		await tx.delete(player).where(eq(player.id, playerId));
 		const users = tx
 			.select({ id: authAccount.userId })

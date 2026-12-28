@@ -19,7 +19,7 @@
  * a complete month always means "the database holds this month".
  */
 import { getLogger } from "@viktorbarzin/log";
-import { and, eq, gte, lt, or, sql } from "drizzle-orm";
+import { and, eq, gt, gte, lt, or, sql } from "drizzle-orm";
 
 import { queryKeys } from "#/lib/query-keys";
 import {
@@ -38,17 +38,24 @@ import {
 import type { Db, Tx } from "#/server/db.server";
 import { enqueueGameAnalysis } from "#/server/engine-queue.server";
 import type { ChesscomJob, JobDeps, Send } from "#/server/jobs/queues.server";
+import { ACTIVE_MS, isActive } from "#/server/player.server";
 import { realtime } from "#/server/realtime.server";
 
 const log = getLogger("chess-coach.import");
 
 /** The Backfill imports at most this many Games (`backfill.scope`). */
 export const BACKFILL_GAMES = 300;
-/** A Player who opened the app this recently is active (`import.active-cadence`). */
-export const ACTIVE_MS = 7 * 86400_000;
 const ACTIVE_CHECK_MS = 15 * 60_000;
 const IDLE_CHECK_MS = 86400_000;
 const ON_OPEN_CHECK_MS = 5 * 60_000;
+/**
+ * A Game that ended longer than this before its check is a catch-up, such as
+ * the Games of an account switched back to after months away. It is queued
+ * with the Backfills, so it cannot hold up other active Players' new Games
+ * (`queue.new-games-first`). The daily check of an idle Player keeps a
+ * regular gap within it.
+ */
+const NEW_GAME_MS = IDLE_CHECK_MS;
 /**
  * chess.com files a Game in its archive a few seconds after it ends (the
  * current month has max-age 5 s), so a Game that ended just before a check
@@ -315,9 +322,16 @@ async function importNew(
 		for (const month of monthsBetween(monthOf(since), monthOf(now)))
 			games.push(...(await load(month)));
 		const fresh = games.filter((g) => g.endTime > since);
-		const active = now.getTime() - account.lastSeenAt.getTime() <= ACTIVE_MS;
+		// Priority 0 for a new Game of an active Player, 2 for the rest.
+		const cutoff = new Date(now.getTime() - NEW_GAME_MS);
+		const urgent = isActive(account.lastSeenAt, now)
+			? fresh.filter((g) => g.endTime > cutoff)
+			: [];
+		const later = fresh.filter((g) => !urgent.includes(g));
 		await deps.db.transaction(async (tx) => {
-			const added = await linkGames(tx, account, fresh, "new", active ? 0 : 2);
+			const added =
+				(await linkGames(tx, account, urgent, "new", 0)) +
+				(await linkGames(tx, account, later, "new", 2));
 			await tx
 				.update(linkedAccount)
 				.set({ lastCheckAt: now })
@@ -411,7 +425,7 @@ export async function scheduleChecks(deps: JobDeps): Promise<number> {
 						new Date(now.getTime() - IDLE_CHECK_MS),
 					),
 					and(
-						gte(player.lastSeenAt, activeSince),
+						gt(player.lastSeenAt, activeSince),
 						lt(
 							linkedAccount.lastCheckAt,
 							new Date(now.getTime() - ACTIVE_CHECK_MS),

@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 
+import { app } from "#/app.config";
 import { Page, useCurrentMe } from "#/components/app-shell";
 import { BackfillPanel } from "#/components/backfill-panel";
 import { LinkForm } from "#/components/link-form";
@@ -23,8 +24,8 @@ function Home() {
 			<Page title="Which chess.com account is yours?">
 				<section className="flex flex-col gap-4" data-testid="ask-username">
 					<p className="text-ink-soft">
-						chess-coach imports your blitz and rapid Games from it. Nobody asks
-						you to prove it is yours: chess.com Games are public.
+						{app.displayName} imports your blitz and rapid Games from it. Nobody
+						asks you to prove it is yours: chess.com Games are public.
 					</p>
 					<LinkForm />
 				</section>

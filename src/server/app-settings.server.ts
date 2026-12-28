@@ -2,7 +2,9 @@
  * Tunables read at run time from `app_setting` (data-model.md), so changing
  * one needs no release (`analysis.budget-config`). The defaults are seeded by
  * drizzle/0001_seed_app_settings.sql; a missing or malformed row is a broken
- * deployment, so it throws rather than falling back.
+ * deployment, so it throws rather than falling back. The engine budgets
+ * (`engine.*`) are read by the Python worker, which raises the same way
+ * (engine/chess_coach_engine/queue.py `budgets`).
  */
 import { inArray } from "drizzle-orm";
 import { z } from "zod";
@@ -11,12 +13,9 @@ import type { Thresholds } from "#/domain/types";
 import { appSetting } from "#/server/db/schema.server";
 import type { Db, Tx } from "#/server/db.server";
 
-const positiveInt = z.number().int().positive();
 const seconds = z.number().positive();
 
 const SETTINGS = {
-	"engine.nodes": positiveInt,
-	"engine.move_nodes": positiveInt,
 	"weakness.rushed_s": z.object({ blitz: seconds, rapid: seconds }),
 	"weakness.time_trouble_share": z.number().gt(0).lt(1),
 	"weakness.winning_line": z.number().gt(50).lte(100),
@@ -45,14 +44,6 @@ async function read<K extends Key>(
 		out[key] = parsed.data;
 	}
 	return out as Values<K>;
-}
-
-/** The engine budgets: nodes per position, and per legal move of a Mistake position. */
-export async function engineSettings(
-	db: Db | Tx,
-): Promise<{ nodes: number; moveNodes: number }> {
-	const v = await read(db, ["engine.nodes", "engine.move_nodes"]);
-	return { nodes: v["engine.nodes"], moveNodes: v["engine.move_nodes"] };
 }
 
 /** The Weakness Area thresholds the domain module judges Mistakes with. */

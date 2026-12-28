@@ -32,6 +32,7 @@ CREATE TABLE "engine_job" (
 	"priority" smallint NOT NULL,
 	"status" text DEFAULT 'queued' NOT NULL,
 	"attempts" smallint DEFAULT 0 NOT NULL,
+	"handbacks" smallint DEFAULT 0 NOT NULL,
 	"heartbeat_at" timestamp with time zone,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"finished_at" timestamp with time zone,

@@ -15,7 +15,7 @@ import type { Db, Tx } from "#/server/db.server";
 
 /**
  * Queue a Game for Analysis: 0 for a new Game of an active Player, 2 for a
- * Backfill Game. A Game whose Analysis is running or failed is left alone.
+ * Backfill Game or any other Game (`queue.new-games-first`). A Game whose Analysis is running or failed is left alone.
  * A Game already analysed gets no new job, but its `derived_at` is cleared
  * so `derive` runs again and finds the Mistakes of a side linked since
  * (`mistake.only-own-moves`, `import.one-copy`); derive's upserts make the

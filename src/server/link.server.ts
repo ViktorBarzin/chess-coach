@@ -6,9 +6,9 @@
  * it again brings them back and imports only Games after its last check
  * (`link.switch-back`).
  */
-import { and, desc, eq, ne } from "drizzle-orm";
+import { and, eq, ne } from "drizzle-orm";
 
-import type { LinkedAccountView, LinkResultView } from "#/lib/views";
+import type { LinkResultView } from "#/lib/views";
 import { ChesscomBusy, createChesscomClient } from "#/server/chesscom.server";
 import { linkedAccount, player } from "#/server/db/schema.server";
 import type { Db } from "#/server/db.server";
@@ -43,6 +43,14 @@ export async function linkAccount(
 			.insert(player)
 			.values({ id: playerId, createdAt: now, lastSeenAt: now })
 			.onConflictDoNothing();
+		// Serialise links of one Player: two at once would each set the
+		// other's row aside, then both make their own active
+		// (`link.one-account`).
+		await tx
+			.select({ id: player.id })
+			.from(player)
+			.where(eq(player.id, playerId))
+			.for("update");
 		await tx
 			.update(linkedAccount)
 			.set({ active: false, setAsideAt: now })
@@ -84,35 +92,4 @@ export async function linkAccount(
 	// ends and derive sends the same job.
 	await send("focus-weekly", { playerId, backfillDone: true });
 	return { kind: "linked", username, resumed };
-}
-
-export async function getLinkedAccount(
-	db: Db,
-	playerId: string,
-): Promise<{
-	account: LinkedAccountView | null;
-	setAside: { username: string; setAsideAt: string }[];
-}> {
-	const rows = await db
-		.select()
-		.from(linkedAccount)
-		.where(eq(linkedAccount.playerId, playerId))
-		.orderBy(desc(linkedAccount.setAsideAt));
-	const active = rows.find((r) => r.active);
-	return {
-		account: active
-			? {
-					username: active.username,
-					linkedAt: active.linkedAt.toISOString(),
-					lastCheckAt: active.lastCheckAt?.toISOString() ?? null,
-					backfillState: active.backfillState,
-				}
-			: null,
-		setAside: rows
-			.filter((r) => !r.active)
-			.map((r) => ({
-				username: r.username,
-				setAsideAt: (r.setAsideAt ?? r.linkedAt).toISOString(),
-			})),
-	};
 }

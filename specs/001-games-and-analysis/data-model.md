@@ -16,7 +16,7 @@ Postgres database `chess_coach`, schema in `src/server/db/schema.ts` (Drizzle). 
 | `move_eval` | `(game_id, ply, uci)` | `cp`, `mate`, `nodes` | Every legal move of a Mistake position (`analysis.all-moves-in-mistakes`). |
 | `mistake` | `(game_id, ply)` | `colour`, `fen`, `played`, `win_before`, `win_after`, `loss`, `phase`, `tags` (`rushed`, `time_trouble`, `missed_win`), `area` (the one it counts toward), `clock_left_cs`, `spent_cs`, `ready` | `ready` turns true when its `move_eval` rows exist. Mistake Drill IDs derive from this key (002). |
 | `game_flag` | `(game_id, colour)` | `peak_win`, `missed_win` | Game-level Missed Win (`weakness.missed-wins`). |
-| `engine_job` | `id` (uuid) | `kind` (`game`, `moves`, `position`), `target`, `player_id`, `priority` (0 to 4), `status` (`queued`, `running`, `done`, `failed`), `attempts`, `heartbeat_at`, `created_at`, `finished_at` | Unique `(kind, target)` where `status = 'queued'`. |
+| `engine_job` | `id` (uuid) | `kind` (`game`, `moves`, `position`), `target`, `player_id`, `priority` (0 to 4), `status` (`queued`, `running`, `done`, `failed`), `attempts` (claims), `handbacks` (claims handed back on SIGTERM, which do not count toward giving up), `heartbeat_at`, `created_at`, `finished_at` | Unique `(kind, target)` where `status = 'queued'`. |
 | `weakness_week` | `(player_id, week_start, candidate)` | `cost`, `games`, `thresholds` (jsonb), `picked` | Candidates: `opening`, `middlegame`, `endgame`, `rushed`, `time_trouble`, `missed_wins`. |
 | `log_entry` | `id` (uuid made on the device) | `player_id`, `seq` (bigserial, server order), `kind`, `made_at`, `device_id`, `payload` (jsonb), `received_at` | Append-only. 001 uses kind `setting` with payload `{key, value}`; keys `focus_override`, `target_rating.blitz`, `target_rating.rapid`, `time_zone`. 002 and 003 add kinds; 004 owns sync. |
 | `app_setting` | `key` | `value` (jsonb) | `engine.nodes`, `engine.move_nodes`, `weakness.rushed_s`, `weakness.time_trouble_share`, `weakness.winning_line`. |
@@ -27,7 +27,7 @@ Postgres database `chess_coach`, schema in `src/server/db/schema.ts` (Drizzle). 
 analysis:   queued ──claim──► running ──results──► done ──derive──► (derived_at set)
                                  │ no beat 2 min
                                  ▼
-                    queued, attempts+1 ──(attempts = 2)──► failed (reported)
+                    queued, attempts+1 ──(attempts - handbacks = 2)──► failed (reported)
 
 linked_account.backfill_state:  running ──all Backfill Games done or failed──► done
 ```

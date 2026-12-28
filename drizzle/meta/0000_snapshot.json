@@ -212,6 +212,13 @@
           "notNull": true,
           "default": 0
         },
+        "handbacks": {
+          "name": "handbacks",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
         "heartbeat_at": {
           "name": "heartbeat_at",
           "type": "timestamp with time zone",

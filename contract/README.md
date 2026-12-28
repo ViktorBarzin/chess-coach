@@ -19,7 +19,7 @@ Priorities: 0 new Game of an active Player, 1 `moves` job of a priority-0 Game, 
 `sql/claim.sql`, with `$1` the lowest priority class that has queued work:
 
 - Classes 0 and 1 take the oldest job first.
-- Classes 2 and 3 take the Player whose active `linked_account.engine_turn_at` is oldest, a Player never served first, then that Player's newest Game by `game.end_time DESC` (`backfill.newest-first`). The same statement sets `engine_turn_at = now()` for that Player (`queue.round-robin`).
+- Classes 2 and 3 take the Player whose active `linked_account.engine_turn_at` is oldest, a Player never served first, then that Player's newest Game by `game.end_time DESC` (`backfill.newest-first`). The same statement sets `engine_turn_at = now()` for that Player (`queue.round-robin`). A job with a null `player_id` has no turn and comes after every Player's jobs of its class: deleting an account first passes each of its jobs to another Player who holds the Game, so only jobs nobody holds are left null.
 - The claim sets `status = 'running'`, `attempts + 1` and `heartbeat_at = now()`, and for kind `game` sets `analysis.state = 'running'`.
 - The worker runs the file as written, with `$1` bound by Postgres (psycopg `RawCursor`), from `CONTRACT_SQL_DIR` (default `contract/sql`; the image sets `/app/contract/sql`). `engine/tests/test_queue.py` checks the order.
 
@@ -28,10 +28,10 @@ Two fixes to the plan's draft: the join to `linked_account` keeps only the activ
 ## Liveness
 
 - Beat: `UPDATE engine_job SET heartbeat_at = now()` every 15 s per running job.
-- Sweep, every 30 s by the worker: `running` with `heartbeat_at < now() - 2 min` goes to `queued`, or to `failed` when `attempts >= 2`, with an ERROR log line (`queue.gives-up`). For kind `game`, `analysis.state` follows: `queued` or `failed`. When a job for the same `(kind, target)` is already queued, the stale one becomes `failed` without an ERROR line and the queued one does the work.
+- Sweep, every 30 s by the worker: `running` with `heartbeat_at < now() - 2 min` goes to `queued`, or to `failed` when `attempts - handbacks >= 2`, with an ERROR log line (`queue.gives-up`). For kind `game`, `analysis.state` follows: `queued` or `failed`. When a job for the same `(kind, target)` is already queued, the stale one becomes `failed` without an ERROR line and the queued one does the work.
 - An error inside the analysis gives the job back at once by the same rule, so a Game whose analysis raises twice is `failed` too.
 - Results, `analysis` and `status = 'done'` are written only while the job is still `running` with the claim's `attempts`; a worker whose job the sweep gave back writes nothing (`queue.survives-restart`).
-- SIGTERM finishes nothing: the worker hands its running jobs back to `queued` with the claim's attempt undone (`analysis.state = 'queued'` for kind `game`), then exits, so a rollout costs no attempt. A job whose `(kind, target)` is queued already becomes `failed`, as in the sweep. If the hand-back fails, the sweep requeues the jobs after 2 minutes.
+- SIGTERM finishes nothing: the worker hands its running jobs back to `queued` with `handbacks + 1` (`analysis.state = 'queued'` for kind `game`), then exits, so a rollout costs no attempt. `attempts` is left as it is, so the next claim gets a new fence and the stopping worker can no longer write results. A job whose `(kind, target)` is queued already becomes `failed`, as in the sweep. If the hand-back fails, the sweep requeues the jobs after 2 minutes.
 - After each finished job: `NOTIFY engine_done, '<engine_job.id>'`. Not durable; the `derive` sweep in the jobs pod covers lost notifications.
 
 ## Scores

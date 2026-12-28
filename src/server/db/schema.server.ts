@@ -341,7 +341,10 @@ export const engineJob = pgTable(
 			.$type<"queued" | "running" | "done" | "failed">()
 			.notNull()
 			.default("queued"),
+		/** Claims so far; with `status` the fence a worker writes its results under. */
 		attempts: smallint("attempts").notNull().default(0),
+		/** Claims a stopping worker handed back: they do not count toward giving up. */
+		handbacks: smallint("handbacks").notNull().default(0),
 		heartbeatAt: at("heartbeat_at"),
 		createdAt: at("created_at").defaultNow().notNull(),
 		finishedAt: at("finished_at"),

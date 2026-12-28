@@ -114,6 +114,21 @@ def test_us3_2_queue_round_robin_a_player_joining_later_gets_the_next_turn(
     assert claim_order(conn, sql) == ["late-1", "a-2", "a-3"]
 
 
+def test_us3_2_queue_round_robin_a_job_with_no_player_waits_for_every_players_turn(
+    conn: Conn, sql: str
+) -> None:
+    """A job whose Player left and whose Game no other Player holds has no turn to wait for: it
+    must not go ahead of the Players who are backfilling."""
+    add_player(conn, "a")
+    for g, player, days in (("orphan", None, 0.5), ("a-1", "a", 1), ("a-2", "a", 2)):
+        add_game(conn, g, SHORT, end_days_ago=days)
+        add_job(conn, "game", g, player, 2, created_s_ago=10 if player is None else 0)
+    add_job(conn, "moves", "orphan:1", None, 3, created_s_ago=10)
+    add_job(conn, "moves", "a-1:1", "a", 3)
+
+    assert claim_order(conn, sql) == ["a-1", "a-2", "orphan", "a-1:1", "orphan:1"]
+
+
 def test_queue_claim_sets_running_attempts_heartbeat_and_analysis_state(
     conn: Conn, sql: str
 ) -> None:
@@ -174,10 +189,13 @@ def test_us3_3_queue_survives_restart_killed_mid_game_writes_nothing_and_is_rean
     stopping = [ln["body"] for ln in lines if ln["body"].startswith("engine worker stopping")]
     assert stopping == ["engine worker stopping; running jobs handed back"]
 
-    # Stopped mid-Game: nothing written, and the job is queued again at once with its attempt
-    # undone, so a rollout costs no attempt and no wait for the sweep.
+    # Stopped mid-Game: nothing written, and the job is queued again at once with its claim
+    # counted as a handback, so a rollout costs no attempt and no wait for the sweep.
     assert position_rows(conn, game["id"]) == []
-    assert job_row(conn, job_id) == ("queued", 0)
+    assert job_row(conn, job_id) == ("queued", 1)
+    assert conn.execute("SELECT handbacks FROM engine_job WHERE id = %s", (job_id,)).fetchone() == (
+        1,
+    )
     assert analysis_row(conn, game["id"])[0] == "queued"
 
     set_budgets(conn, NODES, NODES)
@@ -185,9 +203,24 @@ def test_us3_3_queue_survives_restart_killed_mid_game_writes_nothing_and_is_rean
 
     with open_engine() as engine:
         assert run_one(conn, engine, sql) is not None
-    assert job_row(conn, job_id) == ("done", 1)
+    assert job_row(conn, job_id) == ("done", 2)
     assert analysis_row(conn, game["id"]) == ("done", NODES, "Stockfish 19")
     assert position_rows(conn, game["id"]) == fixture_evals(game["id"])["positions"]
+
+
+def test_analysis_budget_config_a_missing_budget_stops_the_worker_before_any_claim(
+    conn: Conn, sql: str, engine
+) -> None:
+    """The budgets are seeded with the schema; a missing row is a broken deployment, not a cue to
+    analyse with a value nobody set."""
+    add_player(conn, "p")
+    add_game(conn, "g", SHORT)
+    job_id = add_job(conn, "game", "g", "p", 0)
+    conn.execute("DELETE FROM app_setting WHERE key = 'engine.nodes'")
+
+    with pytest.raises(LookupError, match="engine.nodes"):
+        run_one(conn, engine, sql)
+    assert job_row(conn, job_id) == ("queued", 0)
 
 
 def test_queue_survives_restart_hand_back_requeues_running_jobs_and_drops_a_leftover(
@@ -203,12 +236,41 @@ def test_queue_survives_restart_hand_back_requeues_running_jobs_and_drops_a_left
 
     assert queue.hand_back(conn, [mine.id, twin.id]) == 2
 
-    assert job_row(conn, mine.id) == ("queued", 0)
+    assert job_row(conn, mine.id) == ("queued", 1)
     assert job_row(conn, twin.id) == ("failed", 1)
     assert job_row(conn, other.id) == ("running", 1)  # another worker's job is not touched
     assert analysis_row(conn, "mine")[0] == "queued"
     assert analysis_row(conn, "twin")[0] == "queued"
     assert queue.hand_back(conn, [mine.id]) == 0  # no longer running: nothing to do
+
+
+def test_queue_survives_restart_a_handed_back_claim_can_no_longer_write_and_costs_no_attempt(
+    conn: Conn, sql: str, engine
+) -> None:
+    """The stopping worker may still finish its search after the hand-back: the next claim must
+    get a new fence, so only that claim's results are written. Hand-backs do not count toward
+    giving up."""
+    add_player(conn, "p")
+    add_game(conn, "g", SHORT)
+    add_job(conn, "game", "g", "p", 0)
+    stopping = queue.claim(conn, sql)
+    assert stopping is not None
+    assert queue.hand_back(conn, [stopping.id]) == 1
+    again = queue.claim(conn, sql)
+    assert again is not None and again.attempts != stopping.attempts
+
+    from chess_coach_engine.analyse import analyse_game
+
+    evals = analyse_game(engine, SHORT, NODES)
+    with pytest.raises(queue.LostJob):
+        queue.complete_game(conn, stopping, evals, NODES, "Stockfish 19")
+    assert position_rows(conn, "g") == []
+
+    # Two hand-backs, then one failed try: the job is still queued for its second try.
+    assert queue.hand_back(conn, [again.id]) == 1
+    third = queue.claim(conn, sql)
+    assert third is not None
+    assert queue.give_back(conn, third, "boom") == queue.Swept(third, "queued")
 
 
 def test_queue_survives_restart_sweep_requeues_only_jobs_with_no_beat_for_2_minutes(
@@ -393,3 +455,25 @@ def test_queue_a_shared_game_is_still_analysed_after_the_player_who_queued_it_le
         "queued": "done",
         "running": "done",
     }
+
+
+def test_queue_gives_up_a_database_outage_restarts_threads_with_warnings_not_errors(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Only ERROR lines reach GlitchTip. An outage restarts every thread once per backoff step,
+    so those restarts must not each become an event and bury the jobs that do give up."""
+    from chess_coach_engine.worker import Worker
+
+    worker = Worker("postgresql://nobody@127.0.0.1:1/none", None, processes=2, sql="")
+    with caplog.at_level(logging.WARNING, logger="chess_coach_engine.worker"):
+        threads = worker.start()
+        deadline = time.monotonic() + 10
+        while len(caplog.records) < 3 and time.monotonic() < deadline:
+            time.sleep(0.05)
+        worker.stop.set()
+        for t in threads:
+            t.join(5)
+    restarts = [r for r in caplog.records if "restarting" in r.getMessage()]
+    assert len(restarts) >= 3
+    assert {r.levelno for r in restarts} == {logging.WARNING}
+    assert all(r.exc_info for r in restarts)

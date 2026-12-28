@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
 
+import { app } from "#/app.config";
 import { Page, useCurrentMe } from "#/components/app-shell";
 import { settingEntry } from "#/components/device";
 import type { TimeClass } from "#/domain/types";
@@ -198,7 +199,7 @@ function DeleteAccount() {
 					aria-label="Confirm account deletion"
 				>
 					<p className="font-medium">
-						Delete everything chess-coach holds about you?
+						Delete everything {app.displayName} holds about you?
 					</p>
 					<div className="flex flex-wrap gap-2">
 						<button
