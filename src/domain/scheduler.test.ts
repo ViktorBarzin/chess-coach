@@ -3,7 +3,7 @@ import {
 	caseAnswers,
 	type GoldenFile,
 } from "../../scripts/make-scheduler-golden";
-import { isDue, replay, SCHEDULER_VERSION } from "./scheduler";
+import { replay, SCHEDULER_VERSION } from "./scheduler";
 import golden from "./scheduler.golden.json";
 import type { AnswerFact, Grade } from "./training-types";
 
@@ -66,15 +66,7 @@ describe("scheduler", () => {
 		expect(after("hard")).toBeLessThan(after("good"));
 	});
 
-	test("session.contents: a Drill with no Answers is new, not due", () => {
-		expect(isDue([], new Date("2030-01-01T00:00:00Z"))).toBe(false);
+	test("session.contents: a Drill with no Answers is new and has no date", () => {
 		expect(() => replay([])).toThrow();
-	});
-
-	test("session.contents: isDue is true from the due instant on", () => {
-		const answers = [answer("a", "2026-12-01T10:00:00.000Z", "again")];
-		const due = replay(answers).due;
-		expect(isDue(answers, new Date(due.getTime() - 1))).toBe(false);
-		expect(isDue(answers, due)).toBe(true);
 	});
 });

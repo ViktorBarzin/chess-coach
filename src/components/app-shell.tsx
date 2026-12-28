@@ -83,7 +83,7 @@ export function AppShell({
 								<Link
 									to={tab.to}
 									activeOptions={{ exact: tab.exact }}
-									className="flex h-12 items-center justify-center text-xs text-ink-soft"
+									className="flex h-12 items-center justify-center px-0.5 text-center text-[0.6875rem] leading-tight tracking-tight text-ink-soft min-[360px]:text-xs"
 									activeProps={{
 										className:
 											"font-semibold text-ink! underline decoration-2 underline-offset-8 decoration-board-dark",

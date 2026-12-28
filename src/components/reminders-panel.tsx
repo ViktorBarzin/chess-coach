@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { settingEntry } from "#/components/device";
 import { queryKeys } from "#/lib/query-keys";
@@ -25,6 +25,9 @@ export function RemindersPanel() {
 	});
 	const [draft, setDraft] = useState<string | null>(null);
 	const [iosHelp, setIosHelp] = useState(false);
+	/** The save a blur of the time field started, while it runs. */
+	const timeSave = useRef<Promise<unknown> | null>(null);
+	const [offQueued, setOffQueued] = useState(false);
 	const saved = () =>
 		Promise.all(
 			[queryKeys.reminders, queryKeys.me].map((queryKey) =>
@@ -74,10 +77,34 @@ export function RemindersPanel() {
 	const current = reminders.data.time;
 	const on = current !== null;
 	const time = draft ?? current ?? "19:00";
-	const busy = turnOn.isPending || turnOff.isPending;
+	const busy = turnOn.isPending || turnOff.isPending || offQueued;
+	// A time save keeps the switch live: the tap that blurred the time field
+	// is often the tap on the switch, and a disabled switch would drop it.
+	const switchBusy = offQueued || (busy && timeSave.current === null);
 	const failure = turnOn.error ?? turnOff.error;
 
+	function saveTime(next: string) {
+		const save = turnOn.mutateAsync(next).catch(() => {
+			// Shown from turnOn.error.
+		});
+		timeSave.current = save;
+		void save.finally(() => {
+			if (timeSave.current === save) timeSave.current = null;
+		});
+	}
+
 	function toggle() {
+		const pending = timeSave.current;
+		if (pending !== null) {
+			// Reminders are on while their time saves: turn them off after it,
+			// so the off entry is the later one.
+			setOffQueued(true);
+			void pending.then(() => {
+				setOffQueued(false);
+				turnOff.mutate();
+			});
+			return;
+		}
 		if (on) {
 			turnOff.mutate();
 			return;
@@ -103,7 +130,7 @@ export function RemindersPanel() {
 					aria-checked={on}
 					aria-label="Daily reminder"
 					data-testid="reminders-toggle"
-					disabled={busy}
+					disabled={switchBusy}
 					onClick={toggle}
 					className="h-11 rounded-md border border-ink px-4 font-medium disabled:opacity-50 aria-checked:bg-ink aria-checked:text-paper"
 				>
@@ -121,7 +148,11 @@ export function RemindersPanel() {
 							const next = e.target.value;
 							if (!/^\d\d:\d\d$/.test(next)) return;
 							setDraft(next);
-							if (on) turnOn.mutate(next);
+						}}
+						onBlur={() => {
+							// Save once the Player leaves the field, not on each
+							// keystroke: "08" passes through a valid "01:00" on its way.
+							if (on && draft !== null && draft !== current) saveTime(draft);
 						}}
 						className="num h-11 rounded-md border border-rule bg-paper px-3 text-base"
 					/>

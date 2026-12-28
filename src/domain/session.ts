@@ -27,8 +27,13 @@ import {
 } from "./training-types";
 import type { Candidate, Phase } from "./types";
 
-/** `session.time-budget`: the recent time per Drill is over this many Answers. */
+/** `session.time-budget`: the recent time per Drill is over this many Drills. */
 const RECENT_ANSWERS = 200;
+/**
+ * A gap between two Answers longer than this is a break between sittings,
+ * not the time one Drill took.
+ */
+const SITTING_GAP_MS = 10 * 60_000;
 
 /** The day holding `now` in `timeZone` (`session.daily`). */
 export function localDay(now: Date, timeZone: string): LocalDay {
@@ -42,22 +47,27 @@ export function localDay(now: Date, timeZone: string): LocalDay {
 }
 
 /**
- * The median time to the first move of the newest 200 Answers, in seconds,
- * the default with none. Pass the Answers made before today, so the
+ * The median time one whole Drill takes, in seconds, over the newest 200:
+ * the gap between an Answer and the one before it in the same sitting, so
+ * it covers the verdict, the best-line replay, Next and the next Drill's
+ * moves (an Answer's own `ms` is only the time to the first move). The
+ * default with no such gap. Pass the Answers made before today, so the
  * Session's size holds through the day.
  */
 export function secondsPerDrill(answers: readonly AnswerFact[]): number {
-	const ms = [...answers]
-		.sort(answerOrder)
+	const times = [...answers].sort(answerOrder).map((a) => Date.parse(a.madeAt));
+	const gaps = times
+		.slice(1)
+		.map((t, i) => t - (times[i] as number))
+		.filter((gap) => gap > 0 && gap <= SITTING_GAP_MS)
 		.slice(-RECENT_ANSWERS)
-		.map((a) => a.ms)
 		.sort((a, b) => a - b);
-	if (ms.length === 0) return SECONDS_PER_DRILL_DEFAULT;
-	const mid = Math.floor(ms.length / 2);
+	if (gaps.length === 0) return SECONDS_PER_DRILL_DEFAULT;
+	const mid = Math.floor(gaps.length / 2);
 	const median =
-		ms.length % 2 === 1
-			? (ms[mid] as number)
-			: ((ms[mid - 1] as number) + (ms[mid] as number)) / 2;
+		gaps.length % 2 === 1
+			? (gaps[mid] as number)
+			: ((gaps[mid - 1] as number) + (gaps[mid] as number)) / 2;
 	return median / 1000;
 }
 
@@ -69,6 +79,8 @@ export interface TrainingFacts {
 	newLimit: number;
 	puzzles: readonly PuzzleInfo[];
 	rating: number;
+	/** True before the Player's first Game is Analysed (`firstrun.puzzle-session`). */
+	firstRun: boolean;
 }
 
 /**
@@ -87,7 +99,7 @@ export function sessionInput(
 		more: number;
 		answers?: readonly AnswerFact[];
 		previous?: readonly SessionItem[];
-		currentId?: DrillId | null;
+		current?: SessionInput["current"];
 	},
 ): SessionInput {
 	const answers = opts.answers ?? facts.answers;
@@ -107,7 +119,8 @@ export function sessionInput(
 		seed: opts.seed,
 		more: opts.more,
 		previous: opts.previous,
-		currentId: opts.currentId,
+		current: opts.current,
+		firstRun: facts.firstRun,
 	};
 }
 
@@ -237,11 +250,10 @@ export function buildSession(input: SessionInput): SessionPlan {
 	}
 
 	// Focus extras: own new Mistake Drills of the Focus, then puzzles
-	// (`session.focus-extras`). With no Focus, or before the first Mistake
-	// Drill (`firstrun.puzzle-session`), any new Mistake Drill, then puzzles
+	// (`session.focus-extras`). With no Focus, or before the first Game is
+	// Analysed (`firstrun.puzzle-session`), any new Mistake Drill, then puzzles
 	// mixed across themes (`session.no-focus-fill`).
-	const firstRun = !input.drills.some((d) => d.kind === "mistake");
-	const extraFocus = firstRun ? null : focus;
+	const extraFocus = input.firstRun ? null : focus;
 	const reason: SessionReason = extraFocus === null ? "new" : "focus";
 	for (const d of fresh.slice(newLimit)) {
 		if (!fill.canTakeExtras) break;
@@ -312,7 +324,7 @@ export function buildSession(input: SessionInput): SessionPlan {
 		});
 	}
 
-	const ordered = keepPlaces(items, input.previous, input.currentId);
+	const ordered = keepPlaces(items, input.previous, input.current);
 	const estimatedSeconds = ordered.reduce((s, i) => s + cost(i.drillId), 0);
 	return {
 		day: input.day.date,
@@ -322,7 +334,7 @@ export function buildSession(input: SessionInput): SessionPlan {
 	};
 }
 
-function itemKey(item: SessionItem): string {
+function itemKey(item: Pick<SessionItem, "drillId" | "reason">): string {
 	return item.reason === "retry" ? `${item.drillId}#retry` : item.drillId;
 }
 
@@ -334,13 +346,11 @@ function itemKey(item: SessionItem): string {
 function keepPlaces(
 	fresh: SessionItem[],
 	previous: readonly SessionItem[] | undefined,
-	currentId: DrillId | null | undefined,
+	current: SessionInput["current"],
 ): SessionItem[] {
-	if (previous === undefined || currentId == null) return fresh;
-	let cut = previous.findIndex((i) => i.drillId === currentId && !i.answered);
-	if (cut < 0) {
-		cut = previous.map((i) => i.drillId).lastIndexOf(currentId);
-	}
+	if (previous === undefined || current == null) return fresh;
+	const key = itemKey(current);
+	const cut = previous.findIndex((i) => itemKey(i) === key);
 	if (cut < 0) return fresh;
 
 	const byKey = new Map(fresh.map((i) => [itemKey(i), i]));

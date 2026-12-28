@@ -152,8 +152,6 @@ export interface TrainingView {
 	drills: DrillInfo[];
 	/** Every Answer of those Drills. */
 	answers: AnswerFact[];
-	/** The board of each Mistake Drill in `drills`. */
-	mistakes: MistakeDrillView[];
 	/** Puzzles a Session may add as new, plus every puzzle in `drills`. */
 	puzzles: PuzzleInfo[];
 	/** True before the Player's first Game is Analysed (`firstrun.puzzle-session`). */

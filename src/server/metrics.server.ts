@@ -47,6 +47,8 @@ export const analysisLag: Histogram = registered(
  * Seconds from the minute a Player chose to the moment the reminders job
  * sent their reminder (`outcome.reminder-on-time`: 99% within 300 s). It
  * times the send; the push service's own delivery delay is not seen here.
+ * Observed only when the push service accepted at least one of the
+ * Player's pushes, so failed reminders never count as on time.
  */
 export const reminderSendDelay: Histogram = registered(
 	registry,
@@ -56,6 +58,26 @@ export const reminderSendDelay: Histogram = registered(
 			name: "chess_coach_reminder_send_delay_seconds",
 			help: "Seconds from a Player's reminder time to the reminder being sent.",
 			buckets: [5, 15, 30, 60, 90, 120, 180, 240, 300],
+			registers: [registry],
+		}),
+);
+
+/**
+ * One reminder push, by what the push service answered: `sent` (2xx),
+ * `gone` (404 or 410, the subscription is dropped), `refused` (any other
+ * status, such as 403 from a bad VAPID key), `unreachable` (no answer) or
+ * `no_keys` (a reminder was due but the pod has no VAPID keys).
+ * Alert on `refused`, `unreachable` and `no_keys`: they mean phones get
+ * nothing.
+ */
+export const reminderPushes: Counter<"outcome"> = registered(
+	registry,
+	"chess_coach_reminder_pushes_total",
+	() =>
+		new Counter({
+			name: "chess_coach_reminder_pushes_total",
+			help: "Reminder pushes sent to the push service, by outcome.",
+			labelNames: ["outcome"] as const,
 			registers: [registry],
 		}),
 );

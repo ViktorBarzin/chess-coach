@@ -160,6 +160,7 @@ The Player can ask for one notification a day at a time they choose, telling the
 - **focus-rule.rushed-wait**: While the Focus is Rushed Moves, each Mistake and Puzzle Drill MUST take no move for the first 5 seconds and MUST show the countdown.
 - **focus-rule.time-trouble-clock**: While the Focus is Time Trouble, each Mistake and Puzzle Drill MUST run a clock (default 10 seconds per move to find); a Drill whose clock runs out is not Solved.
 - **focus-rule.missed-wins-playout**: While the Focus is Missed Wins, a Mistake or Puzzle Drill whose position after the Player's Solving move is at or above the winning line MUST continue as a play-out against an engine running on the device, until the Player's win chance reaches 90% or they have made 15 moves; the Drill is Solved only if 90% is reached.
+  - If the device engine cannot start, the Drill is graded on the first move alone.
 - **focus-rule.phase-filter**: While the Focus is a game phase, extra Focus Drills MUST come only from that phase.
 - **focus-rule.not-openings**: Focus rules MUST NOT apply to Opening Drills.
 

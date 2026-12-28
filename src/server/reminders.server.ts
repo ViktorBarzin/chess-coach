@@ -9,6 +9,7 @@
 import { getLogger } from "@viktorbarzin/log";
 import { and, eq, inArray } from "drizzle-orm";
 
+import { app } from "#/app.config";
 import { buildSession, localDay, sessionInput } from "#/domain/session";
 import { addDays, wallClock, wallDate } from "#/domain/time-zone";
 import { pushSubscription, reminderSent } from "#/server/db/schema.server";
@@ -17,7 +18,7 @@ import { trainingView } from "#/server/drills.server";
 import { vapidSettings } from "#/server/env.server";
 import type { JobDeps } from "#/server/jobs/queues.server";
 import { appendSetting, currentSettings } from "#/server/log.server";
-import { reminderSendDelay } from "#/server/metrics.server";
+import { reminderPushes, reminderSendDelay } from "#/server/metrics.server";
 import { isGone, type PushSender, webPushSender } from "#/server/push.server";
 
 const log = getLogger("chess-coach.reminders");
@@ -25,19 +26,30 @@ const log = getLogger("chess-coach.reminders");
 /** `reminder.daily`: sent within 5 minutes of the chosen time. */
 export const REMINDER_WINDOW_SECONDS = 300;
 
-/** The `reminders` job, each minute. Off until the VAPID keys are set. */
-export async function runReminders(deps: JobDeps): Promise<void> {
-	const vapid = vapidSettings();
-	if (vapid === null) {
-		log.info("reminders off: no VAPID keys");
-		return;
-	}
-	await runRemindersWith(deps, webPushSender(vapid));
+/**
+ * Logged once when the jobs pod starts: without VAPID keys no reminder can
+ * be sent. The infra deploy requires the keys, so this is a local run.
+ */
+export function logRemindersAtStart(): void {
+	if (vapidSettings() === null) log.info("reminders off: no VAPID keys");
 }
 
+/** The `reminders` job, each minute. */
+export async function runReminders(deps: JobDeps): Promise<void> {
+	const vapid = vapidSettings();
+	await runRemindersWith(deps, vapid === null ? null : webPushSender(vapid));
+}
+
+/** Warned once per process: a due reminder found no VAPID keys. */
+let warnedNoKeys = false;
+
+/**
+ * `sender` is null when the pod has no VAPID keys: each push a due reminder
+ * would send is counted as `no_keys`, and the day is not marked sent.
+ */
 export async function runRemindersWith(
 	deps: JobDeps,
-	sender: PushSender,
+	sender: PushSender | null,
 ): Promise<void> {
 	const { db } = deps;
 	const now = deps.now();
@@ -57,7 +69,7 @@ async function remindPlayer(
 	db: Db,
 	playerId: string,
 	now: Date,
-	sender: PushSender,
+	sender: PushSender | null,
 ): Promise<void> {
 	const settings = await currentSettings(db, playerId);
 	if (settings.reminderTime === null) return;
@@ -81,7 +93,22 @@ async function remindPlayer(
 	const left = plan.items.filter((item) => !item.answered).length;
 	// `reminder.skip-done`: no row, so a Session that grows again inside the
 	// window still gets its reminder.
-	if (plan.done || left === 0) return;
+	if (left === 0) return;
+
+	if (sender === null) {
+		const subs = await db
+			.select({ endpoint: pushSubscription.endpoint })
+			.from(pushSubscription)
+			.where(eq(pushSubscription.playerId, playerId));
+		reminderPushes.inc({ outcome: "no_keys" }, subs.length);
+		if (!warnedNoKeys) {
+			warnedNoKeys = true;
+			log.warning("reminder due but no VAPID keys: none sent", {
+				player_id: playerId,
+			});
+		}
+		return;
+	}
 
 	const claimed = await db
 		.insert(reminderSent)
@@ -91,8 +118,8 @@ async function remindPlayer(
 	if (claimed.length === 0) return;
 
 	const payload = JSON.stringify({
-		title: "chess-coach",
-		body: `${left} Drills due`,
+		title: app.displayName,
+		body: `${left} ${left === 1 ? "Drill" : "Drills"} due`,
 		url: "/session",
 	});
 	const subs = await db
@@ -100,6 +127,7 @@ async function remindPlayer(
 		.from(pushSubscription)
 		.where(eq(pushSubscription.playerId, playerId));
 	const gone: string[] = [];
+	let delivered = false;
 	for (const sub of subs) {
 		const target = {
 			endpoint: sub.endpoint,
@@ -107,20 +135,29 @@ async function remindPlayer(
 		};
 		try {
 			const { status } = await sender.send(target, payload);
-			if (isGone(status)) gone.push(sub.endpoint);
-			else if (status < 200 || status > 299)
+			if (status >= 200 && status <= 299) {
+				delivered = true;
+				reminderPushes.inc({ outcome: "sent" });
+			} else if (isGone(status)) {
+				gone.push(sub.endpoint);
+				reminderPushes.inc({ outcome: "gone" });
+			} else {
+				reminderPushes.inc({ outcome: "refused" });
 				log.warning("push service refused a reminder", {
 					player_id: playerId,
 					"http.response.status_code": status,
 				});
+			}
 		} catch (err) {
+			reminderPushes.inc({ outcome: "unreachable" });
 			log.warning("push service unreachable", {
 				player_id: playerId,
 				"error.message": err instanceof Error ? err.message : String(err),
 			});
 		}
 	}
-	reminderSendDelay.observe(due.delaySeconds);
+	// `outcome.reminder-on-time` counts only reminders a push service took.
+	if (delivered) reminderSendDelay.observe(due.delaySeconds);
 	if (gone.length > 0) await dropSubscriptions(db, playerId, gone, now);
 }
 

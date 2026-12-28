@@ -8,8 +8,16 @@
  *
  *   bun scripts/copy-engine.ts
  */
-import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+	copyFileSync,
+	mkdirSync,
+	readFileSync,
+	rmSync,
+	writeFileSync,
+} from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
+
+import { ENGINE_NAME } from "../src/client/engine/asset";
 
 const root = resolve(import.meta.dir, "..");
 const pkgDir = dirname(Bun.resolveSync("stockfish/package.json", root));
@@ -26,7 +34,8 @@ function only(pattern: string): string {
 	return join(pkgDir, found[0] ?? "");
 }
 
-// The js loads its wasm by its own name with .wasm, so both keep their names.
+// The js loads its wasm by its own name with .wasm, so both get the fixed
+// name ENGINE_URL uses.
 const js = only("**/stockfish-*-lite-single*.js");
 const wasm = only(`**/${basename(js, ".js")}.wasm`);
 const licence = only("Copying.txt");
@@ -34,9 +43,11 @@ const { version } = JSON.parse(
 	readFileSync(join(pkgDir, "package.json"), "utf8"),
 ) as { version: string };
 
+rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
-for (const file of [js, wasm, licence])
-	copyFileSync(file, join(out, basename(file)));
+copyFileSync(js, join(out, `${ENGINE_NAME}.js`));
+copyFileSync(wasm, join(out, `${ENGINE_NAME}.wasm`));
+copyFileSync(licence, join(out, basename(licence)));
 writeFileSync(
 	join(out, "SOURCE.txt"),
 	[
@@ -48,4 +59,6 @@ writeFileSync(
 		"",
 	].join("\n"),
 );
-console.log(`engine: ${basename(js)} and its wasm copied to public/engine/`);
+console.log(
+	`engine: ${basename(js)} and its wasm copied to public/engine/ as ${ENGINE_NAME}.js`,
+);

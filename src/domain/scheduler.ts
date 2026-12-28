@@ -66,9 +66,3 @@ export function replay(answers: readonly AnswerFact[]): {
 	}
 	return { due: card.due, state: card };
 }
-
-/** Whether a Drill is due at `at`. A Drill with no Answers is new, not due. */
-export function isDue(answers: readonly AnswerFact[], at: Date): boolean {
-	if (answers.length === 0) return false;
-	return replay(answers).due.getTime() <= at.getTime();
-}

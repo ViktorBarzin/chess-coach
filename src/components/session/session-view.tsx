@@ -57,6 +57,28 @@ export function SessionView() {
 							onAnswer={(answer) => session.onAnswer(current.key, answer)}
 							onNext={session.onNext}
 						/>
+					) : current.boardFailed ? (
+						<div className="flex flex-col gap-2" data-testid="board-failed">
+							<p role="alert" className="text-sm text-loss">
+								Could not load this Drill's board.
+							</p>
+							<div className="flex gap-2">
+								<Button
+									variant="outline"
+									data-testid="board-retry"
+									onClick={() => session.retryBoards()}
+								>
+									Retry
+								</Button>
+								<Button
+									variant="outline"
+									data-testid="board-skip"
+									onClick={() => session.onSkip(current.key)}
+								>
+									Skip
+								</Button>
+							</div>
+						</div>
 					) : (
 						<p className="text-ink-soft">Loading the board...</p>
 					)}

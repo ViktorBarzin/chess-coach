@@ -107,7 +107,7 @@ An Answer is a `log_entry` of kind `answer` with payload `{drillId, moves, ms, s
 - `push_subscription` holds endpoint and keys per device; the reminder time is a `setting` log entry (`reminder.opt-in`). The toggle and time picker are a reminders panel on the existing `/settings` page; there is no separate reminders route.
 - A pg-boss cron each minute selects Players whose reminder time in their time zone fell in the last 5 minutes and who have no `reminder_sent` row for their local day, rebuilds today's Session from server data with `buildSession`, and sends `{"title":"chess-coach","body":"<n> Drills due"}` when it is not finished (`reminder.daily`, `reminder.skip-done`). Before sending it inserts `reminder_sent (player_id, day)` with on-conflict-do-nothing and sends only when the row is new: that is the once-per-local-day guarantee, and a minute the cron missed still catches up inside the 5-minute window. A 404 or 410 from the push service deletes the subscription and writes a setting `reminders = off` (`reminder.off`).
 - On iOS the toggle checks `display-mode: standalone`; when false it shows the home-screen steps and the 16.4 note (`reminder.ios-install`).
-- VAPID keys in Vault `secret/chess-coach` (`vapid_public_key`, `vapid_private_key`), passed to the jobs pod.
+- VAPID keys in Vault `secret/chess-coach` (`vapid_public_key`, `vapid_private_key`, `vapid_subject`), passed to the jobs pod.
 
 ## Project Structure
 

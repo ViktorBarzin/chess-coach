@@ -7,8 +7,10 @@ import type {
 } from "#/domain/training-types";
 import {
 	answerFact,
+	boardMissing,
 	estimateMinutes,
 	itemAt,
+	keyId,
 	mergeAnswers,
 	nextOpen,
 	progressOf,
@@ -78,6 +80,15 @@ describe("nextOpen", () => {
 		});
 	});
 
+	test("a skipped item is never offered again, so Skip on the only open item ends the visit", () => {
+		const only = [item("a", "due", true), item("m:1:5", "new")];
+		const skipped = new Set([keyId({ drillId: "m:1:5", reason: "new" })]);
+		expect(
+			nextOpen(only, { drillId: "m:1:5", reason: "new" }, skipped),
+		).toBeNull();
+		expect(nextOpen(only, null, skipped)).toBeNull();
+	});
+
 	test("null when every item is answered", () => {
 		expect(
 			nextOpen([item("a", "due", true)], { drillId: "a", reason: "due" }),
@@ -120,5 +131,33 @@ test("answerFact keeps what the scheduler needs of an Answer", () => {
 		madeAt: "2026-12-28T10:00:00.000Z",
 		grade: "again",
 		ms: 4200,
+	});
+});
+
+describe("boardMissing", () => {
+	const id = "m:g1:12";
+	const settled = { failed: false, fetching: false };
+
+	test("a failed board fetch for the current Drill is missing, so the Session offers Retry", () => {
+		expect(
+			boardMissing(id, [id], { ...settled, failed: true, got: undefined }),
+		).toBe(true);
+	});
+
+	test("a fetch that came back without the Drill's board is missing", () => {
+		expect(
+			boardMissing(id, [id], { ...settled, got: [{ id: "m:g2:4" }] }),
+		).toBe(true);
+	});
+
+	test("a board still on its way, or one that arrived, is not missing", () => {
+		expect(boardMissing(id, [id], { ...settled, got: undefined })).toBe(false);
+		expect(
+			boardMissing(id, [id], { failed: true, fetching: true, got: undefined }),
+		).toBe(false);
+		expect(boardMissing(id, [id], { ...settled, got: [{ id }] })).toBe(false);
+		expect(
+			boardMissing(id, [], { ...settled, failed: true, got: undefined }),
+		).toBe(false);
 	});
 });

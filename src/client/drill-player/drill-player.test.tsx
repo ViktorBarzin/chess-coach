@@ -419,6 +419,37 @@ describe("Focus play rules", () => {
 		);
 	});
 
+	test("002 US2.3 focus-rule.missed-wins-playout: when the device engine fails, the Solving move is still answered, so the Drill does not stay open", async () => {
+		const broken: Engine = {
+			bestMove: () => Promise.reject(new Error("the engine failed")),
+			evaluate: () => Promise.reject(new Error("the engine failed")),
+			dispose() {},
+		};
+		const error = jest.spyOn(console, "error").mockImplementation(() => {});
+		const { answers, next } = setup(wonDrill(), {
+			focus: "missed_wins",
+			engine: broken,
+		});
+		tap("d1d5");
+		await flush();
+		error.mockRestore();
+		expect(answers).toHaveLength(1);
+		expect(answers[0]).toMatchObject({
+			moves: ["d1d5"],
+			solved: true,
+			grade: "good",
+			rule: "playout",
+		});
+		expect(answers[0]?.playout).toBeUndefined();
+		expect(screen.getByTestId("drill-playout-failed")).toBeInTheDocument();
+		expect(screen.getByTestId("drill-verdict")).toHaveAttribute(
+			"data-solved",
+			"true",
+		);
+		fireEvent.click(screen.getByTestId("drill-next"));
+		expect(next).toHaveBeenCalledTimes(1);
+	});
+
 	test("002 US2.4 focus-rule.missed-wins-playout: reaching 90% within 15 moves Solves the Drill", async () => {
 		const { engine, calls } = fakeEngine({
 			replies: ["h8g7", "g7h6"],
@@ -510,6 +541,53 @@ describe("Focus play rules", () => {
 			grade: "again",
 			playout: { moves: [] },
 		});
+	});
+
+	test("002 US2.3 focus-rule.missed-wins-playout: an engine that fails mid play-out leaves the play-out Not solved", async () => {
+		// One reply, then no score for the Player's play-out move: evaluate throws.
+		const { engine } = fakeEngine({ replies: ["h8g7"] });
+		const error = jest.spyOn(console, "error").mockImplementation(() => {});
+		const { answers } = setup(wonDrill(), { focus: "missed_wins", engine });
+		tap("d1d5");
+		await flush();
+		tap("a1b2");
+		await flush();
+		error.mockRestore();
+		expect(answers).toHaveLength(1);
+		expect(answers[0]).toMatchObject({
+			moves: ["d1d5"],
+			solved: false,
+			grade: "again",
+			rule: "playout",
+			playout: { moves: ["a1b2"] },
+		});
+		expect(screen.getByTestId("drill-playout-failed")).toHaveTextContent(
+			"stopped during the play-out",
+		);
+	});
+
+	test("002 US2.3 focus-rule.missed-wins-playout: a Focus that changes during the play-out does not end it", async () => {
+		const { engine } = fakeEngine({ replies: ["h8g7"] });
+		const { answers, view } = setup(wonDrill(), {
+			focus: "missed_wins",
+			engine,
+		});
+		tap("d1d5");
+		await flush();
+		view.rerender(
+			<EngineProvider engine={() => engine}>
+				<DrillPlayer
+					drill={wonDrill()}
+					focus={null}
+					winningLine={80}
+					onAnswer={(a) => answers.push(a)}
+					onNext={() => {}}
+				/>
+			</EngineProvider>,
+		);
+		await flush();
+		expect(answers).toEqual([]);
+		expect(screen.queryByTestId("drill-verdict")).toBeNull();
 	});
 
 	test("002 US2.3 focus-rule.missed-wins-playout: below the winning line there is no play-out", async () => {

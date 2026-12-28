@@ -97,6 +97,7 @@ function input(over: Partial<SessionInput>): SessionInput {
 		rating: 1500,
 		seed: "player-1",
 		more: 0,
+		firstRun: false,
 		...over,
 	};
 }
@@ -125,20 +126,44 @@ describe("localDay", () => {
 });
 
 describe("secondsPerDrill", () => {
-	test("session.time-budget: 40 s with no Answers, else the median of the newest 200", () => {
+	test("session.time-budget: 40 s with no Answers, else the median whole-Drill time of the newest 200", () => {
 		expect(secondsPerDrill([])).toBe(SECONDS_PER_DRILL_DEFAULT);
-		const old = Array.from({ length: 50 }, (_, i) =>
-			answer("m:x:1", at(-90 * DAY_MS + i), "good", 999_000),
+		expect(secondsPerDrill([answer("m:x:1", at(-DAY_MS), "good")])).toBe(
+			SECONDS_PER_DRILL_DEFAULT,
 		);
-		const recent = Array.from({ length: 200 }, (_, i) =>
-			answer("m:x:1", at(-DAY_MS + i), "good", i < 100 ? 10_000 : 20_000),
-		);
+		/** One sitting of Answers `gapsMs` apart, from `startMs`. */
+		const sitting = (startMs: number, gapsMs: number[]) => {
+			let t = startMs;
+			return [
+				answer("m:x:1", at(t), "good"),
+				...gapsMs.map((gap) => {
+					t += gap;
+					return answer("m:x:1", at(t), "good");
+				}),
+			];
+		};
+		const old = sitting(-90 * DAY_MS, Array(50).fill(500_000));
+		const recent = sitting(-DAY_MS, [
+			...Array(100).fill(10_000),
+			...Array(100).fill(20_000),
+		]);
 		expect(secondsPerDrill([...recent, ...old])).toBe(15);
-		expect(secondsPerDrill(recent.slice(0, 3))).toBe(10);
+		expect(secondsPerDrill(recent.slice(0, 4))).toBe(10);
+	});
+
+	test("session.time-budget: a Drill's time is the whole Drill, not the time to the first move, and breaks between sittings do not count", () => {
+		// Moves after 9 s, but verdict, line replay and Next make each Drill 28 s.
+		const answers = [0, 28_000, 56_000, 84_000, 3_600_000, 3_628_000].map((t) =>
+			answer("m:x:1", at(-DAY_MS + t), "good", 9_000),
+		);
+		expect(secondsPerDrill(answers)).toBe(28);
 	});
 
 	test("session.time-budget: the time per Drill comes from Answers before today, so answering does not resize the Session", () => {
-		const before = [answer("m:a:20", at(-DAY_MS), "good", 20_000)];
+		const before = [
+			answer("m:a:20", at(-DAY_MS), "good"),
+			answer("m:b:20", at(-DAY_MS + 20_000), "good"),
+		];
 		const today = [
 			answer("m:a:20", at(60_000), "good", 90_000),
 			answer("m:b:20", at(120_000), "good", 90_000),
@@ -150,10 +175,11 @@ describe("secondsPerDrill", () => {
 			newLimit: 10,
 			puzzles: [],
 			rating: 1500,
+			firstRun: false,
 		};
 		const input = sessionInput(facts, DAY, { seed: "p", more: 0 });
 		expect(input.secondsPerDrill).toBe(20);
-		expect(input.answers).toHaveLength(3);
+		expect(input.answers).toHaveLength(4);
 	});
 });
 
@@ -506,10 +532,27 @@ describe("buildSession", () => {
 				puzzle(`R${i}`, 1500, ["quietMove"]),
 			),
 		];
-		const plan = buildSession(input({ puzzles }));
+		const plan = buildSession(input({ puzzles, firstRun: true }));
 		expect(plan.items).toHaveLength(22);
 		const kinds = new Set(plan.items.slice(0, 3).map((i) => i.drillId[2]));
 		expect(kinds).toEqual(new Set(["W", "T", "R"]));
+	});
+
+	test("firstrun.puzzle-session: once a Game is Analysed, puzzles follow the Focus even when the Game left no Mistake Drill", () => {
+		const puzzles = [
+			...Array.from({ length: 30 }, (_, i) =>
+				puzzle(`E${i}`, 1500, ["endgame"]),
+			),
+			...Array.from({ length: 30 }, (_, i) =>
+				puzzle(`M${i}`, 1500, ["middlegame"]),
+			),
+		];
+		const plan = buildSession(
+			input({ puzzles, focus: "endgame", firstRun: false }),
+		);
+		expect(plan.items.length).toBeGreaterThan(0);
+		expect(plan.items.every((i) => i.reason === "focus")).toBe(true);
+		expect(plan.items.every((i) => i.drillId.startsWith("p:E"))).toBe(true);
 	});
 
 	test("firstrun.mistakes-join: Mistake Drills of a newly Analysed Game join right after the current Drill", () => {
@@ -521,7 +564,7 @@ describe("buildSession", () => {
 		const done = first.items
 			.slice(0, 3)
 			.map((item, i) => answer(item.drillId, at(9 * 3_600_000 + i), "good"));
-		const current = first.items[3]?.drillId ?? "";
+		const current = first.items[3] ?? null;
 		const shown = buildSession({ ...base, answers: done });
 		const arrived = [
 			mistake("g9", { endDay: 0 }),
@@ -532,13 +575,39 @@ describe("buildSession", () => {
 			drills: arrived,
 			answers: done,
 			previous: shown.items,
-			currentId: current,
+			current,
 		});
 		expect(ids(rebuilt).slice(0, 4)).toEqual(ids(first).slice(0, 4));
 		expect(ids(rebuilt).slice(4, 6).sort()).toEqual(["m:g8:20", "m:g9:20"]);
 		// The answered puzzles stay; the new Mistakes take the place of later puzzles.
 		expect(rebuilt.items.slice(0, 3).every((i) => i.answered)).toBe(true);
 		expect(rebuilt.items).toHaveLength(22);
+	});
+
+	test("firstrun.mistakes-join: during the verdict of a Drill answered Again, new Drills join right after it, not after its retry", () => {
+		const puzzles = Array.from({ length: 40 }, (_, i) =>
+			puzzle(`P${i}`, 1500, ["advantage"]),
+		);
+		const base = input({ puzzles, firstRun: true });
+		const first = buildSession(base);
+		const missed = first.items[0];
+		if (!missed) throw new Error("no first item");
+		const given = [answer(missed.drillId, at(9 * 3_600_000), "again")];
+		const shown = buildSession({ ...base, answers: given });
+		expect(shown.items.at(-1)).toEqual({
+			drillId: missed.drillId,
+			reason: "retry",
+			answered: false,
+		});
+		const rebuilt = buildSession({
+			...base,
+			drills: [mistake("g9", { endDay: 0 })],
+			answers: given,
+			firstRun: false,
+			previous: shown.items,
+			current: { drillId: missed.drillId, reason: missed.reason },
+		});
+		expect(ids(rebuilt).slice(0, 2)).toEqual([missed.drillId, "m:g9:20"]);
 	});
 
 	test("session.resume: Drills answered today stay when new Drills fill the budget", () => {

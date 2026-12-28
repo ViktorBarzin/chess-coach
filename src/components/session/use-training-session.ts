@@ -32,8 +32,10 @@ import {
 } from "#/server/training.functions";
 import {
 	answerFact,
+	boardMissing,
 	type ItemKey,
 	itemAt,
+	keyId,
 	mergeAnswers,
 	nextOpen,
 } from "./session-state";
@@ -70,7 +72,7 @@ function plan(
 			more,
 			answers,
 			previous: previous?.day === day.date ? previous.items : undefined,
-			currentId: current?.drillId ?? null,
+			current,
 		}),
 	);
 }
@@ -131,6 +133,8 @@ export interface CurrentDrill {
 	item: SessionItem;
 	/** Null while its board loads. */
 	drill: PlayableDrill | null;
+	/** The board fetch settled without this Drill's board. */
+	boardFailed: boolean;
 }
 
 export function useTrainingSession() {
@@ -142,7 +146,12 @@ export function useTrainingSession() {
 	const [playing, setPlaying] = useState(false);
 	const [current, setCurrent] = useState<ItemKey | null>(null);
 	const [sessionPlan, setPlan] = useState<SessionPlan | null>(null);
-	/** Items answered in this tab, by `drillId/reason`. */
+	/**
+	 * Items skipped on this visit because their board would not load, by
+	 * `keyId`. They are not offered again until the page is opened anew.
+	 */
+	const [skipped, setSkipped] = useState<ReadonlySet<string>>(() => new Set());
+	/** Items answered in this tab, by `keyId`. */
 	const answeredHere = useRef(new Set<string>());
 	const currentRef = useRef(current);
 	currentRef.current = current;
@@ -163,27 +172,20 @@ export function useTrainingSession() {
 	useEffect(() => {
 		if (!playing || !sessionPlan) return;
 		if (current === null) {
-			const first = nextOpen(sessionPlan.items, null);
+			const first = nextOpen(sessionPlan.items, null, skipped);
 			if (first) setCurrent(first);
 			return;
 		}
 		const item = itemAt(sessionPlan.items, current);
-		const mine = answeredHere.current.has(
-			`${current.drillId}/${current.reason}`,
-		);
+		const mine = answeredHere.current.has(keyId(current));
 		if (!item || (item.answered && !mine))
-			setCurrent(nextOpen(sessionPlan.items, current));
-	}, [playing, sessionPlan, current]);
+			setCurrent(nextOpen(sessionPlan.items, current, skipped));
+	}, [playing, sessionPlan, current, skipped]);
 
-	// Boards of the Mistake Drills coming up that the view did not carry.
-	const [fetched, setFetched] = useState<Map<string, MistakeDrillView>>(
+	// Boards of the Mistake Drills coming up, fetched a few ahead.
+	const [boards, setBoards] = useState<Map<string, MistakeDrillView>>(
 		() => new Map(),
 	);
-	const boards = useMemo(() => {
-		const all = new Map(fetched);
-		for (const m of view?.mistakes ?? []) all.set(m.id, m);
-		return all;
-	}, [view, fetched]);
 	const missing = useMemo(() => {
 		if (!sessionPlan) return [];
 		const items = sessionPlan.items;
@@ -208,7 +210,7 @@ export function useTrainingSession() {
 	useEffect(() => {
 		const got = prefetch.data;
 		if (!got || got.length === 0) return;
-		setFetched((old) => {
+		setBoards((old) => {
 			const next = new Map(old);
 			for (const m of got) next.set(m.id, m);
 			return next;
@@ -241,7 +243,7 @@ export function useTrainingSession() {
 
 	const onAnswer = useCallback(
 		(key: ItemKey, answer: AnswerPayload) => {
-			answeredHere.current.add(`${key.drillId}/${key.reason}`);
+			answeredHere.current.add(keyId(key));
 			const id = crypto.randomUUID();
 			const madeAt = new Date().toISOString();
 			// At once, so the retry item and the progress move before the round trip.
@@ -267,9 +269,31 @@ export function useTrainingSession() {
 
 	const onNext = useCallback(() => {
 		setCurrent((key) =>
-			sessionPlan ? nextOpen(sessionPlan.items, key) : null,
+			sessionPlan ? nextOpen(sessionPlan.items, key, skipped) : null,
 		);
-	}, [sessionPlan]);
+	}, [sessionPlan, skipped]);
+
+	/** Leaves an item whose board will not load, for the rest of this visit. */
+	const onSkip = useCallback(
+		(key: ItemKey) => {
+			const next = new Set(skipped).add(keyId(key));
+			setSkipped(next);
+			setCurrent(sessionPlan ? nextOpen(sessionPlan.items, key, next) : null);
+		},
+		[sessionPlan, skipped],
+	);
+
+	// A plan whose open items were all skipped is finished for this visit.
+	const shownPlan = useMemo(
+		() =>
+			sessionPlan &&
+			!sessionPlan.done &&
+			skipped.size > 0 &&
+			nextOpen(sessionPlan.items, null, skipped) === null
+				? { ...sessionPlan, done: true }
+				: sessionPlan,
+		[sessionPlan, skipped],
+	);
 
 	const start = useCallback(() => setPlaying(true), []);
 	const askForMore = useCallback(() => {
@@ -282,18 +306,29 @@ export function useTrainingSession() {
 		current && sessionPlan ? itemAt(sessionPlan.items, current) : null;
 	const currentDrill: CurrentDrill | null =
 		current && item
-			? { key: current, item, drill: playable(current.drillId, view, boards) }
+			? {
+					key: current,
+					item,
+					drill: playable(current.drillId, view, boards),
+					boardFailed: boardMissing(current.drillId, missing, {
+						failed: prefetch.isError,
+						fetching: prefetch.isFetching,
+						got: prefetch.data,
+					}),
+				}
 			: null;
 
 	return {
 		training,
 		view,
-		plan: sessionPlan,
+		plan: shownPlan,
 		playing,
 		current: currentDrill,
 		start,
 		onAnswer,
 		onNext,
+		onSkip,
+		retryBoards: prefetch.refetch,
 		askForMore,
 		saveFailed: submit.isError,
 	};

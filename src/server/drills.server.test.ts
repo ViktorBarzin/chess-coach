@@ -201,11 +201,15 @@ describe.skipIf(!testDatabaseUrl)("drills.server", () => {
 		const view = await trainingView(t.db, p.playerId, NOW);
 		const ready = await readyIds(gameId);
 		expect(view.drills.map((d) => d.id).sort()).toEqual(ready);
-		expect(view.mistakes.map((m) => m.id).sort()).toEqual(ready);
+		expect(
+			(await mistakeDrillViews(t.db, p.playerId, ready))
+				.map((m) => m.id)
+				.sort(),
+		).toEqual(ready);
 		expect(view.firstRun).toBe(false);
 	});
 
-	test("trainingView: each Mistake Drill's board is the position before the Mistake with every legal move's score", async () => {
+	test("mistakeDrillViews: each Mistake Drill's board is the position before the Mistake with every legal move's score", async () => {
 		const p = await seedPlayer(t.db);
 		const gameId = await seedGame(t.db, { white: p.username, black: "opp" });
 		await linkGame(t.db, { ...p, gameId, colour: "white" });
@@ -219,7 +223,6 @@ describe.skipIf(!testDatabaseUrl)("drills.server", () => {
 		await engine();
 		await derive();
 
-		const view = await trainingView(t.db, p.playerId, NOW);
 		const [m] = await t.db
 			.select()
 			.from(mistake)
@@ -227,7 +230,9 @@ describe.skipIf(!testDatabaseUrl)("drills.server", () => {
 			.orderBy(asc(mistake.ply))
 			.limit(1);
 		if (!m) throw new Error("no Mistake");
-		const board = view.mistakes.find((b) => b.ply === m.ply);
+		const [board] = await mistakeDrillViews(t.db, p.playerId, [
+			mistakeDrillId(gameId, m.ply),
+		]);
 		expect(board).toMatchObject({
 			id: mistakeDrillId(gameId, m.ply),
 			gameId,
@@ -241,11 +246,6 @@ describe.skipIf(!testDatabaseUrl)("drills.server", () => {
 		expect(board?.pv[0]).toBe(m.best);
 		expect(board?.moveEvals.length).toBeGreaterThan(0);
 		expect(board?.url).toContain("chess.com");
-		expect(
-			await mistakeDrillViews(t.db, p.playerId, [
-				mistakeDrillId(gameId, m.ply),
-			]),
-		).toEqual([board as NonNullable<typeof board>]);
 	});
 
 	test("002 link.switch-back: a Set Aside account's Drills leave training and come back with their Answers on relink", async () => {
@@ -269,7 +269,6 @@ describe.skipIf(!testDatabaseUrl)("drills.server", () => {
 		const aside = await trainingView(t.db, p.playerId, NOW);
 		expect(aside.drills).toEqual([]);
 		expect(aside.answers).toEqual([]);
-		expect(aside.mistakes).toEqual([]);
 		expect(await mistakeDrillViews(t.db, p.playerId, [first])).toEqual([]);
 
 		// Switch back: the same Drills and Answers.
@@ -441,7 +440,6 @@ describe.skipIf(!testDatabaseUrl)("drills.server", () => {
 			rating: 1500,
 			drills: [],
 			answers: [],
-			mistakes: [],
 			firstRun: true,
 		});
 		expect(view.winningLine).toBeGreaterThan(50);

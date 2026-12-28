@@ -133,3 +133,29 @@ test("access.delete-account: a Player confirms deletion, is signed out, and come
 	await expect(page.getByTestId("ask-username")).toBeVisible();
 	await expect(page.getByTestId("linked-username")).toHaveCount(0);
 });
+
+test("the tab bar fits a 320 px phone: every label shows whole", async ({
+	browser,
+}, testInfo) => {
+	const { page } = await newPlayer(browser, "narrow", app.usersGroup);
+	await page.setViewportSize({ width: 320, height: 640 });
+	await page.goto("/settings");
+	const tabs = page
+		.getByRole("navigation", { name: "Sections" })
+		.getByRole("link");
+	await expect(tabs).toHaveCount(6);
+	// A label wider than its column spills into the next tab and is cut off.
+	const clipped = await tabs.evaluateAll((links) =>
+		links
+			.filter((a) => {
+				const text = document.createRange();
+				text.selectNodeContents(a);
+				return (
+					text.getBoundingClientRect().width > a.getBoundingClientRect().width
+				);
+			})
+			.map((a) => a.textContent),
+	);
+	await page.screenshot({ path: testInfo.outputPath("tabs-320.png") });
+	expect(clipped).toEqual([]);
+});

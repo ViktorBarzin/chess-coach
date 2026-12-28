@@ -75,8 +75,15 @@ type Stage =
 	/** The app is replying or the engine is judging. */
 	| { name: "busy" }
 	| { name: "playout"; turn: "player" | "engine" }
-	| { name: "verdict"; answer: AnswerPayload }
-	| { name: "engine-failed" };
+	/**
+	 * `engineFailed`: the device engine failed `before` the play-out started
+	 * (graded on the first move) or `during` it (Not solved).
+	 */
+	| {
+			name: "verdict";
+			answer: AnswerPayload;
+			engineFailed?: "before" | "during";
+	  };
 
 /** What async steps and the unmount cleanup read; render reads state. */
 interface Run {
@@ -99,7 +106,9 @@ export function DrillPlayer({
 	onAnswer,
 	onNext,
 }: DrillPlayerProps) {
-	const rule: FocusRule = focusRuleFor(drill.kind, focus);
+	// Fixed for this Drill: a Focus that changes mid Drill (a refetch) must
+	// not switch rules, nor end a play-out through the unmount cleanup below.
+	const [rule] = useState<FocusRule>(() => focusRuleFor(drill.kind, focus));
 	const getEngine = useEngine();
 	const colour = playerColour(drill);
 	const { lineStart, line, startFen } = useMemo(
@@ -140,7 +149,7 @@ export function DrillPlayer({
 	const onAnswerRef = useRef(onAnswer);
 	onAnswerRef.current = onAnswer;
 
-	function finish(result: AnswerResult) {
+	function finish(result: AnswerResult, engineFailed?: "before" | "during") {
 		const r = run.current;
 		if (r.answered) return;
 		r.answered = true;
@@ -150,21 +159,32 @@ export function DrillPlayer({
 		setPromotion(null);
 		setLineStep(0);
 		setFen(lineStart);
-		setStage({ name: "verdict", answer });
+		setStage({ name: "verdict", answer, engineFailed });
 	}
 
-	function finishPlayout(solved: boolean) {
-		finish({
-			solved,
-			grade: solved ? run.current.grade : "again",
-			playout: true,
-		});
+	function finishPlayout(solved: boolean, engineFailed?: "during") {
+		finish(
+			{
+				solved,
+				grade: solved ? run.current.grade : "again",
+				playout: true,
+			},
+			engineFailed,
+		);
 	}
 
+	/**
+	 * The engine runs only after a Solving move. If it fails before the
+	 * Player's first play-out move, the Drill is graded on that Solving move
+	 * alone; once the Player has played on, the play-out is Not solved. Either
+	 * way the Drill is answered, so it does not stay the Session's open item.
+	 */
 	function engineFailed(error: unknown) {
 		if (!run.current.alive) return;
 		console.error("drill player: the device engine failed", error);
-		setStage({ name: "engine-failed" });
+		if (run.current.playoutMoves.length > 0)
+			return finishPlayout(false, "during");
+		finish({ solved: true, grade: run.current.grade }, "before");
 	}
 
 	function engineReply(at: string) {
@@ -191,6 +211,7 @@ export function DrillPlayer({
 
 	/** After a Solving move: a play-out when the rule asks and the position is won. */
 	function afterSolve(at: string, grade: Grade, win: number | null) {
+		run.current.grade = grade;
 		if (rule !== "playout") return finish({ solved: true, grade });
 		if (gameEnd(at) === "checkmate") return finish({ solved: true, grade });
 		if (win !== null) {
@@ -362,7 +383,7 @@ export function DrillPlayer({
 				);
 			}
 		};
-	}, [drill.id, rule]);
+	}, [drill.id, rule]); // rule is fixed per Drill (useState above)
 
 	const boardFen =
 		stage.name === "verdict" ? (positions[lineStep] ?? lineStart) : fen;
@@ -460,6 +481,18 @@ export function DrillPlayer({
 					Stop the play-out
 				</Button>
 			) : null}
+			{stage.name === "verdict" && stage.engineFailed === "before" ? (
+				<p role="alert" data-testid="drill-playout-failed">
+					The engine did not start on this device, so the play-out did not run.
+					Your move counts as Solved.
+				</p>
+			) : null}
+			{stage.name === "verdict" && stage.engineFailed === "during" ? (
+				<p role="alert" data-testid="drill-playout-failed">
+					The engine on this device stopped during the play-out, so it could not
+					finish. The play-out counts as Not solved.
+				</p>
+			) : null}
 			{stage.name === "verdict" ? (
 				<Verdict
 					drill={drill}
@@ -468,17 +501,6 @@ export function DrillPlayer({
 					line={line}
 					onNext={onNext}
 				/>
-			) : null}
-			{stage.name === "engine-failed" ? (
-				<div className="flex flex-col gap-2">
-					<p role="alert">
-						The engine did not start on this device, so the play-out cannot run.
-						This Drill comes back later.
-					</p>
-					<Button data-testid="drill-next" onClick={onNext}>
-						Next
-					</Button>
-				</div>
 			) : null}
 		</section>
 	);
@@ -532,7 +554,7 @@ function Prompt({
 			<p className="font-book text-lg">
 				{stage.name === "playout"
 					? `Play it out as ${side}: reach 90% within 15 moves`
-					: stage.name === "verdict" || stage.name === "engine-failed"
+					: stage.name === "verdict"
 						? null
 						: `Find the best move for ${side}`}
 			</p>

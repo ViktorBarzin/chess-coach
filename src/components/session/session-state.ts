@@ -24,6 +24,11 @@ function sameItem(item: SessionItem, key: ItemKey): boolean {
 	return item.drillId === key.drillId && item.reason === key.reason;
 }
 
+/** One string per item, for sets of items (answered here, skipped). */
+export function keyId(key: ItemKey): string {
+	return `${key.drillId}/${key.reason}`;
+}
+
 export function keyOf(item: SessionItem): ItemKey {
 	return { drillId: item.drillId, reason: item.reason };
 }
@@ -47,18 +52,41 @@ export function itemAt(
 }
 
 /**
- * The item to play after `current`: the first unanswered one after it, so
+ * The item to play after `current`: the first open one after it, so
  * Drills that joined after the current one come next
- * (`firstrun.mistakes-join`), else the first unanswered one anywhere.
+ * (`firstrun.mistakes-join`), else the first open one anywhere. An item is
+ * open when it is unanswered and was not skipped on this visit (its board
+ * would not load); null means nothing is left to play on this visit.
  */
 export function nextOpen(
 	items: readonly SessionItem[],
 	current: ItemKey | null,
+	skipped: ReadonlySet<string> = new Set(),
 ): ItemKey | null {
+	const open = (i: SessionItem) => !i.answered && !skipped.has(keyId(i));
 	const at = current ? items.findIndex((i) => sameItem(i, current)) : -1;
-	const after = items.slice(at + 1).find((i) => !i.answered);
-	const found = after ?? items.find((i) => !i.answered);
+	const found = items.slice(at + 1).find(open) ?? items.find(open);
 	return found ? keyOf(found) : null;
+}
+
+/**
+ * True when the board of Mistake Drill `id` was asked for and that fetch
+ * settled without it: it failed, or the Drill is gone (retired by cleanup
+ * since the view loaded). The Session then offers Retry and Skip instead of
+ * waiting on a board that is not coming.
+ */
+export function boardMissing(
+	id: string,
+	requested: readonly string[],
+	fetch: {
+		failed: boolean;
+		fetching: boolean;
+		got: readonly { id: string }[] | undefined;
+	},
+): boolean {
+	if (!requested.includes(id) || fetch.fetching) return false;
+	if (fetch.failed) return true;
+	return fetch.got !== undefined && !fetch.got.some((m) => m.id === id);
 }
 
 export function progressOf(items: readonly SessionItem[]): {

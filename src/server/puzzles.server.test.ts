@@ -278,6 +278,50 @@ describe.skipIf(!testDatabaseUrl)("puzzles.server", () => {
 		).toBe(1);
 	});
 
+	test("session.contents: puzzles answered today keep their place in today's pool, so answering never reshuffles the Session", async () => {
+		await importSample();
+		// More puzzles in the band than the pool takes, so a freed slot would refill.
+		const [base] = await t.db
+			.select()
+			.from(puzzle)
+			.where(sql`abs(${puzzle.rating} - 1500) <= 50`)
+			.limit(1);
+		if (!base) throw new Error("no puzzle near 1500 in the fixture");
+		await t.db.insert(puzzle).values(
+			Array.from({ length: 200 }, (_, i) => ({
+				...base,
+				rating: 1500,
+				id: `zz${String(i).padStart(3, "0")}`,
+			})),
+		);
+		const p = await endgamePlayer(0);
+		const ids = (v: { puzzles: { id: string }[] }) =>
+			v.puzzles.map((pz) => pz.id).sort();
+		const first = await trainingView(t.db, p.playerId, NOW);
+		for (const pz of first.puzzles)
+			await appendAnswer(t.db, p.playerId, answerEntry(`p:${pz.id}`, NOW));
+
+		const later = new Date(NOW.getTime() + 60_000);
+		expect(ids(await trainingView(t.db, p.playerId, later))).toEqual(
+			ids(first),
+		);
+		// The next day they are seen, so the pool moves on to new puzzles.
+		const tomorrow = await trainingView(
+			t.db,
+			p.playerId,
+			new Date(NOW.getTime() + DAY_MS),
+		);
+		const seen = new Set(ids(first));
+		expect(
+			tomorrow.puzzles.filter(
+				(pz) =>
+					seen.has(pz.id) &&
+					!tomorrow.drills.some((d) => d.id === `p:${pz.id}`),
+			),
+		).toEqual([]);
+		expect(tomorrow.puzzles.some((pz) => !seen.has(pz.id))).toBe(true);
+	});
+
 	test("002 US3.3 puzzle.never-new-twice: an answered puzzle is scheduled like any Drill and never offered as new again", async () => {
 		await importSample();
 		const p = await endgamePlayer(0);

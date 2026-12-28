@@ -58,7 +58,7 @@ import {
 	startWorker,
 } from "#/server/jobs/worker.server";
 import { ensurePuzzles, runPuzzleImport } from "#/server/puzzles.server";
-import { runReminders } from "#/server/reminders.server";
+import { logRemindersAtStart, runReminders } from "#/server/reminders.server";
 
 assertBunVersion(Bun.version);
 const service = { ...serviceInfo(), name: `${app.slug}-jobs` };
@@ -102,6 +102,7 @@ await startWorker(boss, deps, {
 	"chesscom-schedule": (d) => scheduleChecks(d),
 });
 await ensurePuzzles(deps);
+logRemindersAtStart();
 
 // The engine's NOTIFY is not durable; the 30 s derive sweep covers a lost one.
 const engineDone = await client.listen("engine_done", () => {

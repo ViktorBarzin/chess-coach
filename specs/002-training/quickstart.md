@@ -3,7 +3,7 @@
 Setup as in [001 quickstart](../001-games-and-analysis/quickstart.md), then:
 
 ```sh
-bun run seed:training     # fixture Player with 40 ready Mistakes, 2,000 fixture puzzles, Focus = endgame
+bun run seed:training     # fixture Player with 40 ready Mistakes, 1,000 fixture puzzles (840 import), Focus = endgame
 DEV_USER=fixture PORT=3100 bun run dev
 ```
 

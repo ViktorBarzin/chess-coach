@@ -115,8 +115,14 @@ export interface SessionInput {
 	more: number;
 	/** The plan shown so far, so a rebuild keeps answered and current items in place. */
 	previous?: readonly SessionItem[];
-	/** The Drill on the board; new Drills join after it (`firstrun.mistakes-join`). */
-	currentId?: DrillId | null;
+	/**
+	 * The item on the board; new Drills join right after it
+	 * (`firstrun.mistakes-join`). Its reason matters: a Drill answered Again
+	 * is also in the plan as a `retry`.
+	 */
+	current?: Pick<SessionItem, "drillId" | "reason"> | null;
+	/** True before the Player's first Game is Analysed (`firstrun.puzzle-session`). */
+	firstRun: boolean;
 }
 
 /** `schedule.new-limit` default. */

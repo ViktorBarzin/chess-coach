@@ -17,8 +17,10 @@ import {
 	gte,
 	inArray,
 	isNull,
+	lt,
 	lte,
 	notExists,
+	or,
 	sql,
 } from "drizzle-orm";
 
@@ -110,23 +112,18 @@ export async function retireGoneDrills(db: Db, now: Date): Promise<number> {
 	});
 }
 
-interface MistakeDrillRow {
-	info: DrillInfo;
-	view: MistakeDrillView;
-}
-
 /**
  * The Player's live Mistake Drills (ready Mistake, Game of the active
- * account on the Mistake's colour, not retired), newest Game first, with
- * their boards. `ids` limits them to those Drills.
+ * account on the Mistake's colour, not retired), newest Game first. `ids`
+ * limits them to those Drills.
  */
-async function mistakeDrills(
+async function mistakeDrillRows(
 	db: Db | Tx,
 	playerId: string,
 	ids?: readonly DrillId[],
-): Promise<MistakeDrillRow[]> {
+) {
 	if (ids?.length === 0) return [];
-	const rows = await db
+	return await db
 		.select({
 			id: drill.id,
 			addedAt: drill.addedAt,
@@ -177,6 +174,36 @@ async function mistakeDrills(
 			),
 		)
 		.orderBy(desc(game.endTime), asc(drill.id));
+}
+
+/** What the Session builder needs of each live Mistake Drill, without its board. */
+async function mistakeDrillInfos(
+	db: Db | Tx,
+	playerId: string,
+): Promise<DrillInfo[]> {
+	return (await mistakeDrillRows(db, playerId)).map(
+		({ id, addedAt, m, endTime }) => ({
+			id,
+			kind: "mistake",
+			area: m.area,
+			phase: m.phase,
+			addedAt: addedAt.toISOString(),
+			gameEndTime: endTime.toISOString(),
+		}),
+	);
+}
+
+/**
+ * The boards of the Player's live Mistake Drills among `ids`
+ * (`drill.mistake-board`), with the score of every legal move. The device
+ * asks for the next few it will play, so a board is never loaded unasked.
+ */
+export async function mistakeDrillViews(
+	db: Db | Tx,
+	playerId: string,
+	ids: readonly DrillId[],
+): Promise<MistakeDrillView[]> {
+	const rows = await mistakeDrillRows(db, playerId, ids);
 	if (rows.length === 0) return [];
 
 	const evals = await db
@@ -188,7 +215,13 @@ async function mistakeDrills(
 			mate: moveEval.mate,
 		})
 		.from(moveEval)
-		.where(inArray(moveEval.gameId, [...new Set(rows.map((r) => r.m.gameId))]))
+		.where(
+			or(
+				...rows.map((r) =>
+					and(eq(moveEval.gameId, r.m.gameId), eq(moveEval.ply, r.m.ply)),
+				),
+			),
+		)
 		.orderBy(asc(moveEval.uci));
 	const byPosition = new Map<string, MistakeDrillView["moveEvals"]>();
 	for (const e of evals) {
@@ -198,42 +231,23 @@ async function mistakeDrills(
 		byPosition.set(key, list);
 	}
 
-	return rows.map(({ id, addedAt, m, url, endTime, pv }) => ({
-		info: {
-			id,
-			kind: "mistake",
-			area: m.area,
-			phase: m.phase,
-			addedAt: addedAt.toISOString(),
-			gameEndTime: endTime.toISOString(),
-		},
-		view: {
-			id,
-			gameId: m.gameId,
-			ply: m.ply,
-			url,
-			endTime: endTime.toISOString(),
-			colour: m.colour,
-			fen: m.fen,
-			played: m.played,
-			best: m.best,
-			pv: pv && pv.length > 0 ? pv : [m.best],
-			moveEvals: byPosition.get(`${m.gameId}:${m.ply}`) ?? [],
-			winBefore: m.winBefore,
-			phase: m.phase,
-			area: m.area,
-			tags: m.tags,
-		},
+	return rows.map(({ id, m, url, endTime, pv }) => ({
+		id,
+		gameId: m.gameId,
+		ply: m.ply,
+		url,
+		endTime: endTime.toISOString(),
+		colour: m.colour,
+		fen: m.fen,
+		played: m.played,
+		best: m.best,
+		pv: pv && pv.length > 0 ? pv : [m.best],
+		moveEvals: byPosition.get(`${m.gameId}:${m.ply}`) ?? [],
+		winBefore: m.winBefore,
+		phase: m.phase,
+		area: m.area,
+		tags: m.tags,
 	}));
-}
-
-/** The boards of the Player's live Mistake Drills among `ids` (`drill.mistake-board`). */
-export async function mistakeDrillViews(
-	db: Db | Tx,
-	playerId: string,
-	ids: readonly DrillId[],
-): Promise<MistakeDrillView[]> {
-	return (await mistakeDrills(db, playerId, ids)).map((r) => r.view);
 }
 
 function puzzleInfo(p: {
@@ -261,7 +275,8 @@ const puzzleColumns = {
 };
 
 /**
- * Puzzles a Session may add as new: not seen by the Player, rated within
+ * Puzzles a Session may add as new: not seen by the Player before
+ * `dayStart`, rated within
  * the band of `rating` (`puzzle.match`), POOL_PER_CANDIDATE per Weakness
  * Area theme set and POOL_ANY_THEME of any theme (`firstrun.puzzle-session`,
  * `session.no-focus-fill`). The device picks among them with pickPuzzles.
@@ -270,7 +285,10 @@ async function puzzlePool(
 	db: Db | Tx,
 	playerId: string,
 	rating: number,
+	dayStart: Date,
 ): Promise<PuzzleInfo[]> {
+	// A puzzle first answered today keeps its slot, so answering never pulls
+	// the next puzzle by id into the pool and reshuffles the Session.
 	const unseen = notExists(
 		db
 			.select({ one: sql`1` })
@@ -279,6 +297,7 @@ async function puzzlePool(
 				and(
 					eq(drill.playerId, playerId),
 					sql`${drill.id} = 'p:' || ${puzzle.id}`,
+					lt(drill.addedAt, dayStart),
 				),
 			),
 	);
@@ -369,7 +388,7 @@ async function hasAnalysedGame(db: Db | Tx, playerId: string) {
 
 /**
  * Everything the device needs to build and play today's Session: the
- * Player's live Drills with their Answers and boards, the puzzles it may add,
+ * Player's live Drills with their Answers, the puzzles it may add,
  * the Focus, the new limit and the rating.
  */
 export async function trainingView(
@@ -383,7 +402,7 @@ export async function trainingView(
 		thresholds(db),
 		playerRating(db, playerId),
 		hasAnalysedGame(db, playerId),
-		mistakeDrills(db, playerId),
+		mistakeDrillInfos(db, playerId),
 		db
 			.select({
 				id: drill.id,
@@ -408,7 +427,7 @@ export async function trainingView(
 	// and enter the Session like any Drill (`session.includes-openings`).
 	const live = others.filter((d) => d.kind === "opening" || d.puzzle !== null);
 	const drills: DrillInfo[] = [
-		...mistakes.map((m) => m.info),
+		...mistakes,
 		...live.map(
 			(d): DrillInfo => ({
 				id: d.id,
@@ -447,11 +466,12 @@ export async function trainingView(
 	const puzzles = new Map<string, PuzzleInfo>();
 	for (const d of live)
 		if (d.puzzle) puzzles.set(d.puzzle.id, puzzleInfo(d.puzzle));
-	for (const p of await puzzlePool(db, playerId, rating))
+	const day = localDay(now, settings.timeZone);
+	for (const p of await puzzlePool(db, playerId, rating, day.start))
 		if (!puzzles.has(p.id)) puzzles.set(p.id, p);
 
 	return {
-		day: localDay(now, settings.timeZone).date,
+		day: day.date,
 		timeZone: settings.timeZone,
 		focus: focus.effective,
 		newLimit: settings.newLimit,
@@ -459,7 +479,6 @@ export async function trainingView(
 		winningLine: used.winningLine,
 		drills,
 		answers,
-		mistakes: mistakes.map((m) => m.view),
 		puzzles: [...puzzles.values()],
 		firstRun: !analysed,
 	};
