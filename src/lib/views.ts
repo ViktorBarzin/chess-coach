@@ -3,6 +3,13 @@
  * ISO strings.
  */
 import type {
+	AnswerFact,
+	DrillId,
+	DrillInfo,
+	MoveScore,
+	PuzzleInfo,
+} from "#/domain/training-types";
+import type {
 	AreaCosts,
 	Candidate,
 	Colour,
@@ -23,6 +30,10 @@ export interface SettingsView {
 	timeZone: string;
 	focusOverride: Candidate | null;
 	targetRating: { blitz: number | null; rapid: number | null };
+	/** `schedule.new-limit`. */
+	newLimit: number;
+	/** `HH:MM` in `timeZone`, or null when reminders are off. */
+	reminderTime: string | null;
 }
 
 export interface MeView {
@@ -94,4 +105,57 @@ export interface ProgressView {
 	}[];
 	areaWeeks: { weekStart: string; games: number; costs: AreaCosts }[];
 	targets: { blitz: number | null; rapid: number | null };
+}
+
+/** What the board needs to play one Mistake Drill (`drill.mistake-board`). */
+export interface MistakeDrillView {
+	id: DrillId;
+	gameId: string;
+	ply: number;
+	/** The Game on chess.com (`drill.game-context`). */
+	url: string;
+	endTime: string;
+	/** The Player's side, which is to move. */
+	colour: Colour;
+	/** The position before the Mistake. */
+	fen: string;
+	/** The move the Player made in the Game. */
+	played: string;
+	best: string;
+	/** The engine's line from the position, best move first (`solve.shows-line`). */
+	pv: string[];
+	/** Every legal move's stored score, from White's side (`solve.within-5-points`). */
+	moveEvals: MoveScore[];
+	winBefore: number;
+	phase: Phase;
+	area: Candidate;
+	tags: Tag[];
+}
+
+/**
+ * Everything the device needs to build and play today's Session: the inputs
+ * of `buildSession` and the boards of the Drills in it. The Session itself
+ * is derived on the device, never stored.
+ */
+export interface TrainingView {
+	/** Today's date in `timeZone`, `YYYY-MM-DD`. */
+	day: string;
+	timeZone: string;
+	/** The effective Focus this week. */
+	focus: Candidate | null;
+	newLimit: number;
+	/** `puzzle.player-rating`. */
+	rating: number;
+	/** Win chance at or above which a Missed Wins play-out starts. */
+	winningLine: number;
+	/** The Player's Drills that are not retired. */
+	drills: DrillInfo[];
+	/** Every Answer of those Drills. */
+	answers: AnswerFact[];
+	/** The board of each Mistake Drill in `drills`. */
+	mistakes: MistakeDrillView[];
+	/** Puzzles a Session may add as new, plus every puzzle in `drills`. */
+	puzzles: PuzzleInfo[];
+	/** True before the Player's first Game is Analysed (`firstrun.puzzle-session`). */
+	firstRun: boolean;
 }

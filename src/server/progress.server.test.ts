@@ -21,7 +21,7 @@ describe.skipIf(!adminUrl)("progress.server", () => {
 	});
 	afterEach(() => t.drop());
 
-	test("US6.1 progress.rating-history: the Player's own rating after each Game, per time class, oldest first", async () => {
+	test("001 US6.1 progress.rating-history: the Player's own rating after each Game, per time class, oldest first", async () => {
 		await addPlayer(t.db, "p1", "alice", { setAside: ["oldalice"] });
 		await addPlayer(t.db, "p2", "bob");
 		await addAnalysedGame(t.db, "p1", "alice", {
@@ -72,7 +72,7 @@ describe.skipIf(!adminUrl)("progress.server", () => {
 		]);
 	});
 
-	test("US6.2 progress.area-history: each candidate's cost per week once the Backfill ends", async () => {
+	test("001 US6.2 progress.area-history: each candidate's cost per week once the Backfill ends", async () => {
 		await addPlayer(t.db, "p1", "alice");
 		// Three weeks of Games: Mon 7, 14 and 21 December 2026 (UTC).
 		await addAnalysedGame(t.db, "p1", "alice", {
@@ -122,7 +122,7 @@ describe.skipIf(!adminUrl)("progress.server", () => {
 		]);
 	});
 
-	test("US6.3 progress.target-rating: a target per time class shows, and clearing it removes it", async () => {
+	test("001 US6.3 progress.target-rating: a target per time class shows, and clearing it removes it", async () => {
 		await addPlayer(t.db, "p1", "alice");
 		const set = (
 			n: number,

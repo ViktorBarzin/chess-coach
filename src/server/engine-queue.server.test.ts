@@ -28,7 +28,7 @@ describe.skipIf(!testDatabaseUrl)("engine queue, enqueue side", () => {
 		return t.db.select().from(engineJob).where(eq(engineJob.target, target));
 	}
 
-	test("US3.2 queue.round-robin: a Game queued twice is one job at the lower priority", async () => {
+	test("001 US3.2 queue.round-robin: a Game queued twice is one job at the lower priority", async () => {
 		const { playerId, username } = await seedPlayer(t.db);
 		const gameId = await seedGame(t.db, { white: username, black: "x" });
 
@@ -51,7 +51,7 @@ describe.skipIf(!testDatabaseUrl)("engine queue, enqueue side", () => {
 		expect(state?.state).toBe("queued");
 	});
 
-	test("US3.3 queue.survives-restart: a Game already analysed or running is not queued again", async () => {
+	test("001 US3.3 queue.survives-restart: a Game already analysed or running is not queued again", async () => {
 		const { playerId, username } = await seedPlayer(t.db);
 		for (const state of ["running", "done", "failed"] as const) {
 			const gameId = await seedGame(t.db, { white: username, black: "x" });
@@ -93,7 +93,7 @@ describe.skipIf(!testDatabaseUrl)("engine queue, enqueue side", () => {
 		expect(await jobs(gameId)).toHaveLength(0);
 	});
 
-	test("US3.1 queue.new-games-first: a moves job queued twice is one job at the lower priority", async () => {
+	test("001 US3.1 queue.new-games-first: a moves job queued twice is one job at the lower priority", async () => {
 		const { playerId, username } = await seedPlayer(t.db);
 		const gameId = await seedGame(t.db, { white: username, black: "x" });
 

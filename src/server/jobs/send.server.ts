@@ -16,7 +16,8 @@ import {
 /**
  * The default singleton key of a job, so a repeated send collapses into the
  * job already waiting: one check per username, one cleanup (it sweeps every
- * Player), one Focus run per Player (or the all-Players run).
+ * Player), one Focus run per Player (or the all-Players run), one puzzle
+ * import and one reminders run.
  */
 export function singletonKey<Q extends QueueName>(
 	queue: Q,
@@ -26,6 +27,8 @@ export function singletonKey<Q extends QueueName>(
 		case "chesscom":
 			return (data as JobPayloads["chesscom"]).username.toLowerCase();
 		case "cleanup":
+		case "puzzles-import":
+		case "reminders":
 			return "all";
 		case "focus-weekly":
 			return (data as JobPayloads["focus-weekly"]).playerId ?? "all";

@@ -90,7 +90,7 @@ describe.skipIf(!adminUrl)("focus.server", () => {
 		["Europe/London", "2026-03-30", "2026-03-29T23:00:00Z"],
 		// US clocks went forward on Sunday 2026-03-08: Monday 00:00 PDT is 07:00 UTC.
 		["America/Los_Angeles", "2026-03-09", "2026-03-09T07:00:00Z"],
-	])("US5.1 focus.weekly-pick: at Monday 00:00 in %s (DST week) the costliest area becomes the Focus", async (zone, monday, mondayUtc) => {
+	])("001 US5.1 focus.weekly-pick: at Monday 00:00 in %s (DST week) the costliest area becomes the Focus", async (zone, monday, mondayUtc) => {
 		const start = new Date(mondayUtc);
 		await addPlayer(t.db, "p1", "alice");
 		await setZone(t, "p1", zone);
@@ -127,7 +127,7 @@ describe.skipIf(!adminUrl)("focus.server", () => {
 		expect(view.auto).toBe("endgame");
 	});
 
-	test("US5.2 focus.explains: every candidate's cost side by side, the Focus the highest", async () => {
+	test("001 US5.2 focus.explains: every candidate's cost side by side, the Focus the highest", async () => {
 		const monday = new Date("2026-12-28T00:00:00Z");
 		await addPlayer(t.db, "p1", "alice");
 		await addGames(t, "p1", "alice", 10, monday, {
@@ -160,7 +160,7 @@ describe.skipIf(!adminUrl)("focus.server", () => {
 		expect(view.needed).toBe(0);
 	});
 
-	test("US5.3 focus.override: the Player's choice stays across weeks until they switch back to automatic", async () => {
+	test("001 US5.3 focus.override: the Player's choice stays across weeks until they switch back to automatic", async () => {
 		const week1 = new Date("2026-12-21T00:00:00Z");
 		const week2 = new Date("2026-12-28T00:00:00Z");
 		await addPlayer(t.db, "p1", "alice");
@@ -195,7 +195,7 @@ describe.skipIf(!adminUrl)("focus.server", () => {
 		expect(view.effective).toBe("middlegame");
 	});
 
-	test("US5.4 focus.too-few-games: fewer than 10 Analysed Games picks no Focus and says how many more", async () => {
+	test("001 US5.4 focus.too-few-games: fewer than 10 Analysed Games picks no Focus and says how many more", async () => {
 		const monday = new Date("2026-12-28T00:00:00Z");
 		await addPlayer(t.db, "p1", "alice");
 		await addGames(t, "p1", "alice", 7, monday, { loss: 20, area: "endgame" });

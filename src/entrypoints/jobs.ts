@@ -11,8 +11,13 @@
  * reported to GlitchTip when SENTRY_DSN is set. SIGTERM stops taking jobs,
  * lets running ones finish for up to 60 s, then closes everything.
  *
+ * At start it queues the first lichess puzzle import when the puzzle table
+ * is empty (ensurePuzzles); after that the monthly cron keeps it fresh.
+ *
  * Env (env.server.ts): DATABASE_URL, DATABASE_PASSWORD_FILE, JOB_POOL_MAX,
- * METRICS_PORT, SENTRY_DSN, CHESSCOM_BASE_URL.
+ * METRICS_PORT, SENTRY_DSN, CHESSCOM_BASE_URL, PUZZLES_URL,
+ * VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY (or VAPID_PRIVATE_KEY_FILE),
+ * VAPID_SUBJECT. Without all three VAPID values no reminder is sent.
  */
 import * as Sentry from "@sentry/bun";
 import {
@@ -52,6 +57,8 @@ import {
 	drizzlePoolMax,
 	startWorker,
 } from "#/server/jobs/worker.server";
+import { ensurePuzzles, runPuzzleImport } from "#/server/puzzles.server";
+import { runReminders } from "#/server/reminders.server";
 
 assertBunVersion(Bun.version);
 const service = { ...serviceInfo(), name: `${app.slug}-jobs` };
@@ -90,8 +97,11 @@ await startWorker(boss, deps, {
 	derive: (d) => runDerive(d),
 	"focus-weekly": (d, data) => runFocusWeekly(d, data),
 	cleanup: (d, data) => runCleanup(d, data),
+	"puzzles-import": (d, data) => runPuzzleImport(d, data),
+	reminders: (d) => runReminders(d),
 	"chesscom-schedule": (d) => scheduleChecks(d),
 });
+await ensurePuzzles(deps);
 
 // The engine's NOTIFY is not durable; the 30 s derive sweep covers a lost one.
 const engineDone = await client.listen("engine_done", () => {

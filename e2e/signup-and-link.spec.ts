@@ -13,7 +13,7 @@ import {
 
 test.use({ viewport: { width: 390, height: 844 } });
 
-test("US1.1 signup.landing: a visitor sees what chess-coach does and a sign-up and sign-in choice", async ({
+test("001 US1.1 signup.landing: a visitor sees what chess-coach does and a sign-up and sign-in choice", async ({
 	page,
 }) => {
 	const errors = collectErrors(page);
@@ -45,7 +45,7 @@ test("US1.1 signup.landing: a visitor sees what chess-coach does and a sign-up a
 	expect(errors).toEqual([]);
 });
 
-test("US1.2 signup.open: a new account is a Player at once and is asked for a chess.com username", async ({
+test("001 US1.2 signup.open: a new account is a Player at once and is asked for a chess.com username", async ({
 	browser,
 }) => {
 	const { page } = await newPlayer(browser, "newcomer", app.usersGroup);
@@ -56,7 +56,7 @@ test("US1.2 signup.open: a new account is a Player at once and is asked for a ch
 	expect(errors).toEqual([]);
 });
 
-test("US1.3 link.checks-username, outcome.signup-to-backfill-2min: a username that exists becomes the Linked Account and the Backfill starts", async ({
+test("001 US1.3 link.checks-username, outcome.signup-to-backfill-2min: a username that exists becomes the Linked Account and the Backfill starts", async ({
 	browser,
 }) => {
 	const username = await chesscomPlayer(12);
@@ -75,7 +75,7 @@ test("US1.3 link.checks-username, outcome.signup-to-backfill-2min: a username th
 	expect(errors).toEqual([]);
 });
 
-test("US1.4 link.checks-username: a username chess.com does not know is refused and nothing is linked", async ({
+test("001 US1.4 link.checks-username: a username chess.com does not know is refused and nothing is linked", async ({
 	browser,
 }) => {
 	const { page } = await newPlayer(browser, "typo", app.usersGroup);
@@ -89,7 +89,7 @@ test("US1.4 link.checks-username: a username chess.com does not know is refused 
 	await expect(page.getByTestId("linked-username")).toHaveCount(0);
 });
 
-test("US1.5 link.shared-username: two Players link the same username and keep their own data", async ({
+test("001 US1.5 link.shared-username: two Players link the same username and keep their own data", async ({
 	browser,
 }) => {
 	const username = await chesscomPlayer(6);

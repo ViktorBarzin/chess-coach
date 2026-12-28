@@ -95,7 +95,7 @@ describe.skipIf(!adminUrl)("account.server", () => {
 	});
 	afterEach(() => t.drop());
 
-	test("US7.1 access.delete-account: the Player's data is gone, Games nobody else links are gone, a shared Game survives", async () => {
+	test("001 US7.1 access.delete-account: the Player's data is gone, Games nobody else links are gone, a shared Game survives", async () => {
 		await addPlayer(t.db, SUB, "leaver", { setAside: ["oldleaver"] });
 		await addPlayer(t.db, OTHER, "stayer");
 		await addIdentity(t, SUB, "user-leaver");

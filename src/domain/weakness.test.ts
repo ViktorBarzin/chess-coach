@@ -19,7 +19,7 @@ const zero = (): AreaCosts =>
 	Object.fromEntries(CANDIDATES.map((c) => [c, 0])) as AreaCosts;
 
 describe("areaCosts", () => {
-	test("US4.6 weakness.cost: each Mistake's loss counts toward its one area, per Game", () => {
+	test("001 US4.6 weakness.cost: each Mistake's loss counts toward its one area, per Game", () => {
 		const input: CostInput = {
 			games: [
 				{ gameId: "g1", flag: flag() },
@@ -46,7 +46,7 @@ describe("areaCosts", () => {
 		});
 	});
 
-	test("US4.6 weakness.cost: a Missed Win Game with no Missed Wins Mistake adds peak minus result", () => {
+	test("001 US4.6 weakness.cost: a Missed Win Game with no Missed Wins Mistake adds peak minus result", () => {
 		const input: CostInput = {
 			games: [
 				// Drawn from 90: 90 - 50 = 40.
@@ -76,7 +76,7 @@ describe("areaCosts", () => {
 		expect(costs.time_trouble).toBe(30 / 4);
 	});
 
-	test("US4.6 weakness.cost: every area is 0 with no Games", () => {
+	test("001 US4.6 weakness.cost: every area is 0 with no Games", () => {
 		expect(areaCosts({ games: [], mistakes: [] })).toEqual(zero());
 	});
 });

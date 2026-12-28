@@ -1,6 +1,7 @@
 /**
  * The app's Drizzle schema: the identity tables from @viktorbarzin/auth plus
- * this app's own tables (specs/001-games-and-analysis/data-model.md).
+ * this app's own tables (specs/001-games-and-analysis/data-model.md and
+ * specs/002-training/data-model.md).
  * `bun run db:generate` writes migrations to drizzle/. Migrations are
  * additive (expand, then contract in a later release), so the previous image
  * stays a working rollback. The Python engine worker reads and writes only
@@ -27,6 +28,11 @@ import {
 	varchar,
 } from "drizzle-orm/pg-core";
 
+import type {
+	AnswerPayload,
+	DrillKind,
+	DrillSource,
+} from "#/domain/training-types";
 import type {
 	Candidate,
 	Colour,
@@ -389,7 +395,16 @@ export const weaknessWeek = pgTable(
 	],
 );
 
-/** The append-only Player log (ADR 0002). 001 writes kind `setting`. */
+/** A `setting` entry's payload: one key's new value. */
+export interface SettingPayload {
+	key: string;
+	value: unknown;
+}
+
+/**
+ * The append-only Player log (ADR 0002). 001 writes kind `setting`, 002
+ * kind `answer`.
+ */
 export const logEntry = pgTable(
 	"log_entry",
 	{
@@ -403,12 +418,109 @@ export const logEntry = pgTable(
 		kind: text("kind").notNull(),
 		madeAt: at("made_at").notNull(),
 		deviceId: text("device_id").notNull(),
-		payload: jsonObject<{ key: string; value: unknown }>("payload").notNull(),
+		payload: jsonObject<SettingPayload | AnswerPayload>("payload").notNull(),
 		receivedAt: at("received_at").defaultNow().notNull(),
 	},
 	(t) => [
 		index("log_entry_player_kind_made_idx").on(t.playerId, t.kind, t.madeAt),
 	],
+);
+
+/**
+ * A Player's Drill (specs/002-training/plan.md, "Drill identity"). Its next
+ * date is never stored: it follows from its Answers. `seq` is the server
+ * change counter the device mirror (004) syncs by.
+ */
+export const drill = pgTable(
+	"drill",
+	{
+		playerId: varchar("player_id", { length: 255 })
+			.notNull()
+			.references(() => player.id, { onDelete: "cascade" }),
+		/** `m:<gameId>:<ply>`, `p:<puzzleId>` or `o:<colour>:<positionKey>:<uci>`. */
+		id: text("id").notNull(),
+		kind: text("kind").$type<DrillKind>().notNull(),
+		source: jsonObject<DrillSource>("source").notNull(),
+		/** The Mistake's Weakness Area; null for Puzzle and Opening Drills. */
+		area: text("area").$type<Candidate>(),
+		/** The game phase, for the phase Focus filter (`focus-rule.phase-filter`). */
+		phase: text("phase").$type<Phase>(),
+		addedAt: at("added_at").notNull(),
+		/** Set when its Game leaves the Player or its Repertoire move changes. */
+		retiredAt: at("retired_at"),
+		seq: bigserial("seq", { mode: "number" }).notNull().unique(),
+	},
+	(t) => [
+		primaryKey({ columns: [t.playerId, t.id] }),
+		index("drill_player_seq_idx").on(t.playerId, t.seq),
+		check(
+			"drill_kind_check",
+			sql`${t.kind} in ('mistake', 'puzzle', 'opening')`,
+		),
+		check(
+			"drill_area_check",
+			sql`${t.area} in ('opening', 'middlegame', 'endgame', 'rushed', 'time_trouble', 'missed_wins')`,
+		),
+		check(
+			"drill_phase_check",
+			sql`${t.phase} in ('opening', 'middlegame', 'endgame')`,
+		),
+	],
+);
+
+/** One lichess puzzle (CC0), filtered and upserted by the monthly import. */
+export const puzzle = pgTable(
+	"puzzle",
+	{
+		/** lichess `PuzzleId`. */
+		id: text("id").primaryKey(),
+		/** The position before the opponent's first move. */
+		fen: text("fen").notNull(),
+		/** UCI; the first move is the opponent's, then the Player's and so on. */
+		moves: text("moves").array().notNull(),
+		rating: integer("rating").notNull(),
+		themes: text("themes").array().notNull(),
+		popularity: integer("popularity").notNull(),
+		plays: integer("plays").notNull(),
+		importedAt: at("imported_at").defaultNow().notNull(),
+	},
+	(t) => [
+		index("puzzle_themes_idx").using("gin", t.themes),
+		index("puzzle_rating_idx").on(t.rating),
+	],
+);
+
+/** One device's web push subscription for reminders (contracts/push.md). */
+export const pushSubscription = pgTable(
+	"push_subscription",
+	{
+		endpoint: text("endpoint").primaryKey(),
+		playerId: varchar("player_id", { length: 255 })
+			.notNull()
+			.references(() => player.id, { onDelete: "cascade" }),
+		p256dh: text("p256dh").notNull(),
+		auth: text("auth").notNull(),
+		createdAt: at("created_at").defaultNow().notNull(),
+	},
+	(t) => [index("push_subscription_player_idx").on(t.playerId)],
+);
+
+/**
+ * One row per Player and local day a reminder went out. Inserted with
+ * on-conflict-do-nothing before sending, so a reminder goes out at most once
+ * a day and a late minute can still catch up inside the 5-minute window.
+ */
+export const reminderSent = pgTable(
+	"reminder_sent",
+	{
+		playerId: varchar("player_id", { length: 255 })
+			.notNull()
+			.references(() => player.id, { onDelete: "cascade" }),
+		/** The Player's local date. */
+		day: date("day", { mode: "string" }).notNull(),
+		sentAt: at("sent_at").defaultNow().notNull(),
+	},
+	(t) => [primaryKey({ columns: [t.playerId, t.day] })],
 );
 
 /** Tunables read at run time: engine budgets and Weakness Area thresholds. */
@@ -432,3 +544,6 @@ export type EngineJob = typeof engineJob.$inferSelect;
 export type WeaknessWeek = typeof weaknessWeek.$inferSelect;
 export type LogEntry = typeof logEntry.$inferSelect;
 export type AppSetting = typeof appSetting.$inferSelect;
+export type Drill = typeof drill.$inferSelect;
+export type Puzzle = typeof puzzle.$inferSelect;
+export type PushSubscription = typeof pushSubscription.$inferSelect;

@@ -17,6 +17,7 @@ import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppFocusRouteImport } from './routes/_app/focus'
 import { Route as AppLinkRouteImport } from './routes/_app/link'
 import { Route as AppProgressRouteImport } from './routes/_app/progress'
+import { Route as AppSessionRouteImport } from './routes/_app/session'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
 import { Route as AdminRequestsRouteImport } from './routes/admin/requests'
@@ -64,6 +65,11 @@ const AppLinkRoute = AppLinkRouteImport.update({
 const AppProgressRoute = AppProgressRouteImport.update({
   id: '/progress',
   path: '/progress',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSessionRoute = AppSessionRouteImport.update({
+  id: '/session',
+  path: '/session',
   getParentRoute: () => AppRoute,
 } as any)
 const AppSettingsRoute = AppSettingsRouteImport.update({
@@ -120,6 +126,7 @@ export interface FileRoutesByFullPath {
   '/focus': typeof AppFocusRoute
   '/link': typeof AppLinkRoute
   '/progress': typeof AppProgressRoute
+  '/session': typeof AppSessionRoute
   '/settings': typeof AppSettingsRoute
   '/admin/requests': typeof AdminRequestsRoute
   '/api/events': typeof ApiEventsRoute
@@ -137,6 +144,7 @@ export interface FileRoutesByTo {
   '/focus': typeof AppFocusRoute
   '/link': typeof AppLinkRoute
   '/progress': typeof AppProgressRoute
+  '/session': typeof AppSessionRoute
   '/settings': typeof AppSettingsRoute
   '/admin/requests': typeof AdminRequestsRoute
   '/api/events': typeof ApiEventsRoute
@@ -157,6 +165,7 @@ export interface FileRoutesById {
   '/_app/focus': typeof AppFocusRoute
   '/_app/link': typeof AppLinkRoute
   '/_app/progress': typeof AppProgressRoute
+  '/_app/session': typeof AppSessionRoute
   '/_app/settings': typeof AppSettingsRoute
   '/admin/requests': typeof AdminRequestsRoute
   '/api/events': typeof ApiEventsRoute
@@ -178,6 +187,7 @@ export interface FileRouteTypes {
     | '/focus'
     | '/link'
     | '/progress'
+    | '/session'
     | '/settings'
     | '/admin/requests'
     | '/api/events'
@@ -195,6 +205,7 @@ export interface FileRouteTypes {
     | '/focus'
     | '/link'
     | '/progress'
+    | '/session'
     | '/settings'
     | '/admin/requests'
     | '/api/events'
@@ -214,6 +225,7 @@ export interface FileRouteTypes {
     | '/_app/focus'
     | '/_app/link'
     | '/_app/progress'
+    | '/_app/session'
     | '/_app/settings'
     | '/admin/requests'
     | '/api/events'
@@ -297,6 +309,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppProgressRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/session': {
+      id: '/_app/session'
+      path: '/session'
+      fullPath: '/session'
+      preLoaderRoute: typeof AppSessionRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/settings': {
       id: '/_app/settings'
       path: '/settings'
@@ -367,6 +386,7 @@ interface AppRouteChildren {
   AppFocusRoute: typeof AppFocusRoute
   AppLinkRoute: typeof AppLinkRoute
   AppProgressRoute: typeof AppProgressRoute
+  AppSessionRoute: typeof AppSessionRoute
   AppSettingsRoute: typeof AppSettingsRoute
   AppIndexRoute: typeof AppIndexRoute
   AppWeaknessAreaRoute: typeof AppWeaknessAreaRoute
@@ -377,6 +397,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppFocusRoute: AppFocusRoute,
   AppLinkRoute: AppLinkRoute,
   AppProgressRoute: AppProgressRoute,
+  AppSessionRoute: AppSessionRoute,
   AppSettingsRoute: AppSettingsRoute,
   AppIndexRoute: AppIndexRoute,
   AppWeaknessAreaRoute: AppWeaknessAreaRoute,

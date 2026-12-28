@@ -11,7 +11,7 @@ import {
 
 test.use({ viewport: { width: 390, height: 844 } });
 
-test("US2.2 backfill.progress-visible: imported and Analysed Games out of the total, and the time left", async ({
+test("001 US2.2 backfill.progress-visible: imported and Analysed Games out of the total, and the time left", async ({
 	browser,
 }) => {
 	test.setTimeout(120_000);
@@ -44,7 +44,7 @@ test("US2.2 backfill.progress-visible: imported and Analysed Games out of the to
 	expect(errors).toEqual([]);
 });
 
-test("US2.3 backfill.newest-first: Backfill Games finish Analysis newest first", async ({
+test("001 US2.3 backfill.newest-first: Backfill Games finish Analysis newest first", async ({
 	browser,
 }) => {
 	test.setTimeout(120_000);

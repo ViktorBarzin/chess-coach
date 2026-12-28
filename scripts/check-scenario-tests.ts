@@ -3,18 +3,21 @@
  *
  *   bun scripts/check-scenario-tests.ts specs/001-games-and-analysis [...]
  *
- * Scenario IDs are the bold `**USn.m**` markers in each spec.md. A scenario
- * is covered when some test title starts with its ID: the first string
- * argument of `test(` or `it(` in src/**\/*.test.ts, scripts/**\/*.test.ts and
- * e2e/**\/*.spec.ts, or a pytest function in engine/tests/**\/test_*.py named
- * `test_us3_1_...` (US3.1, any case). Titles start
- * `<scenario or requirement ID> <requirement ID>: ...`.
+ * Scenario IDs are the bold `**USn.m**` markers in each spec.md. They repeat
+ * across specs (001 and 002 both have a US1.1), so a scenario of spec NNN
+ * (the leading digits of the spec dir's name) is covered only by a test
+ * title that starts `NNN USn.m`, followed by neither a digit nor a dot: the
+ * first string argument of `test(` or `it(` in src/**\/*.test.ts(x),
+ * scripts/**\/*.test.ts and e2e/**\/*.spec.ts, or a pytest function in
+ * engine/tests/**\/test_*.py named `test_NNN_usn_m_...` (any case). Titles
+ * start `<spec number> <scenario ID> <requirement ID>: ...`.
  */
 import { readFileSync, statSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 
 const TS_GLOBS = [
 	"src/**/*.test.ts",
+	"src/**/*.test.tsx",
 	"scripts/**/*.test.ts",
 	"e2e/**/*.spec.ts",
 ];
@@ -43,22 +46,41 @@ export function testTitles(source: string): string[] {
 	return titles;
 }
 
-/** `def test_us3_1_x` names US3.1; these count as titles starting with it. */
+/** `def test_002_us3_1_x` names spec 002's US3.1, as the title `002 US3.1`. */
 export function pytestTitles(source: string): string[] {
 	return [
-		...source.matchAll(/^\s*(?:async\s+)?def\s+test_us(\d+)_(\d+)(?!\d)/gim),
-	].map((m) => `US${m[1]}.${m[2]}`);
+		...source.matchAll(
+			/^\s*(?:async\s+)?def\s+test_(\d+)_us(\d+)_(\d+)(?!\d)/gim,
+		),
+	].map((m) => `${m[1]} US${m[2]}.${m[3]}`);
 }
 
-/** The IDs no title starts with. `US1.1` is not covered by a `US1.10` title. */
-export function missingScenarios(ids: string[], titles: string[]): string[] {
-	return ids.filter(
-		(id) =>
-			!titles.some(
-				(title) =>
-					title.startsWith(id) && !/^[\d.]?\d/.test(title.slice(id.length)),
-			),
-	);
+/** The spec number of a spec dir or spec.md path: `002` of `specs/002-training`. */
+export function specNumber(path: string): string {
+	const dir =
+		basename(path) === "spec.md" ? basename(dirname(path)) : basename(path);
+	const number = /^(\d+)/.exec(dir)?.[1];
+	if (number === undefined)
+		throw new Error(`${path}: the spec dir name must start with its number`);
+	return number;
+}
+
+/**
+ * The IDs of spec `spec` that no title starts with. `002 US1.1` is not
+ * covered by `001 US1.1`, `002 US1.10` or `002 US1.1.2`.
+ */
+export function missingScenarios(
+	spec: string,
+	ids: string[],
+	titles: string[],
+): string[] {
+	return ids.filter((id) => {
+		const prefix = `${spec} ${id}`;
+		return !titles.some(
+			(title) =>
+				title.startsWith(prefix) && !/^[\d.]/.test(title.slice(prefix.length)),
+		);
+	});
 }
 
 function scan(root: string, pattern: string): string[] {
@@ -93,7 +115,7 @@ if (import.meta.main) {
 	for (const arg of args) {
 		const file = specFile(arg);
 		const ids = scenarioIds(readFileSync(file, "utf8"));
-		const gaps = missingScenarios(ids, titles);
+		const gaps = missingScenarios(specNumber(file), ids, titles);
 		missing += gaps.length;
 		console.log(
 			`${file}: ${ids.length - gaps.length} of ${ids.length} scenarios have a test`,

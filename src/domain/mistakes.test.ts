@@ -61,7 +61,7 @@ describe("winChance", () => {
 });
 
 describe("findMistakes", () => {
-	test("US4.1 mistake.threshold: a loss of 10 or more is a Mistake, 9.9 is not", () => {
+	test("001 US4.1 mistake.threshold: a loss of 10 or more is a Mistake, 9.9 is not", () => {
 		expect(isMistake(10)).toBe(true);
 		expect(isMistake(9.9)).toBe(false);
 
@@ -85,7 +85,7 @@ describe("findMistakes", () => {
 		expect(under.mistakes).toEqual([]);
 	});
 
-	test("US4.2 mistake.feeds-training: a Mistake has its position, moves, win chances and clock", () => {
+	test("001 US4.2 mistake.feeds-training: a Mistake has its position, moves, win chances and clock", () => {
 		const game = quietGame();
 		const evals = evalsFor(game, DROP_AT_20);
 		const [m] = findMistakes(game, evals, "white", T).mistakes;
@@ -109,7 +109,7 @@ describe("findMistakes", () => {
 		expect(evals[m?.ply ?? -1]?.best).toBe(m?.best ?? "");
 	});
 
-	test("US4.3 weakness.rushed-moves: under the Rushed Moves time with more than half the clock left", () => {
+	test("001 US4.3 weakness.rushed-moves: under the Rushed Moves time with more than half the clock left", () => {
 		// 3 s spent with 140 s of 180 left: rushed.
 		const rushed = quietGame({ clocksCs: clocksAround20(14_000, 13_900) });
 		const [m] = findMistakes(
@@ -148,7 +148,7 @@ describe("findMistakes", () => {
 		).toEqual(["rushed"]);
 	});
 
-	test("US4.4 weakness.time-trouble: less than the Time Trouble share of the starting clock left", () => {
+	test("001 US4.4 weakness.time-trouble: less than the Time Trouble share of the starting clock left", () => {
 		// 17 s left of 180 (under 18 s), 10 s spent.
 		const short = quietGame({ clocksCs: clocksAround20(1_700, 900) });
 		const [m] = findMistakes(
@@ -169,7 +169,7 @@ describe("findMistakes", () => {
 		).toEqual([]);
 	});
 
-	test("US4.5 weakness.missed-wins: a winning position drawn or lost is a Missed Win Game", () => {
+	test("001 US4.5 weakness.missed-wins: a winning position drawn or lost is a Missed Win Game", () => {
 		const peak = { 10: { cp: 500 } };
 		const drawn = quietGame({ whiteResult: "agreed", blackResult: "agreed" });
 		expect(findMistakes(drawn, evalsFor(drawn, peak), "white", T).flag).toEqual(
@@ -206,7 +206,7 @@ describe("findMistakes", () => {
 		expect(black.peakWin).toBe(50);
 	});
 
-	test("US4.5 weakness.missed-wins: a Mistake whose best move kept a winning position", () => {
+	test("001 US4.5 weakness.missed-wins: a Mistake whose best move kept a winning position", () => {
 		const game = quietGame({ clocksCs: clocksAround20(1_700, 900) });
 		const evals = evalsFor(game, { 20: { cp: 400 }, 21: { cp: 0 } });
 		const [m] = findMistakes(game, evals, "white", T).mistakes;

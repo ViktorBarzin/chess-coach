@@ -42,7 +42,7 @@ describe("BackfillPanel", () => {
 		);
 	});
 
-	test("US2.5 backfill.scope: no blitz or rapid Games tells the Player when Mistake Drills appear", () => {
+	test("001 US2.5 backfill.scope: no blitz or rapid Games tells the Player when Mistake Drills appear", () => {
 		render(
 			<BackfillPanel
 				view={{

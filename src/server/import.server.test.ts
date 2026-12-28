@@ -83,7 +83,7 @@ describe.skipIf(!testDatabaseUrl)("chess.com import", () => {
 		return deps;
 	}
 
-	test("US2.1 backfill.scope: the 300 most recent blitz and rapid Games, nothing else", async () => {
+	test("001 US2.1 backfill.scope: the 300 most recent blitz and rapid Games, nothing else", async () => {
 		await backfilled("p1", "fixtureplayer");
 
 		const all = fixtureGames("fixtureplayer");
@@ -118,7 +118,7 @@ describe.skipIf(!testDatabaseUrl)("chess.com import", () => {
 		expect(g?.[one?.colour ?? "white"]).toBe("fixtureplayer");
 	});
 
-	test("US2.4 backfill.scope: fewer than 300 Games are all imported and the total equals them", async () => {
+	test("001 US2.4 backfill.scope: fewer than 300 Games are all imported and the total equals them", async () => {
 		await backfilled("p1", "smallplayer");
 
 		const rows = await playerGames("p1");
@@ -131,7 +131,7 @@ describe.skipIf(!testDatabaseUrl)("chess.com import", () => {
 		});
 	});
 
-	test("US2.5 backfill.scope: no blitz or rapid Games ends the Backfill at once", async () => {
+	test("001 US2.5 backfill.scope: no blitz or rapid Games ends the Backfill at once", async () => {
 		await backfilled("p1", "emptyplayer");
 
 		expect(await playerGames("p1")).toHaveLength(0);
@@ -143,7 +143,7 @@ describe.skipIf(!testDatabaseUrl)("chess.com import", () => {
 		expect(view).toMatchObject({ state: "done", total: 0, noGames: true });
 	});
 
-	test("US2.6 import.new-games: a new Game of an active Player is imported at engine priority 0", async () => {
+	test("001 US2.6 import.new-games: a new Game of an active Player is imported at engine priority 0", async () => {
 		const deps = await backfilled("p1", "fixtureplayer");
 		await addLinkedPlayer(env.db, "idle", "smallplayer", {
 			lastSeenAt: after(-8 * 86400_000),
@@ -206,7 +206,7 @@ describe.skipIf(!testDatabaseUrl)("chess.com import", () => {
 		expect((await account("p1"))?.lastCheckAt).toEqual(after(minutes(16)));
 	});
 
-	test("US2.7 import.active-cadence: opening the app checks after 5 minutes; the cron every 15 minutes or daily", async () => {
+	test("001 US2.7 import.active-cadence: opening the app checks after 5 minutes; the cron every 15 minutes or daily", async () => {
 		const deps = testDeps(env.db);
 		await addLinkedPlayer(env.db, "fresh", "freshuser");
 		await addLinkedPlayer(env.db, "a1", "active10");

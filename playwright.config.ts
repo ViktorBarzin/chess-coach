@@ -71,6 +71,13 @@ export default defineConfig({
 		{
 			name: "desktop-chromium",
 			use: { ...devices["Desktop Chrome"] },
+			testIgnore: /reminders-ios\.spec\.ts/,
+		},
+		/** Safari on an iPhone, for the home-screen reminder steps (US5.3). */
+		{
+			name: "ios-webkit",
+			use: { ...devices["iPhone 13"] },
+			testMatch: /reminders-ios\.spec\.ts/,
 		},
 	],
 	webServer: [

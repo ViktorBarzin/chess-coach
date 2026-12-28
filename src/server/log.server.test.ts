@@ -44,11 +44,13 @@ describe.skipIf(!adminUrl)("log.server", () => {
 		expect(await hasSetting(t.db, "p2", "time_zone")).toBe(false);
 	});
 
-	test("defaults: UTC, automatic Focus, no targets", async () => {
+	test("defaults: UTC, automatic Focus, no targets, 10 new, reminders off", async () => {
 		expect(await currentSettings(t.db, "p1")).toEqual({
 			timeZone: "UTC",
 			focusOverride: null,
 			targetRating: { blitz: null, rapid: null },
+			newLimit: 10,
+			reminderTime: null,
 		});
 	});
 
@@ -104,6 +106,8 @@ describe.skipIf(!adminUrl)("log.server", () => {
 			timeZone: "Europe/London",
 			focusOverride: "endgame",
 			targetRating: { blitz: 2000, rapid: null },
+			newLimit: 10,
+			reminderTime: null,
 		});
 	});
 
@@ -123,6 +127,36 @@ describe.skipIf(!adminUrl)("log.server", () => {
 			madeAt: at("2026-12-02T10:00:00Z"),
 		});
 		expect((await currentSettings(t.db, "p1")).focusOverride).toBeNull();
+	});
+
+	test("new limit and reminder time: set, then reminders off", async () => {
+		const base = { deviceId: "phone" };
+		await appendSetting(t.db, "p1", {
+			...base,
+			id: ID(1),
+			key: "new_limit",
+			value: 25,
+			madeAt: at("2026-12-01T10:00:00Z"),
+		});
+		await appendSetting(t.db, "p1", {
+			...base,
+			id: ID(2),
+			key: "reminder_time",
+			value: "19:00",
+			madeAt: at("2026-12-01T10:00:00Z"),
+		});
+		expect(await currentSettings(t.db, "p1")).toMatchObject({
+			newLimit: 25,
+			reminderTime: "19:00",
+		});
+		await appendSetting(t.db, "p1", {
+			...base,
+			id: ID(3),
+			key: "reminder_time",
+			value: null,
+			madeAt: at("2026-12-02T10:00:00Z"),
+		});
+		expect((await currentSettings(t.db, "p1")).reminderTime).toBeNull();
 	});
 
 	test("resend-is-harmless: the same entry twice is stored once", async () => {
@@ -156,6 +190,12 @@ describe.skipIf(!adminUrl)("log.server", () => {
 		["target_rating.rapid", "1500"],
 		["time_zone", "Mars/Olympus"],
 		["time_zone", null],
+		["new_limit", 0],
+		["new_limit", 51],
+		["new_limit", 2.5],
+		["reminder_time", "24:00"],
+		["reminder_time", "7:00"],
+		["reminder_time", "19:60"],
 	] as const)("rejects %s = %p and stores nothing", async (key, value) => {
 		await expect(
 			appendSetting(t.db, "p1", {

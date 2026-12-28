@@ -47,6 +47,10 @@ export const SCHEDULES: readonly Schedule[] = [
 	{ queue: "focus-weekly", cron: "0 * * * *", data: {} },
 	/** Games and archive months nobody links any more (`access.delete-account`). */
 	{ queue: "cleanup", cron: "17 3 * * *", data: {} },
+	/** The lichess puzzle database, monthly (`puzzle.source`). */
+	{ queue: "puzzles-import", cron: "0 4 5 * *", data: {} },
+	/** Reminders due this minute in each Player's time zone (`reminder.daily`). */
+	{ queue: "reminders", cron: "* * * * *", data: {} },
 ];
 
 export type Handlers = {

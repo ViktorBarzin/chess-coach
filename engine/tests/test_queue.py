@@ -43,7 +43,7 @@ def claim_order(conn: Conn, sql: str) -> list[str]:
     return out
 
 
-def test_us3_1_queue_new_games_first_new_game_of_an_active_player_goes_before_backfill(
+def test_001_us3_1_queue_new_games_first_new_game_of_an_active_player_goes_before_backfill(
     conn: Conn, sql: str
 ) -> None:
     for p in ("backfiller-1", "backfiller-2", "active"):
@@ -69,7 +69,7 @@ def test_us3_1_queue_new_games_first_new_game_of_an_active_player_goes_before_ba
     assert order[9:] == ["bf1-0:1"]
 
 
-def test_us3_2_queue_round_robin_one_game_per_player_in_turn_newest_first(
+def test_001_us3_2_queue_round_robin_one_game_per_player_in_turn_newest_first(
     conn: Conn, sql: str
 ) -> None:
     # Player b also has a set-aside account: it must not count twice in the turn order.
@@ -100,7 +100,7 @@ def test_us3_2_queue_round_robin_one_game_per_player_in_turn_newest_first(
     ).fetchone() == (None,)
 
 
-def test_us3_2_queue_round_robin_a_player_joining_later_gets_the_next_turn(
+def test_001_us3_2_queue_round_robin_a_player_joining_later_gets_the_next_turn(
     conn: Conn, sql: str
 ) -> None:
     add_player(conn, "a")
@@ -114,7 +114,7 @@ def test_us3_2_queue_round_robin_a_player_joining_later_gets_the_next_turn(
     assert claim_order(conn, sql) == ["late-1", "a-2", "a-3"]
 
 
-def test_us3_2_queue_round_robin_a_job_with_no_player_waits_for_every_players_turn(
+def test_001_us3_2_queue_round_robin_a_job_with_no_player_waits_for_every_players_turn(
     conn: Conn, sql: str
 ) -> None:
     """A job whose Player left and whose Game no other Player holds has no turn to wait for: it
@@ -145,7 +145,7 @@ def test_queue_claim_sets_running_attempts_heartbeat_and_analysis_state(
     assert queue.claim(conn, sql) is None
 
 
-def test_us3_3_queue_survives_restart_killed_mid_game_writes_nothing_and_is_reanalysed_in_full(
+def test_001_us3_3_queue_survives_restart_killed_mid_game_writes_nothing_and_is_reanalysed_in_full(
     conn: Conn, db_url: str, sql: str, tmp_path: Path
 ) -> None:
     game = fixture_game("opera-game")

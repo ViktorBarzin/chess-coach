@@ -224,6 +224,43 @@ export function chesscomUserAgent(): string {
 }
 
 /**
+ * PUZZLES_URL: the lichess puzzle database the monthly import streams
+ * (plan 002, "Puzzles"), or a fixture file served in tests.
+ */
+export function puzzlesUrl(): string {
+	return (
+		env("PUZZLES_URL") ??
+		"https://database.lichess.org/lichess_db_puzzle.csv.zst"
+	);
+}
+
+export interface VapidSettings {
+	publicKey: string;
+	privateKey: string;
+	/** A `mailto:` or `https:` contact the push services may use. */
+	subject: string;
+}
+
+/**
+ * The web push VAPID keys (Vault `secret/chess-coach`): VAPID_PUBLIC_KEY,
+ * VAPID_PRIVATE_KEY (inline or VAPID_PRIVATE_KEY_FILE) and VAPID_SUBJECT.
+ * Null unless all three are set, which turns reminders off.
+ */
+export function vapidSettings(): VapidSettings | null {
+	const publicKey = env("VAPID_PUBLIC_KEY");
+	const privateKey = secret("VAPID_PRIVATE_KEY");
+	const subject = env("VAPID_SUBJECT");
+	if (publicKey === null || privateKey === null || subject === null)
+		return null;
+	return { publicKey, privateKey, subject };
+}
+
+/** The key a browser subscribes with, or null when reminders are off. */
+export function vapidPublicKey(): string | null {
+	return vapidSettings()?.publicKey ?? null;
+}
+
+/**
  * JOB_POOL_MAX: the jobs pod's Postgres pool. Default 4, at least 2: pg-boss
  * needs one connection to fetch work while a handler holds another.
  */

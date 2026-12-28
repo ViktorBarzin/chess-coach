@@ -78,7 +78,7 @@ describe.skipIf(!testDatabaseUrl)("Linked Account", () => {
 		return { result, deps };
 	}
 
-	test("US1.3 link.checks-username: a username that exists is linked and its Backfill starts", async () => {
+	test("001 US1.3 link.checks-username: a username that exists is linked and its Backfill starts", async () => {
 		const deps = testDeps(env.db);
 		const result = await linkAccount(
 			env.db,
@@ -118,7 +118,7 @@ describe.skipIf(!testDatabaseUrl)("Linked Account", () => {
 		]);
 	});
 
-	test("US1.4 link.checks-username: an unknown or malformed username is refused and nothing is linked", async () => {
+	test("001 US1.4 link.checks-username: an unknown or malformed username is refused and nothing is linked", async () => {
 		const deps = testDeps(env.db);
 		expect(
 			await linkAccount(env.db, deps.send, "p1", "NoSuchUser", NOW),
@@ -146,7 +146,7 @@ describe.skipIf(!testDatabaseUrl)("Linked Account", () => {
 		expect(await rows("p1")).toEqual([]);
 	});
 
-	test("US1.5 link.shared-username: two Players link one username and each has their own Games", async () => {
+	test("001 US1.5 link.shared-username: two Players link one username and each has their own Games", async () => {
 		await linkAndImport("p1", "smallplayer");
 		const second = await linkAndImport("p2", "SmallPlayer");
 

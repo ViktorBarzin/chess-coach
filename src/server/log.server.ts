@@ -1,13 +1,14 @@
 /**
  * The Player log (ADR 0002): one append-only `log_entry` table for every
- * change a Player can make offline. 001 writes kind `setting`; 002 and 003
- * add kinds; 004 owns sync. An entry's id is made on the device, so a resend
+ * change a Player can make offline. 001 writes kind `setting`; 002 adds
+ * kind `answer` (answers.server.ts) and 003 its own kinds; 004 owns sync. An entry's id is made on the device, so a resend
  * is harmless, and the current value of a setting is the latest entry for
  * its key by `(made_at, id)`.
  */
 import { and, desc, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 
+import { NEW_LIMIT_DEFAULT } from "#/domain/training-types";
 import { CANDIDATES, type Candidate } from "#/domain/types";
 import { queryKeys } from "#/lib/query-keys";
 import type { SettingsView } from "#/lib/views";
@@ -19,7 +20,9 @@ export type SettingKey =
 	| "focus_override"
 	| "target_rating.blitz"
 	| "target_rating.rapid"
-	| "time_zone";
+	| "time_zone"
+	| "new_limit"
+	| "reminder_time";
 
 const candidate = z.enum(CANDIDATES as [Candidate, ...Candidate[]]);
 const targetRating = z.int().min(100).max(3500).nullable();
@@ -31,6 +34,11 @@ const settingValue: Record<SettingKey, z.ZodType> = {
 	"target_rating.blitz": targetRating,
 	"target_rating.rapid": targetRating,
 	time_zone: timeZone,
+	new_limit: z.int().min(1).max(50),
+	reminder_time: z
+		.string()
+		.regex(/^([01]\d|2[0-3]):[0-5]\d$/, "not HH:MM")
+		.nullable(),
 };
 
 export function isTimeZone(zone: string): boolean {
@@ -76,7 +84,12 @@ export async function appendSetting(
 	if (inserted.length === 0) return;
 	await realtime.publishInTx(db, playerId, {
 		type: "invalidate",
-		keys: [queryKeys.me, queryKeys.focus, queryKeys.progress],
+		keys: [
+			queryKeys.me,
+			queryKeys.focus,
+			queryKeys.progress,
+			queryKeys.training,
+		],
 		source: null,
 	});
 }
@@ -103,6 +116,9 @@ export async function currentSettings(
 			blitz: (latest.get("target_rating.blitz") as number | null) ?? null,
 			rapid: (latest.get("target_rating.rapid") as number | null) ?? null,
 		},
+		newLimit:
+			(latest.get("new_limit") as number | undefined) ?? NEW_LIMIT_DEFAULT,
+		reminderTime: (latest.get("reminder_time") as string | null) ?? null,
 	};
 }
 

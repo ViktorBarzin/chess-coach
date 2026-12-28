@@ -126,7 +126,7 @@ describe.skipIf(!testDatabaseUrl)("chess.com client against the fake", () => {
 		await env.clear();
 	});
 
-	test("US1.4 link.checks-username: 404 is not_found, a known player exists", async () => {
+	test("001 US1.4 link.checks-username: 404 is not_found, a known player exists", async () => {
 		const client = createChesscomClient(env.db);
 		expect(await client.checkUsername("FixturePlayer")).toBe("exists");
 		expect(await client.checkUsername("nosuchuser")).toBe("not_found");

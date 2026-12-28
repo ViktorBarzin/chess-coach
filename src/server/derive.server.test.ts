@@ -76,7 +76,7 @@ describe.skipIf(!testDatabaseUrl)("derive", () => {
 			.sort();
 	}
 
-	test("US4.2 analysis.all-moves-in-mistakes: every legal move of each Mistake position is evaluated", async () => {
+	test("001 US4.2 analysis.all-moves-in-mistakes: every legal move of each Mistake position is evaluated", async () => {
 		const { gameId } = await whiteGame(2);
 		await engine();
 		const first = await derive();
@@ -129,7 +129,7 @@ describe.skipIf(!testDatabaseUrl)("derive", () => {
 		expect(after.filter((m) => m.ready).map((m) => m.ply)).toEqual([one.ply]);
 	});
 
-	test("US4.1 mistake.only-own-moves: only the sides some Player links get Mistakes", async () => {
+	test("001 US4.1 mistake.only-own-moves: only the sides some Player links get Mistakes", async () => {
 		const white = await seedPlayer(t.db);
 		const gameId = await seedGame(t.db, {
 			white: white.username,
@@ -178,7 +178,7 @@ describe.skipIf(!testDatabaseUrl)("derive", () => {
 		]);
 	});
 
-	test("US3.3 queue.survives-restart: deriving twice changes nothing", async () => {
+	test("001 US3.3 queue.survives-restart: deriving twice changes nothing", async () => {
 		const { gameId } = await whiteGame(2);
 		await engine();
 		await derive();
@@ -217,7 +217,7 @@ describe.skipIf(!testDatabaseUrl)("derive", () => {
 		expect(await mistakes(gameId)).toHaveLength(0);
 	});
 
-	test("US3.1 queue.new-games-first: a new Game's moves jobs outrank a Backfill Game's", async () => {
+	test("001 US3.1 queue.new-games-first: a new Game's moves jobs outrank a Backfill Game's", async () => {
 		const fresh = await whiteGame(0);
 		const backfill = await whiteGame(2);
 		await engine();

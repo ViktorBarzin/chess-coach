@@ -20,7 +20,7 @@ async function backfilled(page: Page, username: string): Promise<void> {
 	);
 }
 
-test("US6.1 progress.rating-history: blitz and rapid ratings after each Game over time", async ({
+test("001 US6.1 progress.rating-history: blitz and rapid ratings after each Game over time", async ({
 	browser,
 }) => {
 	test.setTimeout(120_000);
@@ -47,7 +47,7 @@ test("US6.1 progress.rating-history: blitz and rapid ratings after each Game ove
 	expect(errors).toEqual([]);
 });
 
-test("US6.2 progress.area-history: each Weakness Area's cost per week", async ({
+test("001 US6.2 progress.area-history: each Weakness Area's cost per week", async ({
 	browser,
 }) => {
 	test.setTimeout(120_000);
@@ -76,7 +76,7 @@ test("US6.2 progress.area-history: each Weakness Area's cost per week", async ({
 		.toBeGreaterThanOrEqual(2);
 });
 
-test("US6.3 progress.target-rating: a blitz target shows on the blitz chart with the distance; clearing removes it", async ({
+test("001 US6.3 progress.target-rating: a blitz target shows on the blitz chart with the distance; clearing removes it", async ({
 	browser,
 }) => {
 	test.setTimeout(120_000);

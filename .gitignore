@@ -21,3 +21,6 @@ engine/.stockfish/
 __pycache__/
 .pytest_cache/
 .ruff_cache/
+
+# The on-device engine, copied by scripts/copy-engine.ts
+public/engine/

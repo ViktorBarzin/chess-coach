@@ -14,7 +14,7 @@ Training is built as pure functions in `src/domain/` that turn a Player's Drills
 
 **Primary Dependencies**: from 001; added `ts-fsrs` pinned to one exact version (scheduler), `stockfish` npm package from nmrugg/stockfish.js, lite single-threaded build (Missed Wins play-out, about 1.7 MB, needs no cross-origin isolation), `web-push` (VAPID push from the jobs pod)
 
-**Storage**: Postgres tables from 001 plus `drill`, `puzzle`, `push_subscription`; Answers are `log_entry` rows of kind `answer`
+**Storage**: Postgres tables from 001 plus `drill`, `puzzle`, `push_subscription`, `reminder_sent`; Answers are `log_entry` rows of kind `answer`
 
 **Testing**: `bun test` with happy-dom for domain and server; Playwright with `page.clock` for timers, and WebKit for the iOS checks
 
@@ -61,10 +61,13 @@ function isDue(answers: readonly AnswerFact[], at: Date): boolean;
 
 ```ts
 function buildSession(input: {
-  today: LocalDay; drills: DrillInfo[]; answers: AnswerFact[]; focus: Candidate | null;
+  day: LocalDay; drills: DrillInfo[]; answers: AnswerFact[]; focus: Candidate | null;
   newLimit: number; secondsPerDrill: number; budgetSeconds: 900; puzzles: PuzzleInfo[];
+  rating: number; seed: string; more: number; previous?: SessionItem[]; currentId?: DrillId | null;
 }): SessionPlan;   // ordered Drill IDs with reasons: "due" | "new" | "focus" | "retry"
 ```
+
+The types live in `src/domain/training-types.ts`. `seed` (the Player's id) orders the puzzle pick, so it is stable without storage. `more` counts how often the Player asked for more today (`session.more`); each ask adds one more budget of Focus extras.
 
 The plan is derived, never stored: due Drills as of the start of today, most overdue first; new Drills up to `newLimit` minus those already introduced today, newest Game first and the Focus first; then Focus extras, own Mistakes before puzzles; filled until `budgetSeconds` (`session.*`). A Drill answered Again today is appended once as `retry` (`session.retry-missed`). Rebuilding after new Drills arrive keeps answered and current Drills in place and inserts the new ones after the current Drill (`firstrun.mistakes-join`). `secondsPerDrill` is the median time of the Player's last 200 Answers, 40 s with none. Opening lines from 003 enter as one item per line, costed at 4 s per Player move.
 
@@ -98,8 +101,8 @@ An Answer is a `log_entry` of kind `answer` with payload `{drillId, moves, ms, s
 
 ### Reminders
 
-- `push_subscription` holds endpoint and keys per device; the reminder time is a `setting` log entry (`reminder.opt-in`).
-- A pg-boss cron each minute selects Players whose reminder time in their time zone fell in the last minute, rebuilds today's Session from server data with `buildSession`, and sends `{"title":"chess-coach","body":"<n> Drills due"}` when it is not finished (`reminder.daily`, `reminder.skip-done`). A 404 or 410 from the push service deletes the subscription and writes a setting `reminders = off` (`reminder.off`).
+- `push_subscription` holds endpoint and keys per device; the reminder time is a `setting` log entry (`reminder.opt-in`). The toggle and time picker are a reminders panel on the existing `/settings` page; there is no separate reminders route.
+- A pg-boss cron each minute selects Players whose reminder time in their time zone fell in the last 5 minutes and who have no `reminder_sent` row for their local day, rebuilds today's Session from server data with `buildSession`, and sends `{"title":"chess-coach","body":"<n> Drills due"}` when it is not finished (`reminder.daily`, `reminder.skip-done`). Before sending it inserts `reminder_sent (player_id, day)` with on-conflict-do-nothing and sends only when the row is new: that is the once-per-local-day guarantee, and a minute the cron missed still catches up inside the 5-minute window. A 404 or 410 from the push service deletes the subscription and writes a setting `reminders = off` (`reminder.off`).
 - On iOS the toggle checks `display-mode: standalone`; when false it shows the home-screen steps and the 16.4 note (`reminder.ios-install`).
 - VAPID keys in Vault `secret/chess-coach` (`vapid_public_key`, `vapid_private_key`), passed to the jobs pod.
 
@@ -133,7 +136,7 @@ src/server/
 ├── drills.server.ts     # drill rows from mistakes and first puzzle Answers
 ├── puzzles.server.ts    # import and selection
 └── reminders.server.ts
-src/routes/session.tsx, settings/reminders.tsx
+src/routes/_app/session.tsx  # path /session; reminders are a panel on /settings
 public/engine/           # stockfish lite js + wasm, licence and source link
 ```
 
@@ -141,7 +144,7 @@ public/engine/           # stockfish lite js + wasm, licence and source link
 
 ## Test strategy
 
-Each test title starts with the scenario ID and the requirement ID, checked by `scripts/check-scenario-tests.ts` from plan 001.
+Each test title starts with the spec number, the scenario ID and the requirement ID, for example `test("002 US1.3 solve.within-5-points: ...")`; scenario IDs repeat across specs, so 001's titles start `001 `. `bun run check:scenarios` (`scripts/check-scenario-tests.ts`) checks both specs; a pytest function is named `test_002_us1_3_...`.
 
 | Scenarios | Test file | Layer |
 |---|---|---|

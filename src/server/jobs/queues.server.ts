@@ -5,7 +5,13 @@
  */
 import type { Db } from "#/server/db.server";
 
-export type QueueName = "chesscom" | "derive" | "focus-weekly" | "cleanup";
+export type QueueName =
+	| "chesscom"
+	| "derive"
+	| "focus-weekly"
+	| "cleanup"
+	| "puzzles-import"
+	| "reminders";
 
 /** The only chess.com job: check one username for new or Backfill Games. */
 export type ChesscomJob = { kind: "check"; username: string };
@@ -17,6 +23,10 @@ export interface JobPayloads {
 	"focus-weekly": { playerId?: string; backfillDone?: boolean };
 	/** A sweep of every Player; playerId names the deletion that asked for it. */
 	cleanup: { playerId?: string };
+	/** The monthly lichess import; `url` overrides PUZZLES_URL. */
+	"puzzles-import": { url?: string };
+	/** Each minute: every Player whose reminder time has come. */
+	reminders: Record<string, never>;
 }
 
 export type Send = <Q extends QueueName>(
@@ -82,6 +92,22 @@ export const QUEUES: { [Q in QueueName]: QueueSettings } = {
 		expireInSeconds: 15 * MINUTE,
 		retryLimit: 10,
 		retryBackoff: true,
+	},
+	/** Streams and upserts the whole lichess database: long, and retried. */
+	"puzzles-import": {
+		policy: "stately",
+		localConcurrency: 1,
+		expireInSeconds: 2 * 60 * MINUTE,
+		retryLimit: 2,
+		retryBackoff: true,
+	},
+	/** Each minute; the next minute is the retry, inside the 5-minute window. */
+	reminders: {
+		policy: "stately",
+		localConcurrency: 1,
+		expireInSeconds: MINUTE,
+		retryLimit: 0,
+		retryBackoff: false,
 	},
 };
 

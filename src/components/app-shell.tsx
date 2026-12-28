@@ -10,6 +10,7 @@ import { useMe } from "./use-coach";
 
 const TABS = [
 	{ to: "/", label: "Home", exact: true },
+	{ to: "/session", label: "Train", exact: false },
 	{ to: "/weakness", label: "Weakness", exact: false },
 	{ to: "/focus", label: "Focus", exact: false },
 	{ to: "/progress", label: "Progress", exact: false },
@@ -76,7 +77,7 @@ export function AppShell({
 					aria-label="Sections"
 					className="pb-safe fixed inset-x-0 bottom-0 border-t border-rule bg-paper/95 backdrop-blur"
 				>
-					<ul className="mx-auto grid max-w-xl grid-cols-5">
+					<ul className="mx-auto grid max-w-xl grid-cols-6">
 						{TABS.map((tab) => (
 							<li key={tab.to}>
 								<Link

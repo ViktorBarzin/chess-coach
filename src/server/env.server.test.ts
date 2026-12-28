@@ -26,10 +26,13 @@ import {
 	connectionBudget,
 	isCloud,
 	jobPoolMax,
+	puzzlesUrl,
 	realtimeEnabled,
 	serverErrorDsn,
 	serviceInfo,
 	telemetrySettings,
+	vapidPublicKey,
+	vapidSettings,
 } from "./env.server";
 
 const saved = { ...process.env };
@@ -415,5 +418,64 @@ describe("JOB_POOL_MAX", () => {
 	test.each(["1", "0", "-3", "2.5", "four"])("refuses %s", (value) => {
 		setEnv({ JOB_POOL_MAX: value });
 		expect(() => jobPoolMax()).toThrow("JOB_POOL_MAX");
+	});
+});
+
+describe("PUZZLES_URL", () => {
+	test("defaults to the lichess puzzle database", () => {
+		setEnv({ PUZZLES_URL: undefined });
+		expect(puzzlesUrl()).toBe(
+			"https://database.lichess.org/lichess_db_puzzle.csv.zst",
+		);
+	});
+
+	test("takes a fixture URL", () => {
+		setEnv({ PUZZLES_URL: " http://127.0.0.1:4020/puzzles.csv.zst " });
+		expect(puzzlesUrl()).toBe("http://127.0.0.1:4020/puzzles.csv.zst");
+	});
+});
+
+describe("VAPID", () => {
+	const all = {
+		VAPID_PUBLIC_KEY: "BPublic",
+		VAPID_PRIVATE_KEY: "private",
+		VAPID_PRIVATE_KEY_FILE: undefined,
+		VAPID_SUBJECT: "mailto:chess-coach@viktorbarzin.me",
+	};
+
+	test("reads all three keys", () => {
+		setEnv(all);
+		expect(vapidSettings()).toEqual({
+			publicKey: "BPublic",
+			privateKey: "private",
+			subject: "mailto:chess-coach@viktorbarzin.me",
+		});
+		expect(vapidPublicKey()).toBe("BPublic");
+	});
+
+	test.each([
+		"VAPID_PUBLIC_KEY",
+		"VAPID_PRIVATE_KEY",
+		"VAPID_SUBJECT",
+	])("is off without %s", (name) => {
+		setEnv({ ...all, [name]: undefined });
+		expect(vapidSettings()).toBeNull();
+		expect(vapidPublicKey()).toBeNull();
+	});
+
+	test("reads the private key from a file", async () => {
+		const dir = await mkdtemp(join(tmpdir(), "vapid-env-"));
+		try {
+			const file = join(dir, "key");
+			await writeFile(file, "from-file\n");
+			setEnv({
+				...all,
+				VAPID_PRIVATE_KEY: undefined,
+				VAPID_PRIVATE_KEY_FILE: file,
+			});
+			expect(vapidSettings()?.privateKey).toBe("from-file");
+		} finally {
+			await rm(dir, { recursive: true, force: true });
+		}
 	});
 });
