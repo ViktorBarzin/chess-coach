@@ -1,0 +1,187 @@
+# Implementation Plan: Games and analysis
+
+**Branch**: none, `main` | **Date**: 2026-12-28 | **Spec**: [spec.md](spec.md)
+
+**Input**: Feature specification from `specs/001-games-and-analysis/spec.md`
+
+## Summary
+
+A TanStack Start app on Bun signs Players in through Authentik with open sign-up, imports their chess.com Games one request at a time, and queues each Game for a separate Python Stockfish worker. The worker writes raw evaluations only. All chess rules that matter to a Player (win chance, Mistake, Weakness Areas, Focus) live in one pure TypeScript module, `src/domain/`, which the server runs now and the device runs in 004. This plan also lays the foundation the next three plans build on: the repo layout, the three Deployments, the engine queue and the Player log table.
+
+## Technical Context
+
+**Language/Version**: TypeScript 6 on Bun 1.5.0 (web app and jobs); Python 3.13 (engine worker)
+
+**Primary Dependencies**: from `viktor/app-template`: TanStack Start, React 19, Drizzle with `bun-sql`, `@viktorbarzin/auth` (Better Auth against Authentik), `@viktorbarzin/pg`, `@viktorbarzin/realtime`, `@viktorbarzin/log`, `@viktorbarzin/telemetry`. Added: `pg-boss` (jobs), `chess.js` (rules, PGN, FEN), `react-chessboard` (board, MIT). Worker: `python-chess` (UCI driver), `psycopg` 3, Stockfish 19 official Linux binary.
+
+**Storage**: own database `chess_coach` on the shared CloudNativePG cluster
+
+**Testing**: `bun test` (domain and server, a fresh test database per test via `@viktorbarzin/pg`), Playwright (end to end), `pytest` (worker)
+
+**Target Platform**: Kubernetes on the homelab infra path (ADR 0001); phones first, iOS 16.4+ and current Android Chrome
+
+**Project Type**: web application plus a worker image, one repo
+
+**Performance Goals**: 300-Game Backfill within 2 hours with one Player Backfilling; a new Game of an active Player Analysed within 30 minutes
+
+**Constraints**: chess.com requests strictly one at a time; engine 4 cores; Postgres connection budget 5 per web pod
+
+**Scale/Scope**: tens of Players at first; 300 Games of about 60 positions each per Player
+
+## Constitution Check
+
+`.specify/memory/constitution.md` is still the unfilled template, so there are no project gates. The plan follows the gates that apply to every app here:
+
+- Default stack (TanStack Start, Bun, Drizzle, Authentik); Python only for engine work, as `stack.md` allows. Pass.
+- Infra changes through Terraform in `infra/stacks/chess-coach`. Pass.
+- Test first; every acceptance scenario gets a test that names its ID. Pass.
+- Zero new spend: Stockfish, the lichess data and the cluster are free. Pass.
+
+## Architecture
+
+```text
+ phone (PWA) ──HTTPS──► web pod: TanStack Start on Bun ───────────┐
+                         pages, server functions, SSE              │
+                                                                   ▼
+ jobs pod (same image, bun entrypoints/jobs.js)            Postgres chess_coach
+   pg-boss queues: chesscom (1 at a time), derive,   ◄──►   tables + pg-boss schema
+   focus-weekly, cleanup                                    engine_job table
+                                                                   ▲
+ engine pod (Python image, 4 Stockfish processes) ─────────────────┘
+   claims engine_job rows with FOR UPDATE SKIP LOCKED, writes evals, NOTIFY engine_done
+```
+
+Flow for one Game:
+
+1. `chesscom` job fetches a monthly archive, upserts `game` rows, inserts one `engine_job` of kind `game`.
+2. Engine claims it, evaluates every position at the budget in `app_setting`, writes `position_eval` rows and marks the job done in one transaction, then sends `NOTIFY engine_done`.
+3. `derive` job (woken by `LISTEN engine_done`, with a 30-second sweep as the durable path) runs `domain/mistakes.ts` over the evals and clocks, upserts `mistake` rows, and inserts one `engine_job` of kind `moves` per Mistake position.
+4. Engine evaluates every legal move of that position and writes `move_eval` rows.
+5. `derive` marks the Mistake ready and publishes a realtime `invalidate` for each Player who links the Game, so open pages refresh (002 `firstrun.mistakes-join`).
+
+Why the worker writes only evaluations: the Mistake threshold, the Weakness Area tags and the win-chance formula run on the device too (002 Solve, 004 replay). One TypeScript copy means one place to change and one test suite. Reels shows the same split: a plain job table both languages read, because pg-boss has no Python client (trip-reel ADR 0001).
+
+### Engine queue order (`queue.*`)
+
+`engine_job.priority`: 0 new Game of an active Player, 1 `moves` job of a priority-0 Game, 2 Backfill Game, 3 `moves` job of a Backfill Game, 4 Repertoire position (003). The claim query takes the lowest priority class with work. Inside classes 2 and 3 it takes the Player whose `linked_account.engine_turn_at` is oldest, then that Player's newest Game, and stamps `engine_turn_at = now()` in the same statement. That gives one Game per Player in turn, newest first (`queue.round-robin`). Running jobs beat every 15 seconds; a job with no beat for 2 minutes goes back to queued with `attempts + 1`; at `attempts = 2` it becomes `failed` and the worker logs an ERROR line, which reaches GlitchTip (`queue.gives-up`). Results are written in one transaction with the status change, so an interrupted Game leaves nothing behind (`queue.survives-restart`), and `derive` upserts by `(game_id, ply)`, so running it twice changes nothing.
+
+### Engine settings (`analysis.budget-config`)
+
+`app_setting` rows `engine.nodes` (default 200000) and `engine.move_nodes` (default 100000, per legal move in a Mistake position) are read at each claim. Each `analysis` row stores the values used. Changing them needs no release.
+
+### chess.com client (`import.*`)
+
+- One `chesscom` pg-boss queue with `localConcurrency: 1` in the single jobs pod, so requests never overlap (`import.serial-requests`).
+- User-Agent `chess-coach/<version> (+https://chess.viktorbarzin.me; <contact>)`; the contact address is an open question for Viktor (research.md R6).
+- `chesscom_archive` keeps `etag` and `complete` per username and month. A closed month fetched in full is never fetched again; the previous month is fetched once more during the first UTC day of a month; the current month always goes out with `If-None-Match` (`import.conditional-fetch`).
+- On 429 or 5xx the queue pauses: the next job starts after 60 s, doubling up to 30 min, and `import_status` shows "delayed" to Players (`import.backs-off`).
+- Backfill walks the archive list from the newest month back, keeping Games with `time_class` blitz or rapid, `rules` chess and the standard `initial_setup`, until it has 300 or runs out (`backfill.scope`).
+- Scheduling: a pg-boss cron each minute enqueues a check for every active Player whose last check is older than 15 minutes, and for every other Player once a day; opening the app enqueues one when the last check is older than 5 minutes (`import.active-cadence`). `singletonKey = username` stops duplicate checks.
+
+### Domain module (`src/domain/`)
+
+Pure functions with no I/O, imported by server code now and by the device in 004:
+
+- `win-chance.ts`: `winChance(score)`, the lichess formula, mates as ±1000 (`mistake.win-chance`).
+- `mistakes.ts`: `findMistakes(game, evals, colour, thresholds)` returns Mistakes with loss, phase and tags (`mistake.*`, `weakness.game-phase`, `weakness.rushed-moves`, `weakness.time-trouble`, `weakness.missed-wins`).
+- `weakness.ts`: `areaCosts(games, mistakes, thresholds)` returns the cost per candidate with the one-area-per-Mistake order; `pickFocus(costs, analysedCount)` (`weakness.cost`, `focus.*`).
+- `clock.ts`: parses `[%clk]` comments and works out time spent per move with the increment.
+
+### Player log (foundation for 002 to 004)
+
+Every change a Player can make offline goes into one append-only `log_entry` table (ADR 0002). This plan uses kind `setting` for the Focus override, target ratings and time zone; 002 adds `answer`, 003 adds `repertoire_edit`; 004 owns the sync protocol. Current settings are the latest entry per key by `(made_at, id)`.
+
+### Weekly Focus and Progress
+
+A pg-boss cron each hour finds Players for whom Monday 00:00 in their time zone has passed with no `weakness_week` row for this week, computes the costs over the last 100 Analysed Games and stores one row per candidate plus the pick (`focus.weekly-pick`). When a Backfill ends, the same job fills `weakness_week` for every past week the Backfill spans, so Progress has history at once (`progress.area-history`). Ratings over time are read straight from `game` (`progress.rating-history`).
+
+### Sign-up and access
+
+`tanstack_app` with `signup_mode = "open"` gives Google, GitHub and email with passkey behind a Turnstile captcha, and adds every new account to `Chess Coach Users` at once (`signup.open`). The landing page is public; sign-in opens in a popup so the 004 service worker never caches Authentik pages (tasks ADR 0004). Every server function calls `requireMember` and filters by the Player's `sub` (`access.own-data`). Account deletion runs a `cleanup` job that deletes the Player's rows by cascade and then Games no Player links (`access.delete-account`).
+
+## Project Structure
+
+### Documentation (this feature)
+
+```text
+specs/001-games-and-analysis/
+├── plan.md
+├── research.md
+├── data-model.md
+├── quickstart.md
+└── contracts/
+    ├── engine-queue.md
+    └── chesscom-client.md
+```
+
+### Source Code (repository root)
+
+```text
+src/
+├── domain/                  # pure TypeScript shared by server and device
+│   ├── win-chance.ts
+│   ├── mistakes.ts
+│   ├── weakness.ts
+│   └── clock.ts
+├── server/
+│   ├── db/schema.ts         # Drizzle schema, all tables
+│   ├── chesscom.server.ts   # serial client, ETag, backoff
+│   ├── import.server.ts     # Backfill and new Games
+│   ├── derive.server.ts     # evals to Mistakes, moves jobs, realtime
+│   ├── focus.server.ts      # weekly costs and Focus
+│   ├── log.server.ts        # log_entry writes and current settings
+│   └── *.functions.ts       # server functions for the UI
+├── routes/                  # landing, link, backfill, weakness, focus, progress, settings
+└── entrypoints/
+    ├── migrate.ts
+    └── jobs.ts              # pg-boss worker and crons
+engine/                      # Python worker image
+├── Dockerfile
+├── pyproject.toml
+├── chess_coach_engine/      # queue.py, analyse.py, main.py
+└── tests/
+contract/                    # engine_job semantics and JSON fixtures read by both test suites
+e2e/
+drizzle/
+```
+
+**Structure Decision**: one repo, two images (`ghcr.io/viktorbarzin/chess-coach` and `ghcr.io/viktorbarzin/chess-coach-engine`), three Deployments (web, jobs, engine), as Reels does. `src/domain` has no imports outside itself and `chess.js`; a Biome rule forbids `*.server.ts` and Node or Bun built-ins there.
+
+## Infra checklist (`infra/stacks/chess-coach`, applied by CI)
+
+1. Vault `secret/chess-coach`: `better_auth_secret`, `oidc_client_id = chess-coach`; 002 adds VAPID keys, 003 the lichess token.
+2. `stacks/dbaas` `app_databases`: `chess_coach = { connection_limit = 20 }`; `stacks/vault` `pg_app_roles` with a free Tuesday slot.
+3. `main.tf`: `module "app"` with `host = "chess.viktorbarzin.me"`, `signup_mode = "open"`, `replicas = 1`, as `stacks/jobs`.
+4. `jobs.tf`: Deployment `chess-coach-jobs`, same image, `command = ["bun", "entrypoints/jobs.js"]`, 100m CPU, 256Mi.
+5. `engine.tf`: Deployment `chess-coach-engine` from the engine image, `Recreate`, 1 replica, requests 4 CPU and 1Gi, limit 2Gi, password file mount as `stacks/reels` `worker`.
+6. Connection budget: web 5, jobs 4, engine 5 (one per Stockfish process plus the listener), migrate 1: 15 of 20.
+7. Public repo `viktor/chess-coach`; `offinfra-onboard` with `--deploy "chess-coach=migrate,chess-coach;chess-coach-jobs=jobs;chess-coach-engine=engine"`.
+
+## Test strategy
+
+- Each acceptance scenario has one test whose title starts with its scenario ID and the requirement ID it proves, for example `test("US4.1 mistake.threshold: 10.0 points is a Mistake, 9.9 is not")`. A script `scripts/check-scenario-tests.ts`, run in CI, fails when a scenario ID in any `spec.md` has no test title.
+- External services are faked from saved responses: `test/fixtures/chesscom/` holds archive lists and monthly archives recorded once with at most 10 requests, sent one at a time. A fake chess.com server replays them, including 304 and 429.
+- The engine is faked in Bun tests and e2e by `contract/fixtures/evals/*.json`; `pytest` runs the real Stockfish binary at 20,000 nodes with 1 thread, which is deterministic, on the same fixture Games, and checks its output matches the contract shape.
+
+| Scenarios | Test file | Layer |
+|---|---|---|
+| US1.1 to US1.5 | `e2e/signup-and-link.spec.ts` | Playwright, `DEV_USER` for sign-in, fake chess.com |
+| US2.1, US2.4, US2.5 | `src/server/import.server.test.ts` | Bun, fake chess.com |
+| US2.2, US2.3 | `e2e/backfill-progress.spec.ts` | Playwright, fake engine |
+| US2.6, US2.7 | `src/server/import.server.test.ts` | Bun, fake clock |
+| US3.1 to US3.3 | `engine/tests/test_queue.py` | pytest against a test database |
+| US4.1 to US4.5 | `src/domain/mistakes.test.ts` | Bun, fixture evals |
+| US4.6 | `src/domain/weakness.test.ts` | Bun |
+| US5.1 to US5.4 | `src/server/focus.server.test.ts` | Bun, fake clock and time zones |
+| US6.1 to US6.3 | `e2e/progress.spec.ts` | Playwright |
+| US7.1 | `src/server/account.server.test.ts` | Bun |
+
+Outcomes: `outcome.mistake-recall` is measured by `engine/bench/recall.py` on a cluster node (research.md R1); `outcome.backfill-2h` and `outcome.first-game-10min` by a load run of 3 Players against the real engine before go-live; `outcome.chesscom-polite` and `outcome.new-game-30min` by Prometheus metrics `chess_coach_chesscom_requests_total{status}` and `chess_coach_analysis_lag_seconds`.
+
+## Complexity Tracking
+
+| Choice | Why needed | Simpler alternative rejected because |
+|---|---|---|
+| Second image in Python | Stockfish driving and its tests are simplest in `python-chess`, and the decision names a Python worker | A Bun worker spawning Stockfish would work, but the decision is settled |
+| Own `engine_job` table beside pg-boss | Python has no pg-boss client | Python writing pg-boss's internal tables couples it to pg-boss's schema |
+| Two engine passes per Game | Only Mistake positions need every legal move evaluated | Evaluating every legal move of every position costs about 30 times more |

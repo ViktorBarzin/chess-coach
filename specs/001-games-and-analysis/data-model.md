@@ -1,0 +1,39 @@
+# Data model: Games and analysis
+
+Postgres database `chess_coach`, schema in `src/server/db/schema.ts` (Drizzle). Python reads and writes only `engine_job`, `analysis`, `position_eval`, `move_eval` and `app_setting`, as `contract/engine-queue.md` says.
+
+## Tables
+
+| Table | Key | Columns | Notes |
+|---|---|---|---|
+| `player` | `id` (OIDC `sub`) | `created_at`, `last_seen_at` | Created at first sign-in. Deleting a row cascades to every Player-owned table. |
+| `linked_account` | `player_id` | `username` (lowercase), `linked_at`, `backfill_total` (null until known), `backfill_state` (`running`, `done`), `last_check_at`, `engine_turn_at` | One per Player (`link.one-account`). Not unique on `username` (`link.shared-username`). |
+| `chesscom_archive` | `(username, month)` | `etag`, `complete`, `fetched_at` | `complete` is set when a closed month was fetched with a 200 after it ended. |
+| `game` | `id` (chess.com `uuid`) | `url`, `white`, `black`, `white_rating`, `black_rating`, `time_class`, `time_control`, `end_time`, `white_result`, `black_result`, `moves` (UCI `text[]`), `clocks_cs` (`int[]`, null when absent), `pgn` | One copy (`import.one-copy`). |
+| `player_game` | `(player_id, game_id)` | `colour`, `source` (`backfill`, `new`) | Which Games each Player sees, and from which side. |
+| `analysis` | `game_id` | `state` (`queued`, `running`, `done`, `failed`), `nodes`, `engine_version`, `finished_at`, `derived_at` | `derived_at` null means `derive` has not run. |
+| `position_eval` | `(game_id, ply)` | `cp`, `mate`, `best` (UCI), `pv` (UCI `text[]`, at least 8 half-moves) | Position before move `ply`, score from White's side. |
+| `move_eval` | `(game_id, ply, uci)` | `cp`, `mate`, `nodes` | Every legal move of a Mistake position (`analysis.all-moves-in-mistakes`). |
+| `mistake` | `(game_id, ply)` | `colour`, `fen`, `played`, `win_before`, `win_after`, `loss`, `phase`, `tags` (`rushed`, `time_trouble`, `missed_win`), `area` (the one it counts toward), `clock_left_cs`, `spent_cs`, `ready` | `ready` turns true when its `move_eval` rows exist. Mistake Drill IDs derive from this key (002). |
+| `game_flag` | `(game_id, colour)` | `peak_win`, `missed_win` | Game-level Missed Win (`weakness.missed-wins`). |
+| `engine_job` | `id` (uuid) | `kind` (`game`, `moves`, `position`), `target`, `player_id`, `priority` (0 to 4), `status` (`queued`, `running`, `done`, `failed`), `attempts`, `heartbeat_at`, `created_at`, `finished_at` | Unique `(kind, target)` where `status = 'queued'`. |
+| `weakness_week` | `(player_id, week_start, candidate)` | `cost`, `games`, `thresholds` (jsonb), `picked` | Candidates: `opening`, `middlegame`, `endgame`, `rushed`, `time_trouble`, `missed_wins`. |
+| `log_entry` | `id` (uuid made on the device) | `player_id`, `seq` (bigserial, server order), `kind`, `made_at`, `device_id`, `payload` (jsonb), `received_at` | Append-only. 001 uses kind `setting` with payload `{key, value}`; keys `focus_override`, `target_rating.blitz`, `target_rating.rapid`, `time_zone`. 002 and 003 add kinds; 004 owns sync. |
+| `app_setting` | `key` | `value` (jsonb) | `engine.nodes`, `engine.move_nodes`, `weakness.rushed_s`, `weakness.time_trouble_share`, `weakness.winning_line`. |
+
+## State transitions
+
+```text
+analysis:   queued ──claim──► running ──results──► done ──derive──► (derived_at set)
+                                 │ no beat 2 min
+                                 ▼
+                    queued, attempts+1 ──(attempts = 2)──► failed (reported)
+
+linked_account.backfill_state:  running ──all Backfill Games done or failed──► done
+```
+
+## Validation rules
+
+- `game.time_class` in (`blitz`, `rapid`), standard rules and start position only (`import.skips-others`).
+- `mistake` rows exist only for a colour some Player links (`mistake.only-own-moves`); `loss >= 10` (`mistake.threshold`).
+- Current settings: the latest `log_entry` of kind `setting` per key by `(made_at, id)`.
