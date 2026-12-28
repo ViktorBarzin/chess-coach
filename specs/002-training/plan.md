@@ -1,0 +1,167 @@
+# Implementation Plan: Training
+
+**Branch**: none, `main` | **Date**: 2026-12-28 | **Spec**: [spec.md](spec.md)
+
+**Input**: Feature specification from `specs/002-training/spec.md`
+
+## Summary
+
+Training is built as pure functions in `src/domain/` that turn a Player's Drills, Answers and Focus into today's Session, judge each move, and replay FSRS over a Drill's Answers. The same functions run in the browser (the Session is built and played on the device, which is what 004 needs) and on the server (reminders, Progress counts). The server adds three things: the lichess puzzle table, the Drill list it derives from Mistakes and puzzles, and web push reminders.
+
+## Technical Context
+
+**Language/Version**: TypeScript 6 on Bun 1.5.0; browser code built by Vite
+
+**Primary Dependencies**: from 001; added `ts-fsrs` pinned to one exact version (scheduler), `stockfish` npm package from nmrugg/stockfish.js, lite single-threaded build (Missed Wins play-out, about 1.7 MB, needs no cross-origin isolation), `web-push` (VAPID push from the jobs pod)
+
+**Storage**: Postgres tables from 001 plus `drill`, `puzzle`, `push_subscription`; Answers are `log_entry` rows of kind `answer`
+
+**Testing**: `bun test` with happy-dom for domain and server; Playwright with `page.clock` for timers, and WebKit for the iOS checks
+
+**Target Platform**: phones first; the engine runs in a Web Worker on the device
+
+**Project Type**: web application
+
+**Performance Goals**: Solve verdict within 500 ms of the move (`outcome.instant-verdict`); Session build under 50 ms for 2,000 Drills on a mid-range phone
+
+**Constraints**: every rule that decides a verdict or a date runs identically on device and server; no network call between a move and its verdict
+
+**Scale/Scope**: about 1,500 Mistake Drills per Player after a Backfill; puzzle table of about 1 to 2 million rows after filtering
+
+## Constitution Check
+
+Constitution is the unfilled template; the gates of plan 001 apply. Pass: default stack, one TypeScript copy of the rules, tests per scenario, no paid services (lichess puzzles are CC0, web push is free).
+
+## Design
+
+### Drill identity
+
+Drill IDs are made from their source, so the device and the server name a Drill the same way with no round trip:
+
+| Kind | ID | Source |
+|---|---|---|
+| Mistake Drill | `m:<game_id>:<ply>` | `mistake` row with `ready = true` (`drill.from-mistake`) |
+| Puzzle Drill | `p:<lichess puzzle id>` | `puzzle` row; the server's `drill` row is created by the first Answer it receives |
+| Opening Drill | `o:<colour>:<position key>:<uci>` | Repertoire move (003) |
+
+The server keeps a `drill` row per Player and Drill with `added_at`, `area` and `retired_at`, so the device mirror (004) can list them and retire them when a Game or Repertoire move goes away.
+
+### Scheduler (`src/domain/scheduler.ts`)
+
+```ts
+type Grade = "again" | "hard" | "good";
+type AnswerFact = { id: string; drillId: string; madeAt: string; grade: Grade };
+function replay(answers: readonly AnswerFact[]): { due: Date; state: CardState }; // sorted by (madeAt, id) inside
+function isDue(answers: readonly AnswerFact[], at: Date): boolean;
+```
+
+`replay` folds `ts-fsrs` `next(card, madeAt, grade)` from `createEmptyCard(firstMadeAt)` with fixed parameters: `request_retention 0.9`, `enable_fuzz false`, `enable_short_term true` (`schedule.fsrs`, `schedule.same-result`). Fuzz off and a fixed sort make the result a function of the Answers alone. A Drill with no Answers is new, not due. `ts-fsrs` is pinned exactly and `SCHEDULER_VERSION` is a constant tested against a golden file of 500 Answer sequences, so an upgrade that moves any date fails CI.
+
+### Session (`src/domain/session.ts`)
+
+```ts
+function buildSession(input: {
+  today: LocalDay; drills: DrillInfo[]; answers: AnswerFact[]; focus: Candidate | null;
+  newLimit: number; secondsPerDrill: number; budgetSeconds: 900; puzzles: PuzzleInfo[];
+}): SessionPlan;   // ordered Drill IDs with reasons: "due" | "new" | "focus" | "retry"
+```
+
+The plan is derived, never stored: due Drills as of the start of today, most overdue first; new Drills up to `newLimit` minus those already introduced today, newest Game first and the Focus first; then Focus extras, own Mistakes before puzzles; filled until `budgetSeconds` (`session.*`). A Drill answered Again today is appended once as `retry` (`session.retry-missed`). Rebuilding after new Drills arrive keeps answered and current Drills in place and inserts the new ones after the current Drill (`firstrun.mistakes-join`). `secondsPerDrill` is the median time of the Player's last 200 Answers, 40 s with none. Opening lines from 003 enter as one item per line, costed at 4 s per Player move.
+
+### Solve (`src/domain/solve.ts`)
+
+- Mistake Drill: `judge(moveEvals, played)` finds the best move's win chance and the played move's from the `move_eval` rows mirrored with the Drill; Solved when the gap is at most 5 points; grade `good` for the best move, `hard` for another Solving move, `again` otherwise (`solve.within-5-points`, `schedule.grades`).
+- Puzzle Drill: the Player must match each solution move; the app plays the replies; a mate in one on the last move also counts (`solve.puzzle-moves`).
+- After the verdict the board plays the stored best line (`position_eval.pv`) or the puzzle solution (`solve.shows-line`), then shows the move from the Game with a chess.com link (`drill.game-context`).
+
+### Focus play rules (`src/client/drill-player/`)
+
+| Focus | Rule | Where |
+|---|---|---|
+| Rushed Moves | board takes no move for 5 s, countdown ring | `focus-rule.rushed-wait` |
+| Time Trouble | 10 s clock per move to find; at zero the Answer is `again` with `timedOut` | `focus-rule.time-trouble-clock` |
+| Missed Wins | after a Solving move whose resulting win chance is at or above the winning line, play-out against Stockfish lite in a Web Worker: engine replies at 300 ms per move, judged by the same engine at 100,000 nodes through `winChance`; Solved at 90% within 15 Player moves | `focus-rule.missed-wins-playout` |
+| a game phase | Focus extras filtered by `phase` in `buildSession` | `focus-rule.phase-filter` |
+
+Rules apply to Mistake and Puzzle Drills only (`focus-rule.not-openings`). The rule in effect is part of the Answer.
+
+### Answers
+
+An Answer is a `log_entry` of kind `answer` with payload `{drillId, moves, ms, solved, grade, rule, timedOut?, playout?: {moves, peakWin}}`, validated with zod where it enters the server (`answer.records`). Writing it on the device and sending it are 004's protocol; the rows are never updated (`answer.immutable`).
+
+### Puzzles
+
+- A monthly pg-boss cron `puzzles.import` streams `https://database.lichess.org/lichess_db_puzzle.csv.zst`, keeps puzzles with `Popularity >= 80`, `NbPlays >= 500` and rating 600 to 2,800, and upserts them by `PuzzleId` (`puzzle.source`).
+- `src/domain/puzzle-themes.ts` maps candidates to lichess themes: `opening`, `middlegame`, `endgame` to the themes of the same names; Missed Wins to `advantage`, `crushing`, `mateIn2` to `mateIn5`; Time Trouble to `short` and `oneMove`; Rushed Moves to `defensiveMove`, `quietMove`, `intermezzo` (`puzzle.match`). The mapping is a table with a test, not code branches.
+- Selection: candidate theme, rating within 150 of `puzzle.player-rating`, not in the Player's seen set, ordered by a hash of `(player_id, puzzle_id)` so it is stable without storage (`puzzle.never-new-twice`).
+- First run: before any Mistake is ready, the Session is built from puzzles across all themes (`firstrun.puzzle-session`); the Backfill bar from 001 sits above it.
+
+### Reminders
+
+- `push_subscription` holds endpoint and keys per device; the reminder time is a `setting` log entry (`reminder.opt-in`).
+- A pg-boss cron each minute selects Players whose reminder time in their time zone fell in the last minute, rebuilds today's Session from server data with `buildSession`, and sends `{"title":"chess-coach","body":"<n> Drills due"}` when it is not finished (`reminder.daily`, `reminder.skip-done`). A 404 or 410 from the push service deletes the subscription and writes a setting `reminders = off` (`reminder.off`).
+- On iOS the toggle checks `display-mode: standalone`; when false it shows the home-screen steps and the 16.4 note (`reminder.ios-install`).
+- VAPID keys in Vault `secret/chess-coach` (`vapid_public_key`, `vapid_private_key`), passed to the jobs pod.
+
+## Project Structure
+
+### Documentation (this feature)
+
+```text
+specs/002-training/
+├── plan.md
+├── research.md
+├── data-model.md
+├── quickstart.md
+└── contracts/
+    ├── domain-api.md
+    └── push.md
+```
+
+### Source Code (repository root)
+
+```text
+src/domain/
+├── scheduler.ts  scheduler.test.ts  scheduler.golden.json
+├── session.ts    session.test.ts
+├── solve.ts      solve.test.ts
+└── puzzle-themes.ts
+src/client/
+├── drill-player/        # board, Focus rules, verdict, line replay
+└── engine/              # Stockfish lite Web Worker wrapper
+src/server/
+├── drills.server.ts     # drill rows from mistakes and first puzzle Answers
+├── puzzles.server.ts    # import and selection
+└── reminders.server.ts
+src/routes/session.tsx, settings/reminders.tsx
+public/engine/           # stockfish lite js + wasm, licence and source link
+```
+
+**Structure Decision**: extends the layout of plan 001; nothing new at the top level.
+
+## Test strategy
+
+Each test title starts with the scenario ID and the requirement ID, checked by `scripts/check-scenario-tests.ts` from plan 001.
+
+| Scenarios | Test file | Layer |
+|---|---|---|
+| US1.1, US1.6, US1.7, US1.8 | `src/domain/session.test.ts` | Bun, pure |
+| US1.2, US1.5 | `e2e/session.spec.ts` | Playwright, fixture Drills |
+| US1.3, US1.4 | `src/domain/solve.test.ts` | Bun, fixture `move_eval` sets including the 5.0 and 5.1 point edges |
+| US2.1, US2.2 | `e2e/focus-rules.spec.ts` | Playwright with `page.clock` |
+| US2.3, US2.4 | `e2e/missed-wins.spec.ts` | Playwright, real Stockfish lite, fixture won positions |
+| US2.5, US2.6 | `src/domain/session.test.ts` | Bun |
+| US3.1 to US3.3 | `src/server/puzzles.server.test.ts` | Bun, 1,000-row fixture CSV |
+| US4.1, US4.2 | `e2e/first-run.spec.ts` | Playwright, fake engine finishes a Game mid-Session |
+| US4.3 | `src/domain/session.test.ts` | Bun |
+| US5.1, US5.2, US5.4 | `src/server/reminders.server.test.ts` | Bun, fake push sender, fake clock and time zones |
+| US5.3 | `e2e/reminders-ios.spec.ts` | Playwright WebKit, not standalone |
+
+`scheduler.golden.json` guards `schedule.same-result`. Outcomes `outcome.session-15min`, `outcome.due-solved-85` and `outcome.mistakes-replace-puzzles` are product events (`session.finished`, `answer.given`) in the telemetry pipeline; `outcome.reminder-on-time` is a Prometheus histogram of send delay.
+
+## Complexity Tracking
+
+| Choice | Why needed | Simpler alternative rejected because |
+|---|---|---|
+| Session derived, never stored | One source of truth across devices (004) | A stored Session would need merging between devices |
+| A Web Worker engine on the device | The Missed Wins play-out must work offline (004) | Server play-out needs a connection per move |
