@@ -1,0 +1,9 @@
+# Build context is the repository root; the engine image needs only these.
+*
+!engine/pyproject.toml
+!engine/uv.lock
+!engine/.python-version
+!engine/chess_coach_engine/
+!engine/scripts/fetch-stockfish.sh
+!contract/sql/
+**/__pycache__

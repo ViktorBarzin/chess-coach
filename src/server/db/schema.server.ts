@@ -12,10 +12,10 @@ import {
 	bigserial,
 	boolean,
 	check,
+	customType,
 	date,
 	index,
 	integer,
-	jsonb,
 	pgTable,
 	primaryKey,
 	real,
@@ -33,6 +33,7 @@ import type {
 	Outcome,
 	Phase,
 	Tag,
+	Thresholds,
 	TimeClass,
 } from "#/domain/types";
 
@@ -40,6 +41,30 @@ export * from "@viktorbarzin/auth/schema";
 
 const at = (name: string) =>
 	timestamp(name, { withTimezone: true, mode: "date" });
+
+/**
+ * A jsonb column that stores the object it is given. drizzle-orm's own jsonb
+ * column JSON-encodes the value and bun-sql encodes it again, so the row
+ * holds a JSON string (jsonb_typeof = 'string') that `->>` and the Python
+ * worker cannot read. bun-sql encodes objects and arrays itself, so this
+ * column passes them through. It accepts only objects: bun-sql binds a bare
+ * number as an integer, which Postgres refuses for a jsonb column.
+ */
+const jsonObject = <T extends object>(name: string) =>
+	customType<{ data: T; driverData: T }>({ dataType: () => "jsonb" })(name);
+
+/**
+ * A jsonb column the app only reads. Its values may be bare numbers, which
+ * bun-sql cannot bind as jsonb (see jsonObject), so writes go through SQL in
+ * a migration.
+ */
+const jsonReadOnly = (name: string) =>
+	customType<{ data: unknown; driverData: unknown }>({
+		dataType: () => "jsonb",
+		toDriver: () => {
+			throw new Error(`${name} is written by migrations only`);
+		},
+	})(name);
 
 /** Created at first sign-in; deleting a row cascades to every Player-owned table. */
 export const player = pgTable("player", {
@@ -345,7 +370,7 @@ export const weaknessWeek = pgTable(
 		candidate: text("candidate").$type<Candidate>().notNull(),
 		cost: real("cost").notNull(),
 		games: integer("games").notNull(),
-		thresholds: jsonb("thresholds").notNull(),
+		thresholds: jsonObject<Thresholds>("thresholds").notNull(),
 		picked: boolean("picked").notNull(),
 	},
 	(t) => [
@@ -371,7 +396,7 @@ export const logEntry = pgTable(
 		kind: text("kind").notNull(),
 		madeAt: at("made_at").notNull(),
 		deviceId: text("device_id").notNull(),
-		payload: jsonb("payload").notNull(),
+		payload: jsonObject<{ key: string; value: unknown }>("payload").notNull(),
 		receivedAt: at("received_at").defaultNow().notNull(),
 	},
 	(t) => [
@@ -382,7 +407,7 @@ export const logEntry = pgTable(
 /** Tunables read at run time: engine budgets and Weakness Area thresholds. */
 export const appSetting = pgTable("app_setting", {
 	key: text("key").primaryKey(),
-	value: jsonb("value").notNull(),
+	value: jsonReadOnly("value").notNull(),
 });
 
 export type Player = typeof player.$inferSelect;

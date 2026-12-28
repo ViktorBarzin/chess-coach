@@ -6,7 +6,8 @@ import { defineConfig, devices } from "@playwright/test";
 
 /**
  * End-to-end tests against the BUILT server (`bun run build` first) with a
- * real Postgres (TEST_DATABASE_URL) and the mock Authentik, started by
+ * real Postgres (TEST_DATABASE_URL), the mock Authentik, the fake chess.com,
+ * the built jobs entrypoint and the fake engine, all started by
  * e2e/stack.ts. chess-coach is not on Cloud (ADR 0001), so there is no cloud
  * project.
  * A real browser is the only check that catches a server-only module leaking
@@ -48,6 +49,7 @@ if (!process.env.CI && existsSync("/dev/shm")) {
 // Workers inherit the env, so they see the ports the main process chose.
 process.env.E2E_PORT ??= String(await freePort());
 process.env.E2E_CONTROL_PORT ??= String(await freePort());
+process.env.E2E_CHESSCOM_PORT ??= String(await freePort());
 const port = Number(process.env.E2E_PORT);
 
 export default defineConfig({
@@ -81,6 +83,7 @@ export default defineConfig({
 			env: {
 				E2E_PORT: String(port),
 				E2E_CONTROL_PORT: String(process.env.E2E_CONTROL_PORT),
+				E2E_CHESSCOM_PORT: String(process.env.E2E_CHESSCOM_PORT),
 				TEST_DATABASE_URL: process.env.TEST_DATABASE_URL ?? "",
 			},
 		},

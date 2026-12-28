@@ -170,7 +170,7 @@ describe.skipIf(!ready)("the built server", () => {
 		const html = await res.text();
 		expect(html).toContain(app.displayName);
 		expect(signInHref(html)).toBe("/api/auth/start?return=%2F");
-		expect(html).not.toContain('data-testid="username"');
+		expect(html).not.toContain('data-testid="app-shell"');
 	});
 
 	test("pages and redirects refuse to be framed", async () => {

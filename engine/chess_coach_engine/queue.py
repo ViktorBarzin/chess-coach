@@ -1,0 +1,249 @@
+"""The engine_job table: claim, heartbeat, sweep and complete. Semantics: contract/README.md."""
+
+from __future__ import annotations
+
+import logging
+import os
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+from psycopg import RawCursor
+from psycopg.rows import dict_row
+
+from .analyse import MoveEval, PositionEval
+from .db import Conn
+
+log = logging.getLogger("chess_coach_engine.queue")
+
+STALE_AFTER = "2 minutes"
+MAX_ATTEMPTS = 2
+DEFAULT_NODES = 200_000  # analysis.budget-config
+DEFAULT_MOVE_NODES = 100_000
+REPO_CONTRACT_SQL = Path(__file__).resolve().parents[2] / "contract" / "sql"
+
+
+@dataclass(frozen=True)
+class Job:
+    id: str
+    kind: str
+    target: str
+    player_id: str | None
+    priority: int
+    attempts: int
+
+
+@dataclass(frozen=True)
+class Budgets:
+    nodes: int
+    move_nodes: int
+
+
+@dataclass(frozen=True)
+class Swept:
+    job: Job
+    status: str  # 'queued' or 'failed'
+
+
+class LostJob(Exception):
+    """The job stopped being ours (the sweep gave it back) before its results were written."""
+
+
+def claim_sql(directory: str | None = None) -> str:
+    """contract/sql/claim.sql, from CONTRACT_SQL_DIR (the image sets /app/contract/sql)."""
+    base = Path(directory or os.environ.get("CONTRACT_SQL_DIR") or REPO_CONTRACT_SQL)
+    return (base / "claim.sql").read_text()
+
+
+def next_class(conn: Conn) -> int | None:
+    """The lowest priority that has queued work."""
+    row = conn.execute("SELECT min(priority) FROM engine_job WHERE status = 'queued'").fetchone()
+    return None if row is None or row[0] is None else int(row[0])
+
+
+def claim(conn: Conn, sql: str) -> Job | None:
+    """Claim the next job of the lowest priority class with queued work, or None."""
+    while (cls := next_class(conn)) is not None:
+        with RawCursor(conn, row_factory=dict_row) as cur:
+            cur.execute(sql, (cls,))
+            row = cur.fetchone()
+        if row is not None:
+            return _job(row)
+        # Every queued job of that class was being claimed by another worker: look again.
+        if next_class(conn) == cls:
+            return None
+    return None
+
+
+def budgets(conn: Conn) -> Budgets:
+    """engine.nodes and engine.move_nodes from app_setting, read at each claim."""
+    rows = dict(
+        conn.execute(
+            "SELECT key, value FROM app_setting WHERE key IN ('engine.nodes', 'engine.move_nodes')"
+        ).fetchall()
+    )
+    return Budgets(
+        int(rows.get("engine.nodes", DEFAULT_NODES)),
+        int(rows.get("engine.move_nodes", DEFAULT_MOVE_NODES)),
+    )
+
+
+def game_moves(conn: Conn, game_id: str) -> list[str]:
+    row = conn.execute("SELECT moves FROM game WHERE id = %s", (game_id,)).fetchone()
+    if row is None:
+        raise LookupError(f"game {game_id} does not exist")
+    return list(row[0])
+
+
+def beat(conn: Conn, job_ids: list[str]) -> None:
+    if job_ids:
+        conn.execute(
+            "UPDATE engine_job SET heartbeat_at = now() "
+            "WHERE id = ANY(%s::uuid[]) AND status = 'running'",
+            (job_ids,),
+        )
+
+
+def sweep(conn: Conn) -> list[Swept]:
+    """Running jobs with no beat for 2 minutes go back to queued, or to failed after 2 attempts
+    (queue.survives-restart, queue.gives-up)."""
+    with conn.transaction(), conn.cursor(row_factory=dict_row) as cur:
+        cur.execute(
+            f"""SELECT {_JOB_COLUMNS} FROM engine_job WHERE status = 'running'
+                AND (heartbeat_at IS NULL OR heartbeat_at < now() - interval '{STALE_AFTER}')
+                FOR UPDATE SKIP LOCKED"""
+        )
+        rows = cur.fetchall()
+        return [_give_back(conn, _job(row), "no heartbeat for 2 minutes") for row in rows]
+
+
+def give_back(conn: Conn, job: Job, reason: str) -> Swept | None:
+    """What the sweep does to one job, at once: after the analysis raised an error."""
+    with conn.transaction():
+        row = conn.execute(
+            "SELECT 1 FROM engine_job WHERE id = %s AND status = 'running' AND attempts = %s "
+            "FOR UPDATE",
+            (job.id, job.attempts),
+        ).fetchone()
+        return _give_back(conn, job, reason) if row else None
+
+
+def _give_back(conn: Conn, job: Job, reason: str) -> Swept:
+    queued_twin = conn.execute(
+        "SELECT 1 FROM engine_job WHERE kind = %s AND target = %s AND status = 'queued'",
+        (job.kind, job.target),
+    ).fetchone()
+    if job.attempts < MAX_ATTEMPTS and queued_twin is None:
+        conn.execute(
+            "UPDATE engine_job SET status = 'queued', heartbeat_at = NULL WHERE id = %s", (job.id,)
+        )
+        _set_analysis_state(conn, job, "queued")
+        log.warning("engine job requeued", extra=_fields(job, reason))
+        return Swept(job, "queued")
+    conn.execute(
+        "UPDATE engine_job SET status = 'failed', finished_at = now() WHERE id = %s", (job.id,)
+    )
+    if queued_twin is None:
+        _set_analysis_state(conn, job, "failed")
+        log.error("engine job failed twice, giving up", extra=_fields(job, reason))
+    else:
+        # A queued job for the same target does the work; this one is only a leftover.
+        _set_analysis_state(conn, job, "queued")
+        log.warning("engine job replaced by a queued one", extra=_fields(job, reason))
+    return Swept(job, "failed")
+
+
+def complete_game(
+    conn: Conn, job: Job, evals: list[PositionEval], nodes: int, engine_version: str
+) -> None:
+    """Every position_eval row, the analysis row and the job's status in one transaction."""
+    with conn.transaction():
+        _finish(conn, job)
+        with conn.cursor() as cur:
+            cur.executemany(
+                """INSERT INTO position_eval (game_id, ply, cp, mate, best, pv)
+                   VALUES (%s, %s, %s, %s, %s, %s)
+                   ON CONFLICT (game_id, ply) DO UPDATE SET cp = EXCLUDED.cp,
+                     mate = EXCLUDED.mate, best = EXCLUDED.best, pv = EXCLUDED.pv""",
+                [(job.target, e.ply, e.cp, e.mate, e.best, e.pv) for e in evals],
+            )
+        conn.execute(
+            """INSERT INTO analysis (game_id, state, nodes, engine_version, finished_at)
+               VALUES (%s, 'done', %s, %s, now())
+               ON CONFLICT (game_id) DO UPDATE SET state = 'done', nodes = EXCLUDED.nodes,
+                 engine_version = EXCLUDED.engine_version, finished_at = now()""",
+            (job.target, nodes, engine_version),
+        )
+        conn.execute("SELECT pg_notify('engine_done', %s)", (job.id,))
+
+
+def complete_moves(conn: Conn, job: Job, evals: list[MoveEval], nodes: int) -> None:
+    """Every move_eval row of the position and the job's status in one transaction."""
+    game_id, ply = parse_moves_target(job.target)
+    with conn.transaction():
+        _finish(conn, job)
+        with conn.cursor() as cur:
+            cur.executemany(
+                """INSERT INTO move_eval (game_id, ply, uci, cp, mate, nodes)
+                   VALUES (%s, %s, %s, %s, %s, %s)
+                   ON CONFLICT (game_id, ply, uci) DO UPDATE SET cp = EXCLUDED.cp,
+                     mate = EXCLUDED.mate, nodes = EXCLUDED.nodes""",
+                [(game_id, ply, e.uci, e.cp, e.mate, nodes) for e in evals],
+            )
+        conn.execute("SELECT pg_notify('engine_done', %s)", (job.id,))
+
+
+def fail(conn: Conn, job: Job, reason: str) -> None:
+    """A job the worker can never do, such as a kind it does not know."""
+    conn.execute(
+        "UPDATE engine_job SET status = 'failed', finished_at = now() "
+        "WHERE id = %s AND status = 'running'",
+        (job.id,),
+    )
+    log.error("engine job cannot be done", extra=_fields(job, reason))
+
+
+def parse_moves_target(target: str) -> tuple[str, int]:
+    """`<game.id>:<ply>`."""
+    game_id, _, ply = target.rpartition(":")
+    return game_id, int(ply)
+
+
+def _finish(conn: Conn, job: Job) -> None:
+    row = conn.execute(
+        """UPDATE engine_job SET status = 'done', finished_at = now()
+           WHERE id = %s AND status = 'running' AND attempts = %s RETURNING id""",
+        (job.id, job.attempts),
+    ).fetchone()
+    if row is None:
+        raise LostJob(job.id)
+
+
+def _set_analysis_state(conn: Conn, job: Job, state: str) -> None:
+    if job.kind == "game":
+        conn.execute("UPDATE analysis SET state = %s WHERE game_id = %s", (state, job.target))
+
+
+def _fields(job: Job, reason: str) -> dict[str, object]:
+    return {
+        "engine_job.id": job.id,
+        "engine_job.kind": job.kind,
+        "engine_job.target": job.target,
+        "engine_job.attempts": job.attempts,
+        "reason": reason,
+    }
+
+
+_JOB_COLUMNS = "id, kind, target, player_id, priority, attempts"
+
+
+def _job(row: dict[str, Any]) -> Job:
+    """A row of engine_job: claim.sql returns every column, the sweep _JOB_COLUMNS."""
+    return Job(
+        str(row["id"]),
+        str(row["kind"]),
+        str(row["target"]),
+        row["player_id"],
+        int(row["priority"]),
+        int(row["attempts"]),
+    )

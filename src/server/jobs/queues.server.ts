@@ -15,7 +15,8 @@ export interface JobPayloads {
 	derive: { reason: "notify" | "sweep" };
 	/** No playerId: every Player due; backfillDone: fill past weeks too. */
 	"focus-weekly": { playerId?: string; backfillDone?: boolean };
-	cleanup: { playerId: string };
+	/** A sweep of every Player; playerId names the deletion that asked for it. */
+	cleanup: { playerId?: string };
 }
 
 export type Send = <Q extends QueueName>(
@@ -30,3 +31,58 @@ export interface JobDeps {
 	send: Send;
 	now: () => Date;
 }
+
+/**
+ * Each queue's pg-boss settings (plan 001, "Architecture"). `stately` keeps
+ * one queued and one active job per singleton key, so a burst of sends
+ * collapses into one waiting run.
+ */
+export interface QueueSettings {
+	policy: "standard" | "stately";
+	/** Jobs one worker runs at once; chesscom stays at 1 (`import.serial-requests`). */
+	localConcurrency: number;
+	/** How long one job may run before pg-boss fails it. */
+	expireInSeconds: number;
+	/** 0 where the next schedule is the retry. */
+	retryLimit: number;
+	retryBackoff: boolean;
+}
+
+const MINUTE = 60;
+
+export const QUEUES: { [Q in QueueName]: QueueSettings } = {
+	/** One check per username at a time; scheduleChecks sends the next. */
+	chesscom: {
+		policy: "stately",
+		localConcurrency: 1,
+		expireInSeconds: 15 * MINUTE,
+		retryLimit: 0,
+		retryBackoff: false,
+	},
+	/** Woken by engine_done and swept every 30 s, so the sweep is the retry. */
+	derive: {
+		policy: "stately",
+		localConcurrency: 1,
+		expireInSeconds: 15 * MINUTE,
+		retryLimit: 0,
+		retryBackoff: false,
+	},
+	/** The hourly run, or one Player's past weeks after a Backfill: sent once, so retried. */
+	"focus-weekly": {
+		policy: "stately",
+		localConcurrency: 1,
+		expireInSeconds: 15 * MINUTE,
+		retryLimit: 5,
+		retryBackoff: true,
+	},
+	/** Account deletion must finish (`access.delete-account`). */
+	cleanup: {
+		policy: "stately",
+		localConcurrency: 1,
+		expireInSeconds: 15 * MINUTE,
+		retryLimit: 10,
+		retryBackoff: true,
+	},
+};
+
+export const QUEUE_NAMES = Object.keys(QUEUES) as QueueName[];

@@ -101,7 +101,7 @@ describe.skipIf(!ready)("the built server in cloud mode", () => {
 	test("the edge's headers sign the visitor in on the home page", async () => {
 		const res = await get("/", { ...OWNER, ...EDGE });
 		expect(res.status).toBe(200);
-		expect(await res.text()).toContain('data-testid="username"');
+		expect(await res.text()).toContain('data-testid="app-shell"');
 	});
 
 	test("identity headers without the edge secret, or with a wrong one, are anonymous", async () => {
@@ -112,7 +112,7 @@ describe.skipIf(!ready)("the built server in cloud mode", () => {
 		]) {
 			const res = await get("/", headers);
 			expect(res.status).toBe(200);
-			expect(await res.text()).not.toContain('data-testid="username"');
+			expect(await res.text()).not.toContain('data-testid="app-shell"');
 		}
 	});
 
@@ -123,7 +123,7 @@ describe.skipIf(!ready)("the built server in cloud mode", () => {
 		expect(res.status).toBe(200);
 		const html = await res.text();
 		expect(signInHref(html)).toBe("/oauth2/start?rd=%2F");
-		expect(html).not.toContain('data-testid="username"');
+		expect(html).not.toContain('data-testid="app-shell"');
 	});
 
 	test("the app's own sign-in route forwards to the edge too", async () => {

@@ -97,7 +97,7 @@ A pg-boss cron each hour finds Players for whom Monday 00:00 in their time zone 
 
 ### Sign-up and access
 
-`tanstack_app` with `signup_mode = "open"` gives Google, GitHub and email with passkey behind a Turnstile captcha, and adds every new account to `Chess Coach Users` at once (`signup.open`). The landing page is public; sign-in opens in a popup so the 004 service worker never caches Authentik pages (tasks ADR 0004). Every server function calls `requireMember` and filters by the Player's `sub` (`access.own-data`). Account deletion runs a `cleanup` job that deletes the Player's rows by cascade and then Games no `player_game` row points at (`access.delete-account`). Switching the Linked Account deletes nothing: the old `linked_account` row turns inactive and its imports stop (`link.switch-keeps-work`).
+`tanstack_app` with `signup_mode = "open"` gives Google, GitHub and email with passkey behind a Turnstile captcha, and adds every new account to `Chess Coach Users` at once (`signup.open`). The landing page is public; sign-in opens in a popup so the 004 service worker never caches Authentik pages (tasks ADR 0004). Every server function calls `requireMember` and filters by the Player's `sub` (`access.own-data`). Account deletion deletes the Player's rows by cascade and queues a `cleanup` job, which also runs daily. It deletes Games that no `player_game` row points at and whose players no Player links, and the stored months of usernames no Player links (`access.delete-account`). Games of a linked username stay even without a `player_game` row, because a stored month tag means the database holds that whole month. Switching the Linked Account deletes nothing: the old `linked_account` row turns inactive and its imports stop (`link.switch-keeps-work`).
 
 ## Project Structure
 
@@ -151,8 +151,8 @@ drizzle/
 
 1. Vault `secret/chess-coach`: `better_auth_secret`, `oidc_client_id = chess-coach`; 002 adds VAPID keys, 003 the lichess token.
 2. `stacks/dbaas` `app_databases`: `chess_coach = { connection_limit = 20 }`; `stacks/vault` `pg_app_roles` with a free Tuesday slot.
-3. `main.tf`: `module "app"` with `host = "chess.viktorbarzin.me"`, `signup_mode = "open"`, `replicas = 1`, as `stacks/jobs`.
-4. `jobs.tf`: Deployment `chess-coach-jobs`, same image, `command = ["bun", "entrypoints/jobs.js"]`, 100m CPU, 256Mi.
+3. `main.tf`: `module "app"` with `host = "chess.viktorbarzin.me"`, `signup_mode = "open"`, as `stacks/jobs`; `replicas` stays 0 until the first green build pushes an image, then 1.
+4. `jobs.tf`: Deployment `chess-coach-jobs`, same image, `args = ["entrypoints/jobs.js"]` (the image entrypoint is already `bun`), 100m CPU, 256Mi.
 5. `engine.tf`: Deployment `chess-coach-engine` from the engine image, `Recreate`, 1 replica, requests 4 CPU and 1Gi, limit 2Gi, password file mount as `stacks/reels` `worker`.
 6. Connection budget: web 5, jobs 4, engine 5 (one per Stockfish process plus the listener), migrate 1: 15 of 20.
 7. Public repo `viktor/chess-coach`; `offinfra-onboard` with `--deploy "chess-coach=migrate,chess-coach;chess-coach-jobs=jobs;chess-coach-engine=engine"`.

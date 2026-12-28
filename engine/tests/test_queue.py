@@ -1,0 +1,359 @@
+"""The engine queue against a real Postgres: claim order, liveness and atomic results
+(contract/README.md; spec 001 queue.*, US3.1 to US3.3)."""
+
+from __future__ import annotations
+
+import json
+import logging
+import os
+import signal
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+import psycopg
+import pytest
+from conftest import (
+    NODES,
+    add_game,
+    add_job,
+    add_player,
+    analysis_row,
+    fixture_evals,
+    fixture_game,
+    job_row,
+    position_rows,
+    set_budgets,
+)
+from psycopg.conninfo import conninfo_to_dict, make_conninfo
+
+from chess_coach_engine import queue
+from chess_coach_engine.db import Conn, connect
+from chess_coach_engine.worker import run_one
+
+ENGINE_DIR = Path(__file__).resolve().parents[1]
+SHORT = ["e2e4", "e7e5"]
+
+
+def claim_order(conn: Conn, sql: str) -> list[str]:
+    out = []
+    while (job := queue.claim(conn, sql)) is not None:
+        out.append(job.target)
+    return out
+
+
+def test_us3_1_queue_new_games_first_new_game_of_an_active_player_goes_before_backfill(
+    conn: Conn, sql: str
+) -> None:
+    for p in ("backfiller-1", "backfiller-2", "active"):
+        add_player(conn, p)
+    for i in range(3):
+        add_game(conn, f"bf1-{i}", SHORT, end_days_ago=10 + i)
+        add_job(conn, "game", f"bf1-{i}", "backfiller-1", 2, created_s_ago=600)
+        add_game(conn, f"bf2-{i}", SHORT, end_days_ago=10 + i)
+        add_job(conn, "game", f"bf2-{i}", "backfiller-2", 2, created_s_ago=600)
+    add_job(conn, "moves", "bf1-0:1", "backfiller-1", 3, created_s_ago=900)
+    # Two new Games of the active Player arrive after the Backfills were queued, the second
+    # first in end time but later in arrival: oldest arrival first.
+    add_game(conn, "new-a", SHORT, end_days_ago=0.2)
+    add_game(conn, "new-b", SHORT, end_days_ago=0.1)
+    add_job(conn, "game", "new-a", "active", 0, created_s_ago=20)
+    add_job(conn, "game", "new-b", "active", 0, created_s_ago=10)
+    add_job(conn, "moves", "new-a:1", "active", 1, created_s_ago=5)
+
+    order = claim_order(conn, sql)
+
+    assert order[:3] == ["new-a", "new-b", "new-a:1"]
+    assert set(order[3:9]) == {f"bf{p}-{i}" for p in (1, 2) for i in range(3)}
+    assert order[9:] == ["bf1-0:1"]
+
+
+def test_us3_2_queue_round_robin_one_game_per_player_in_turn_newest_first(
+    conn: Conn, sql: str
+) -> None:
+    # Player b also has a set-aside account: it must not count twice in the turn order.
+    add_player(conn, "a")
+    add_player(conn, "b", set_aside="b-old")
+    add_player(conn, "c")
+    for p in ("a", "b", "c"):
+        # Queued oldest Game first, as a Backfill walking archives might: order comes from
+        # game.end_time, not arrival.
+        for days in (30, 20, 10):
+            game_id = f"{p}-{days}"
+            add_game(conn, game_id, SHORT, end_days_ago=days)
+            add_job(conn, "game", game_id, p, 2, created_s_ago=days)
+
+    order = claim_order(conn, sql)
+
+    assert order == [
+        "a-10", "b-10", "c-10",
+        "a-20", "b-20", "c-20",
+        "a-30", "b-30", "c-30",
+    ]  # fmt: skip
+    turns = conn.execute(
+        "SELECT count(*) FROM linked_account WHERE active AND engine_turn_at IS NOT NULL"
+    ).fetchone()
+    assert turns == (3,)
+    assert conn.execute(
+        "SELECT engine_turn_at FROM linked_account WHERE username = 'b-old'"
+    ).fetchone() == (None,)
+
+
+def test_us3_2_queue_round_robin_a_player_joining_later_gets_the_next_turn(
+    conn: Conn, sql: str
+) -> None:
+    add_player(conn, "a")
+    for days in (3, 2, 1):
+        add_game(conn, f"a-{days}", SHORT, end_days_ago=days)
+        add_job(conn, "game", f"a-{days}", "a", 2)
+    assert queue.claim(conn, sql).target == "a-1"  # type: ignore[union-attr]
+    add_player(conn, "late")
+    add_game(conn, "late-1", SHORT, end_days_ago=5)
+    add_job(conn, "game", "late-1", "late", 2)
+    assert claim_order(conn, sql) == ["late-1", "a-2", "a-3"]
+
+
+def test_queue_claim_sets_running_attempts_heartbeat_and_analysis_state(
+    conn: Conn, sql: str
+) -> None:
+    add_player(conn, "p")
+    add_game(conn, "g", SHORT)
+    job_id = add_job(conn, "game", "g", "p", 0)
+    job = queue.claim(conn, sql)
+    assert job is not None and job.id == job_id and job.attempts == 1
+    assert job_row(conn, job_id) == ("running", 1)
+    assert conn.execute(
+        "SELECT heartbeat_at IS NOT NULL FROM engine_job WHERE id = %s", (job_id,)
+    ).fetchone() == (True,)
+    assert analysis_row(conn, "g")[0] == "running"
+    assert queue.claim(conn, sql) is None
+
+
+def test_us3_3_queue_survives_restart_killed_mid_game_writes_nothing_and_is_reanalysed_in_full(
+    conn: Conn, db_url: str, sql: str, tmp_path: Path
+) -> None:
+    game = fixture_game("opera-game")
+    add_player(conn, "p")
+    add_game(conn, game["id"], game["moves"])
+    job_id = add_job(conn, "game", game["id"], "p", 0)
+    set_budgets(conn, 1_000_000, NODES)  # long enough to be stopped part-way
+
+    # The worker as the pod runs it: password from a file, not in DATABASE_URL.
+    parts = conninfo_to_dict(db_url)
+    password_file = tmp_path / "password"
+    password_file.write_text(str(parts.pop("password", "")))
+    env = {
+        **os.environ,
+        "DATABASE_URL": make_conninfo(**parts),
+        "DATABASE_PASSWORD_FILE": str(password_file),
+        "ENGINE_PROCESSES": "1",
+    }
+    proc = subprocess.Popen(
+        [sys.executable, "-m", "chess_coach_engine"],
+        cwd=ENGINE_DIR,
+        env=env,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+    )
+    try:
+        deadline = time.monotonic() + 90  # Stockfish loads slowly on a busy machine
+        while job_row(conn, job_id)[0] != "running":
+            if proc.poll() is not None or time.monotonic() > deadline:
+                proc.kill()
+                pytest.fail(f"the worker never claimed the job:\n{proc.communicate()[0]}")
+            time.sleep(0.1)
+        time.sleep(1.0)
+        proc.send_signal(signal.SIGTERM)
+        out, _ = proc.communicate(timeout=15)
+    finally:
+        proc.kill()
+    assert proc.returncode == 0
+    lines = [json.loads(line) for line in out.splitlines() if line.strip()]
+    assert any(
+        line["body"] == "engine worker stopping; running jobs are left for the sweep"
+        for line in lines
+    )
+
+    # Stopped mid-Game: nothing written, the job still holds its claim.
+    assert position_rows(conn, game["id"]) == []
+    assert job_row(conn, job_id) == ("running", 1)
+    assert analysis_row(conn, game["id"])[0] == "running"
+
+    # The next worker's sweep finds no beat for 2 minutes and requeues it.
+    conn.execute(
+        "UPDATE engine_job SET heartbeat_at = now() - interval '3 minutes' WHERE id = %s",
+        (job_id,),
+    )
+    swept = queue.sweep(conn)
+    assert [(s.job.id, s.status) for s in swept] == [(job_id, "queued")]
+    assert analysis_row(conn, game["id"])[0] == "queued"
+
+    set_budgets(conn, NODES, NODES)
+    from chess_coach_engine.analyse import open_engine
+
+    with open_engine() as engine:
+        assert run_one(conn, engine, sql) is not None
+    assert job_row(conn, job_id) == ("done", 2)
+    assert analysis_row(conn, game["id"]) == ("done", NODES, "Stockfish 19")
+    assert position_rows(conn, game["id"]) == fixture_evals(game["id"])["positions"]
+
+
+def test_queue_survives_restart_sweep_requeues_only_jobs_with_no_beat_for_2_minutes(
+    conn: Conn, sql: str
+) -> None:
+    add_player(conn, "p")
+    for g in ("fresh", "stale"):
+        add_game(conn, g, SHORT)
+        add_job(conn, "game", g, "p", 0)
+    fresh, stale = queue.claim(conn, sql), queue.claim(conn, sql)
+    assert fresh is not None and stale is not None
+    conn.execute(
+        "UPDATE engine_job SET heartbeat_at = now() - interval '90 seconds' WHERE id = %s",
+        (fresh.id,),
+    )
+    conn.execute(
+        "UPDATE engine_job SET heartbeat_at = now() - interval '121 seconds' WHERE id = %s",
+        (stale.id,),
+    )
+    assert [(s.job.id, s.status) for s in queue.sweep(conn)] == [(stale.id, "queued")]
+    assert job_row(conn, fresh.id) == ("running", 1)
+    assert job_row(conn, stale.id) == ("queued", 1)
+
+
+def test_queue_survives_restart_results_of_a_given_back_job_are_dropped(
+    conn: Conn, sql: str, engine
+) -> None:
+    """A worker that lost its job to the sweep (and maybe another worker) writes nothing, so no
+    Game is counted twice."""
+    add_player(conn, "p")
+    add_game(conn, "g", SHORT)
+    add_job(conn, "game", "g", "p", 0)
+    job = queue.claim(conn, sql)
+    assert job is not None
+    conn.execute("UPDATE engine_job SET heartbeat_at = now() - interval '3 minutes'")
+    queue.sweep(conn)
+    again = queue.claim(conn, sql)
+    assert again is not None and again.attempts == 2
+
+    from chess_coach_engine.analyse import analyse_game
+
+    evals = analyse_game(engine, SHORT, NODES)
+    with pytest.raises(queue.LostJob):
+        queue.complete_game(conn, job, evals, NODES, "Stockfish 19")
+    assert position_rows(conn, "g") == []
+    assert job_row(conn, again.id) == ("running", 2)
+
+
+def test_queue_gives_up_outcome_no_lost_games_a_stuck_job_ends_failed_with_an_error_log_line(
+    conn: Conn, sql: str, caplog: pytest.LogCaptureFixture
+) -> None:
+    add_player(conn, "p")
+    add_game(conn, "g", SHORT)
+    job_id = add_job(conn, "game", "g", "p", 2)
+    for attempt in (1, 2):
+        job = queue.claim(conn, sql)
+        assert job is not None and job.attempts == attempt
+        conn.execute("UPDATE engine_job SET heartbeat_at = now() - interval '3 minutes'")
+        with caplog.at_level(logging.WARNING, logger="chess_coach_engine.queue"):
+            queue.sweep(conn)
+
+    assert job_row(conn, job_id) == ("failed", 2)
+    assert analysis_row(conn, "g")[0] == "failed"
+    assert conn.execute(
+        "SELECT finished_at IS NOT NULL FROM engine_job WHERE id = %s", (job_id,)
+    ).fetchone() == (True,)
+    errors = [r for r in caplog.records if r.levelno == logging.ERROR]
+    assert len(errors) == 1
+    assert errors[0].__dict__["engine_job.id"] == job_id
+    assert errors[0].__dict__["engine_job.target"] == "g"
+    # The queue moves on.
+    assert queue.claim(conn, sql) is None
+
+
+def test_queue_gives_up_an_error_in_the_analysis_counts_as_an_attempt(
+    conn: Conn, sql: str, engine
+) -> None:
+    add_player(conn, "p")
+    add_game(conn, "bad", ["e2e4", "e2e4"])  # illegal second move: the analysis raises
+    job_id = add_job(conn, "game", "bad", "p", 0)
+    assert run_one(conn, engine, sql) is not None
+    assert job_row(conn, job_id) == ("queued", 1)
+    assert run_one(conn, engine, sql) is not None
+    assert job_row(conn, job_id) == ("failed", 2)
+    assert analysis_row(conn, "bad")[0] == "failed"
+
+
+def test_queue_sweep_drops_a_stale_job_when_the_same_target_is_queued_again(
+    conn: Conn, sql: str
+) -> None:
+    add_player(conn, "p")
+    add_game(conn, "g", SHORT)
+    first = add_job(conn, "game", "g", "p", 2)
+    assert queue.claim(conn, sql) is not None
+    second = add_job(conn, "game", "g", "p", 0)
+    conn.execute("UPDATE engine_job SET heartbeat_at = now() - interval '3 minutes'")
+    queue.sweep(conn)
+    assert job_row(conn, first) == ("failed", 1)
+    assert job_row(conn, second) == ("queued", 0)
+    assert analysis_row(conn, "g")[0] == "queued"  # the queued job does the work
+
+
+def test_queue_beat_keeps_running_jobs_alive(conn: Conn, sql: str) -> None:
+    add_player(conn, "p")
+    add_game(conn, "g", SHORT)
+    job = (add_job(conn, "game", "g", "p", 0), queue.claim(conn, sql))[1]
+    assert job is not None
+    conn.execute("UPDATE engine_job SET heartbeat_at = now() - interval '3 minutes'")
+    queue.beat(conn, [job.id])
+    assert queue.sweep(conn) == []
+    assert job_row(conn, job.id) == ("running", 1)
+
+
+def test_queue_complete_notifies_engine_done_with_the_job_id(
+    conn: Conn, db_url: str, sql: str, engine
+) -> None:
+    add_player(conn, "p")
+    add_game(conn, "g", SHORT)
+    job_id = add_job(conn, "game", "g", "p", 0)
+    with psycopg.connect(db_url, autocommit=True) as listener:
+        listener.execute("LISTEN engine_done")
+        assert run_one(conn, engine, sql) is not None
+        notes = list(listener.notifies(timeout=5, stop_after=1))
+    assert [(n.channel, n.payload) for n in notes] == [("engine_done", job_id)]
+
+
+def test_analysis_all_moves_in_mistakes_moves_job_writes_every_legal_move(
+    conn: Conn, sql: str, engine
+) -> None:
+    game = fixture_game("scholars-mate")
+    add_player(conn, "p")
+    add_game(conn, game["id"], game["moves"])
+    set_budgets(conn, NODES, 15_000)
+    job_id = add_job(conn, "moves", f"{game['id']}:5", "p", 1)
+    assert run_one(conn, engine, sql) is not None
+    assert job_row(conn, job_id) == ("done", 1)
+    rows = conn.execute(
+        "SELECT uci, nodes FROM move_eval WHERE game_id = %s AND ply = 5 ORDER BY uci",
+        (game["id"],),
+    ).fetchall()
+    expected = sorted(m["uci"] for m in fixture_evals(game["id"])["moves"]["5"])
+    assert [r[0] for r in rows] == expected
+    assert {r[1] for r in rows} == {15_000}
+    assert analysis_row(conn, game["id"])[0] == "queued"  # a moves job leaves analysis alone
+
+
+def test_db_reads_the_password_file_on_every_new_connection(db_url: str, tmp_path: Path) -> None:
+    parts = conninfo_to_dict(db_url)
+    password = str(parts.pop("password", ""))
+    if not password:
+        pytest.skip("TEST_DATABASE_URL has no password to move into a file")
+    url = make_conninfo(**parts)
+    file = tmp_path / "password"
+    file.write_text("wrong\n")
+    with pytest.raises(psycopg.OperationalError):
+        connect(url, file)
+    file.write_text(password + "\n")  # rotated
+    with connect(url, file) as c:
+        assert c.execute("SELECT 1").fetchone() == (1,)

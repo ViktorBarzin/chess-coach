@@ -21,7 +21,8 @@
 			"!**/.claude/skills",
 			"!**/.agents/skills",
 			"!**/engine/.venv",
-			"!**/engine/.stockfish"
+			"!**/engine/.stockfish",
+			"!**/contract/fixtures"
 		]
 	},
 	"formatter": {

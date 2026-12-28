@@ -5,7 +5,9 @@
 # woodpecker-agent SA is cluster-admin; no kubeconfig needed.
 #
 # The init container `migrate` runs the Drizzle migrations from the same
-# image, so it moves with the app container.
+# image, so it moves with the app container. The jobs Deployment (same image)
+# and the engine Deployment (image chess-coach-engine, same tag) roll only
+# after the web app, so the schema they read is in place.
 when:
   - event: manual
 
@@ -25,3 +27,7 @@ steps:
       - |
         kubectl -n chess-coach set image deployment/chess-coach migrate=ghcr.io/viktorbarzin/chess-coach:${IMAGE_TAG} chess-coach=ghcr.io/viktorbarzin/chess-coach:${IMAGE_TAG}
         kubectl -n chess-coach rollout status deployment/chess-coach --timeout=300s
+        kubectl -n chess-coach set image deployment/chess-coach-jobs jobs=ghcr.io/viktorbarzin/chess-coach:${IMAGE_TAG}
+        kubectl -n chess-coach rollout status deployment/chess-coach-jobs --timeout=300s
+        kubectl -n chess-coach set image deployment/chess-coach-engine engine=ghcr.io/viktorbarzin/chess-coach-engine:${IMAGE_TAG}
+        kubectl -n chess-coach rollout status deployment/chess-coach-engine --timeout=300s

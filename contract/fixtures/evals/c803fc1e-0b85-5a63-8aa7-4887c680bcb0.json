@@ -1,0 +1,324 @@
+{
+	"gameId": "c803fc1e-0b85-5a63-8aa7-4887c680bcb0",
+	"nodes": 20000,
+	"engineVersion": "Stockfish 19",
+	"positions": [
+		{
+			"ply": 0,
+			"cp": 32,
+			"mate": null,
+			"best": "e2e4",
+			"pv": [
+				"e2e4",
+				"c7c5",
+				"g1f3",
+				"d7d6",
+				"b1c3",
+				"c8g4",
+				"h2h3",
+				"g4f3"
+			]
+		},
+		{
+			"ply": 1,
+			"cp": 26,
+			"mate": null,
+			"best": "c7c5",
+			"pv": [
+				"c7c5",
+				"g1f3",
+				"b8c6",
+				"d2d4",
+				"c5d4",
+				"f3d4",
+				"g7g6",
+				"b1c3",
+				"f8g7",
+				"c1e3",
+				"g8f6",
+				"d4c6",
+				"b7c6",
+				"e4e5",
+				"f6g8",
+				"f2f4",
+				"d7d6",
+				"e3d4",
+				"g8h6",
+				"e5d6",
+				"e8g8",
+				"d4g7"
+			]
+		},
+		{
+			"ply": 2,
+			"cp": 26,
+			"mate": null,
+			"best": "g1f3",
+			"pv": [
+				"g1f3",
+				"b8c6",
+				"f1b5",
+				"a7a6",
+				"b5a4",
+				"g8f6",
+				"e1g1",
+				"d7d6",
+				"f1e1",
+				"b7b5",
+				"a4b3",
+				"f8e7",
+				"c2c3"
+			]
+		},
+		{
+			"ply": 3,
+			"cp": -5,
+			"mate": null,
+			"best": "g8f6",
+			"pv": [
+				"g8f6",
+				"d2d3",
+				"c7c6",
+				"g1f3",
+				"d7d5",
+				"c4b3",
+				"f8b4",
+				"c2c3"
+			]
+		},
+		{
+			"ply": 4,
+			"cp": 30,
+			"mate": null,
+			"best": "g1f3",
+			"pv": [
+				"g1f3",
+				"g8f6",
+				"d2d3",
+				"f8c5",
+				"c2c3",
+				"d7d6",
+				"e1g1",
+				"e8g8",
+				"h2h3",
+				"h7h6",
+				"f1e1",
+				"a7a5",
+				"d3d4",
+				"c5b6",
+				"b1a3",
+				"f8e8"
+			]
+		},
+		{
+			"ply": 5,
+			"cp": -35,
+			"mate": null,
+			"best": "g7g6",
+			"pv": [
+				"g7g6",
+				"h5d1",
+				"g8f6",
+				"d2d3",
+				"c6a5",
+				"g1f3",
+				"a5c4",
+				"d3c4",
+				"d7d6",
+				"b1c3",
+				"c8e6",
+				"d1d3",
+				"h7h6",
+				"a2a4"
+			]
+		},
+		{
+			"ply": 6,
+			"cp": null,
+			"mate": 1,
+			"best": "h5f7",
+			"pv": [
+				"h5f7"
+			]
+		},
+		{
+			"ply": 7,
+			"cp": null,
+			"mate": 0,
+			"best": null,
+			"pv": []
+		}
+	],
+	"moves": {
+		"5": [
+			{
+				"uci": "a7a5",
+				"cp": null,
+				"mate": 1,
+				"nodes": 20000
+			},
+			{
+				"uci": "a7a6",
+				"cp": null,
+				"mate": 1,
+				"nodes": 20000
+			},
+			{
+				"uci": "a8b8",
+				"cp": null,
+				"mate": 1,
+				"nodes": 20000
+			},
+			{
+				"uci": "b7b5",
+				"cp": null,
+				"mate": 1,
+				"nodes": 20000
+			},
+			{
+				"uci": "b7b6",
+				"cp": null,
+				"mate": 1,
+				"nodes": 20000
+			},
+			{
+				"uci": "c6a5",
+				"cp": null,
+				"mate": 1,
+				"nodes": 20000
+			},
+			{
+				"uci": "c6b4",
+				"cp": null,
+				"mate": 1,
+				"nodes": 20000
+			},
+			{
+				"uci": "c6b8",
+				"cp": null,
+				"mate": 1,
+				"nodes": 20000
+			},
+			{
+				"uci": "c6d4",
+				"cp": null,
+				"mate": 1,
+				"nodes": 20000
+			},
+			{
+				"uci": "c6e7",
+				"cp": null,
+				"mate": 1,
+				"nodes": 20000
+			},
+			{
+				"uci": "d7d5",
+				"cp": 185,
+				"mate": null,
+				"nodes": 20000
+			},
+			{
+				"uci": "d7d6",
+				"cp": null,
+				"mate": 1,
+				"nodes": 20000
+			},
+			{
+				"uci": "d8e7",
+				"cp": -25,
+				"mate": null,
+				"nodes": 20000
+			},
+			{
+				"uci": "d8f6",
+				"cp": 20,
+				"mate": null,
+				"nodes": 20000
+			},
+			{
+				"uci": "d8g5",
+				"cp": null,
+				"mate": 2,
+				"nodes": 20000
+			},
+			{
+				"uci": "d8h4",
+				"cp": null,
+				"mate": 2,
+				"nodes": 20000
+			},
+			{
+				"uci": "e8e7",
+				"cp": 522,
+				"mate": null,
+				"nodes": 20000
+			},
+			{
+				"uci": "f8a3",
+				"cp": null,
+				"mate": 1,
+				"nodes": 20000
+			},
+			{
+				"uci": "f8b4",
+				"cp": null,
+				"mate": 1,
+				"nodes": 20000
+			},
+			{
+				"uci": "f8c5",
+				"cp": null,
+				"mate": 1,
+				"nodes": 20000
+			},
+			{
+				"uci": "f8d6",
+				"cp": null,
+				"mate": 1,
+				"nodes": 20000
+			},
+			{
+				"uci": "f8e7",
+				"cp": null,
+				"mate": 1,
+				"nodes": 20000
+			},
+			{
+				"uci": "g7g5",
+				"cp": null,
+				"mate": 1,
+				"nodes": 20000
+			},
+			{
+				"uci": "g7g6",
+				"cp": -23,
+				"mate": null,
+				"nodes": 20000
+			},
+			{
+				"uci": "g8e7",
+				"cp": null,
+				"mate": 1,
+				"nodes": 20000
+			},
+			{
+				"uci": "g8f6",
+				"cp": null,
+				"mate": 1,
+				"nodes": 20000
+			},
+			{
+				"uci": "g8h6",
+				"cp": 23,
+				"mate": null,
+				"nodes": 20000
+			},
+			{
+				"uci": "h7h6",
+				"cp": null,
+				"mate": 1,
+				"nodes": 20000
+			}
+		]
+	}
+}

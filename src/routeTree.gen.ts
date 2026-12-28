@@ -9,19 +9,26 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as IndexRouteImport } from './routes/index'
+import { Route as AppRouteImport } from './routes/_app'
 import { Route as HealthzRouteImport } from './routes/healthz'
 import { Route as PendingRouteImport } from './routes/pending'
+import { Route as SignedInRouteImport } from './routes/signed-in'
+import { Route as AppIndexRouteImport } from './routes/_app/index'
+import { Route as AppFocusRouteImport } from './routes/_app/focus'
+import { Route as AppLinkRouteImport } from './routes/_app/link'
+import { Route as AppProgressRouteImport } from './routes/_app/progress'
+import { Route as AppSettingsRouteImport } from './routes/_app/settings'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
 import { Route as AdminRequestsRouteImport } from './routes/admin/requests'
 import { Route as ApiEventsRouteImport } from './routes/api/events'
+import { Route as AppWeaknessIndexRouteImport } from './routes/_app/weakness/index'
+import { Route as AppWeaknessAreaRouteImport } from './routes/_app/weakness/$area'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiAuthFinishRouteImport } from './routes/api/auth/finish'
 import { Route as ApiAuthStartRouteImport } from './routes/api/auth/start'
 
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
+const AppRoute = AppRouteImport.update({
+  id: '/_app',
   getParentRoute: () => rootRouteImport,
 } as any)
 const HealthzRoute = HealthzRouteImport.update({
@@ -33,6 +40,36 @@ const PendingRoute = PendingRouteImport.update({
   id: '/pending',
   path: '/pending',
   getParentRoute: () => rootRouteImport,
+} as any)
+const SignedInRoute = SignedInRouteImport.update({
+  id: '/signed-in',
+  path: '/signed-in',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppIndexRoute = AppIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppFocusRoute = AppFocusRouteImport.update({
+  id: '/focus',
+  path: '/focus',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppLinkRoute = AppLinkRouteImport.update({
+  id: '/link',
+  path: '/link',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppProgressRoute = AppProgressRouteImport.update({
+  id: '/progress',
+  path: '/progress',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSettingsRoute = AppSettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => AppRoute,
 } as any)
 const AdminIndexRoute = AdminIndexRouteImport.update({
   id: '/admin/',
@@ -48,6 +85,16 @@ const ApiEventsRoute = ApiEventsRouteImport.update({
   id: '/api/events',
   path: '/api/events',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AppWeaknessIndexRoute = AppWeaknessIndexRouteImport.update({
+  id: '/weakness/',
+  path: '/weakness/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppWeaknessAreaRoute = AppWeaknessAreaRouteImport.update({
+  id: '/weakness/$area',
+  path: '/weakness/$area',
+  getParentRoute: () => AppRoute,
 } as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
@@ -66,38 +113,60 @@ const ApiAuthStartRoute = ApiAuthStartRouteImport.update({
 } as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof IndexRoute
+  '/': typeof AppIndexRoute
   '/healthz': typeof HealthzRoute
   '/pending': typeof PendingRoute
+  '/signed-in': typeof SignedInRoute
+  '/focus': typeof AppFocusRoute
+  '/link': typeof AppLinkRoute
+  '/progress': typeof AppProgressRoute
+  '/settings': typeof AppSettingsRoute
   '/admin/requests': typeof AdminRequestsRoute
   '/api/events': typeof ApiEventsRoute
   '/admin/': typeof AdminIndexRoute
+  '/weakness/$area': typeof AppWeaknessAreaRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/auth/finish': typeof ApiAuthFinishRoute
   '/api/auth/start': typeof ApiAuthStartRoute
+  '/weakness/': typeof AppWeaknessIndexRoute
 }
 export interface FileRoutesByTo {
-  '/': typeof IndexRoute
   '/healthz': typeof HealthzRoute
   '/pending': typeof PendingRoute
+  '/signed-in': typeof SignedInRoute
+  '/focus': typeof AppFocusRoute
+  '/link': typeof AppLinkRoute
+  '/progress': typeof AppProgressRoute
+  '/settings': typeof AppSettingsRoute
   '/admin/requests': typeof AdminRequestsRoute
   '/api/events': typeof ApiEventsRoute
+  '/': typeof AppIndexRoute
   '/admin': typeof AdminIndexRoute
+  '/weakness/$area': typeof AppWeaknessAreaRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/auth/finish': typeof ApiAuthFinishRoute
   '/api/auth/start': typeof ApiAuthStartRoute
+  '/weakness': typeof AppWeaknessIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
-  '/': typeof IndexRoute
+  '/_app': typeof AppRouteWithChildren
   '/healthz': typeof HealthzRoute
   '/pending': typeof PendingRoute
+  '/signed-in': typeof SignedInRoute
+  '/_app/focus': typeof AppFocusRoute
+  '/_app/link': typeof AppLinkRoute
+  '/_app/progress': typeof AppProgressRoute
+  '/_app/settings': typeof AppSettingsRoute
   '/admin/requests': typeof AdminRequestsRoute
   '/api/events': typeof ApiEventsRoute
+  '/_app/': typeof AppIndexRoute
   '/admin/': typeof AdminIndexRoute
+  '/_app/weakness/$area': typeof AppWeaknessAreaRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/auth/finish': typeof ApiAuthFinishRoute
   '/api/auth/start': typeof ApiAuthStartRoute
+  '/_app/weakness/': typeof AppWeaknessIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -105,40 +174,63 @@ export interface FileRouteTypes {
     | '/'
     | '/healthz'
     | '/pending'
+    | '/signed-in'
+    | '/focus'
+    | '/link'
+    | '/progress'
+    | '/settings'
     | '/admin/requests'
     | '/api/events'
     | '/admin/'
+    | '/weakness/$area'
     | '/api/auth/$'
     | '/api/auth/finish'
     | '/api/auth/start'
+    | '/weakness/'
   fileRoutesByTo: FileRoutesByTo
   to:
-    | '/'
     | '/healthz'
     | '/pending'
+    | '/signed-in'
+    | '/focus'
+    | '/link'
+    | '/progress'
+    | '/settings'
     | '/admin/requests'
     | '/api/events'
+    | '/'
     | '/admin'
+    | '/weakness/$area'
     | '/api/auth/$'
     | '/api/auth/finish'
     | '/api/auth/start'
+    | '/weakness'
   id:
     | '__root__'
-    | '/'
+    | '/_app'
     | '/healthz'
     | '/pending'
+    | '/signed-in'
+    | '/_app/focus'
+    | '/_app/link'
+    | '/_app/progress'
+    | '/_app/settings'
     | '/admin/requests'
     | '/api/events'
+    | '/_app/'
     | '/admin/'
+    | '/_app/weakness/$area'
     | '/api/auth/$'
     | '/api/auth/finish'
     | '/api/auth/start'
+    | '/_app/weakness/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  IndexRoute: typeof IndexRoute
+  AppRoute: typeof AppRouteWithChildren
   HealthzRoute: typeof HealthzRoute
   PendingRoute: typeof PendingRoute
+  SignedInRoute: typeof SignedInRoute
   AdminRequestsRoute: typeof AdminRequestsRoute
   ApiEventsRoute: typeof ApiEventsRoute
   AdminIndexRoute: typeof AdminIndexRoute
@@ -149,11 +241,11 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/': {
-      id: '/'
-      path: '/'
+    '/_app': {
+      id: '/_app'
+      path: ''
       fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
+      preLoaderRoute: typeof AppRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/healthz': {
@@ -169,6 +261,48 @@ declare module '@tanstack/react-router' {
       fullPath: '/pending'
       preLoaderRoute: typeof PendingRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/signed-in': {
+      id: '/signed-in'
+      path: '/signed-in'
+      fullPath: '/signed-in'
+      preLoaderRoute: typeof SignedInRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_app/': {
+      id: '/_app/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof AppIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/focus': {
+      id: '/_app/focus'
+      path: '/focus'
+      fullPath: '/focus'
+      preLoaderRoute: typeof AppFocusRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/link': {
+      id: '/_app/link'
+      path: '/link'
+      fullPath: '/link'
+      preLoaderRoute: typeof AppLinkRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/progress': {
+      id: '/_app/progress'
+      path: '/progress'
+      fullPath: '/progress'
+      preLoaderRoute: typeof AppProgressRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/settings': {
+      id: '/_app/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof AppSettingsRouteImport
+      parentRoute: typeof AppRoute
     }
     '/admin/': {
       id: '/admin/'
@@ -190,6 +324,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/api/events'
       preLoaderRoute: typeof ApiEventsRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_app/weakness/': {
+      id: '/_app/weakness/'
+      path: '/weakness'
+      fullPath: '/weakness/'
+      preLoaderRoute: typeof AppWeaknessIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/weakness/$area': {
+      id: '/_app/weakness/$area'
+      path: '/weakness/$area'
+      fullPath: '/weakness/$area'
+      preLoaderRoute: typeof AppWeaknessAreaRouteImport
+      parentRoute: typeof AppRoute
     }
     '/api/auth/$': {
       id: '/api/auth/$'
@@ -215,10 +363,33 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AppRouteChildren {
+  AppFocusRoute: typeof AppFocusRoute
+  AppLinkRoute: typeof AppLinkRoute
+  AppProgressRoute: typeof AppProgressRoute
+  AppSettingsRoute: typeof AppSettingsRoute
+  AppIndexRoute: typeof AppIndexRoute
+  AppWeaknessAreaRoute: typeof AppWeaknessAreaRoute
+  AppWeaknessIndexRoute: typeof AppWeaknessIndexRoute
+}
+
+const AppRouteChildren: AppRouteChildren = {
+  AppFocusRoute: AppFocusRoute,
+  AppLinkRoute: AppLinkRoute,
+  AppProgressRoute: AppProgressRoute,
+  AppSettingsRoute: AppSettingsRoute,
+  AppIndexRoute: AppIndexRoute,
+  AppWeaknessAreaRoute: AppWeaknessAreaRoute,
+  AppWeaknessIndexRoute: AppWeaknessIndexRoute,
+}
+
+const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
-  IndexRoute: IndexRoute,
+  AppRoute: AppRouteWithChildren,
   HealthzRoute: HealthzRoute,
   PendingRoute: PendingRoute,
+  SignedInRoute: SignedInRoute,
   AdminRequestsRoute: AdminRequestsRoute,
   ApiEventsRoute: ApiEventsRoute,
   AdminIndexRoute: AdminIndexRoute,

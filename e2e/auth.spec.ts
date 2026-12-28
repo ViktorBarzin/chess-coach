@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 import { app } from "../src/app.config";
 import { addUser, call, collectErrors, signedInPage } from "./fixtures";
 
-test("a signed-out visitor sees the home page with a sign-in link", async ({
+test("the landing page's sign-in link is the full-page sign-in when scripts cannot open a popup", async ({
 	page,
 }) => {
 	const errors = collectErrors(page);
@@ -11,76 +11,64 @@ test("a signed-out visitor sees the home page with a sign-in link", async ({
 	await call("/login-as", { username: "newcomer@example.com" });
 	const home = await page.goto("/");
 	expect(home?.status()).toBe(200);
-	await expect(
-		page.getByRole("heading", { name: app.displayName }),
-	).toBeVisible();
 	const signIn = page.getByRole("link", { name: "Sign in" });
 	await expect(signIn).toHaveAttribute("href", "/api/auth/start?return=%2F");
-	await signIn.click();
-	await expect(page.getByTestId("username")).toHaveText("newcomer@example.com");
+	await page.goto((await signIn.getAttribute("href")) ?? "/");
+	await expect(page.getByTestId("ask-username")).toBeVisible();
 	expect(errors).toEqual([]);
 });
 
-test("a member signs in through the provider and sees the home page", async ({
+test("the sign-in popup's landing page closes itself", async ({ page }) => {
+	await addUser("popup@example.com", [app.usersGroup]);
+	await call("/login-as", { username: "popup@example.com" });
+	await page.goto("/");
+	const popup = page.waitForEvent("popup");
+	await page.getByRole("link", { name: "Sign up" }).click();
+	const opened = await popup;
+	await opened.waitForEvent("close");
+	await expect(page.getByTestId("ask-username")).toBeVisible();
+});
+
+test("a signed-out visitor who opens a Player page lands on the landing page", async ({
+	page,
+}) => {
+	for (const path of [
+		"/weakness",
+		"/focus",
+		"/progress",
+		"/settings",
+		"/link",
+	]) {
+		await page.goto(path);
+		await expect(page).toHaveURL(/\/$/);
+		await expect(page.getByRole("link", { name: "Sign up" })).toBeVisible();
+	}
+});
+
+test("the tab bar fits a phone and every tab opens its page", async ({
 	browser,
 }) => {
-	await addUser("member@example.com", [app.usersGroup]);
-	const page = await signedInPage(browser, "member@example.com");
+	await addUser("tabs@example.com", [app.usersGroup]);
+	const page = await signedInPage(browser, "tabs@example.com");
 	const errors = collectErrors(page);
-	await expect(page.getByTestId("username")).toHaveText("member@example.com");
+	await page.setViewportSize({ width: 390, height: 844 });
+	const nav = page.getByRole("navigation", { name: "Sections" });
+	const box = await nav.boundingBox();
+	if (!box) throw new Error("tab bar not laid out");
+	expect(box.x + box.width).toBeLessThanOrEqual(390);
+	for (const [tab, heading] of [
+		["Weakness", "Weakness Areas"],
+		["Focus", "Focus"],
+		["Progress", "Progress"],
+		["Settings", "Settings"],
+		["Home", "Which chess.com account is yours?"],
+	] as const) {
+		await nav.getByRole("link", { name: tab }).click();
+		await expect(
+			page.getByRole("heading", { level: 1, name: heading }),
+		).toBeVisible();
+	}
 	expect(errors).toEqual([]);
-});
-
-test("the header keeps the title and a long email apart on a phone", async ({
-	browser,
-}) => {
-	const email = "a-long-family-member-name@example.com";
-	await addUser(email, [app.usersGroup]);
-	const page = await signedInPage(browser, email);
-	await page.setViewportSize({ width: 390, height: 800 });
-	const user = page.getByTestId("username");
-	await expect(user).toHaveText(email);
-	const title = await page
-		.getByRole("heading", { name: app.displayName })
-		.boundingBox();
-	const name = await user.boundingBox();
-	if (!title || !name) throw new Error("header not laid out");
-	// Side by side with a gap, or the email on a line of its own below.
-	const apart =
-		name.x >= title.x + title.width + 8 || name.y >= title.y + title.height;
-	expect(apart).toBe(true);
-	expect(name.x + name.width).toBeLessThanOrEqual(390);
-});
-
-test("a non-member waits on /pending until an admin approves", async ({
-	browser,
-}) => {
-	await addUser("asker@example.com", []);
-	const asker = await signedInPage(browser, "asker@example.com");
-	await expect(asker).toHaveURL(/\/pending$/);
-	await expect(asker.getByTestId("access-pending")).toContainText(
-		"asker@example.com",
-	);
-
-	await addUser("boss@example.com", [app.adminsGroup]);
-	const boss = await signedInPage(
-		browser,
-		"boss@example.com",
-		"/admin/requests",
-	);
-	const request = boss
-		.getByTestId("access-request")
-		.filter({ hasText: "asker@example.com" });
-	await expect(request).toBeVisible();
-	await request.getByRole("button", { name: "Approve" }).click();
-	await expect(
-		boss.getByTestId("access-request").filter({ hasText: "asker@example.com" }),
-	).toHaveCount(0);
-
-	await asker.getByRole("button", { name: "Check again" }).click();
-	await expect(asker.getByTestId("access-granted")).toBeVisible();
-	await asker.getByRole("link", { name: `Open ${app.displayName}` }).click();
-	await expect(asker.getByTestId("username")).toHaveText("asker@example.com");
 });
 
 test("the approval page refuses a member who is not an admin", async ({
@@ -98,31 +86,21 @@ test("the approval page refuses a member who is not an admin", async ({
 test.describe("a browser in another zone and language than the server", () => {
 	test.use({ timezoneId: "Pacific/Kiritimati", locale: "de-DE" });
 
-	test("/pending and /admin/requests hydrate the request time without a mismatch", async ({
+	test("the signed-in pages hydrate without a mismatch", async ({
 		browser,
 	}) => {
-		await addUser("zone@example.com", []);
-		const asker = await signedInPage(browser, "zone@example.com");
-		await expect(asker).toHaveURL(/\/pending$/);
-		const askerErrors = collectErrors(asker);
-		await asker.reload();
-		await expect(asker.getByTestId("access-pending")).toBeVisible();
-		await asker.waitForLoadState("networkidle");
-
-		await addUser("zoneboss@example.com", [app.adminsGroup]);
-		const boss = await signedInPage(browser, "zoneboss@example.com", "/");
-		const bossErrors = collectErrors(boss);
-		await boss.goto("/admin/requests");
-		await expect(
-			boss
-				.getByTestId("access-request")
-				.filter({ hasText: "zone@example.com" }),
-		).toBeVisible();
-		await boss.waitForLoadState("networkidle");
-
-		expect({ askerErrors, bossErrors }).toEqual({
-			askerErrors: [],
-			bossErrors: [],
-		});
+		await addUser("zone@example.com", [app.usersGroup]);
+		const page = await signedInPage(browser, "zone@example.com");
+		const errors = collectErrors(page);
+		await expect(page.getByTestId("ask-username")).toBeVisible();
+		for (const path of ["/settings", "/focus", "/progress", "/link"]) {
+			await page.goto(path);
+			await page.waitForLoadState("networkidle");
+		}
+		await page.goto("/settings");
+		await expect(page.getByLabel("Time zone")).toHaveValue(
+			"Pacific/Kiritimati",
+		);
+		expect(errors).toEqual([]);
 	});
 });
