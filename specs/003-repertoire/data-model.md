@@ -1,0 +1,26 @@
+# Data model: Repertoire
+
+Adds to [001](../001-games-and-analysis/data-model.md) and [002](../002-training/data-model.md).
+
+| Table | Key | Columns | Notes |
+|---|---|---|---|
+| `repertoire_base` | `(player_id, colour)` | `tree` (jsonb `BaseTree`), `built_at`, `inputs_hash`, `seq` | Replaced whole on each build; skipped when `inputs_hash` is unchanged, so an idle rebuild changes nothing (US4.2). `seq` drives the 004 mirror. |
+| `explorer_cache` | `(position_key, band)` | `body` (jsonb: totals and moves with counts), `fetched_at` | Shared by all Players. Fresh for 30 days. |
+| `repertoire_eval` | `position_key` | `cp`, `mate`, `best`, `pv`, `nodes` | Engine evaluations of positions no Game reached; written by the engine for `engine_job` kind `position`. |
+| `drill` (from 002) | `(player_id, id)` | kind `opening` rows | Added and retired after each build and each received edit. |
+| `log_entry` (from 001) | `id` | kind `repertoire_edit` | Payload in plan.md. |
+
+## Derived, not stored
+
+The effective tree (`applyEdits`), Opening Drill IDs, the lines for a Session (`chooseLines`).
+
+## Edit slot rules
+
+| Op | Slot | Effect |
+|---|---|---|
+| `replace` | `(colour, key, "move")` | Player move at `key` becomes `uci` |
+| `reset` | `(colour, key, "move")` or `(colour, key, uci)` | Slot follows the base again |
+| `add_reply` | `(colour, key, uci)` | Opponent reply `uci` added at `key` |
+| `remove_reply` | `(colour, key, uci)` | Reply and everything below it hidden |
+
+Latest edit per slot by `(madeAt, id)` wins.
