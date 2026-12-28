@@ -15,7 +15,6 @@ name: Build and Push
 # (check:scenarios) and runs the engine tests (test:engine: real Stockfish
 # against the Postgres service). The Bun unit, HTTP and e2e tests do not run
 # here; they run before a change lands (AGENTS.md, "Test locally first").
-# viktor/app-template itself runs the full test job instead of the build.
 #
 # Committed on the FORGEJO side (the GitHub repo is a one-way mirror; commits
 # made on GitHub are overwritten by the next sync).
