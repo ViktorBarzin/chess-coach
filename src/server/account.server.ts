@@ -14,6 +14,7 @@ import {
 	player,
 } from "#/server/db/schema.server";
 import type { Db } from "#/server/db.server";
+import { retireGoneDrills } from "#/server/drills.server";
 import type { JobDeps, JobPayloads, Send } from "#/server/jobs/queues.server";
 
 /**
@@ -85,4 +86,6 @@ export async function runCleanup(
 		delete from chesscom_archive a
 		where not exists (select 1 from linked_account la where la.username = a.username)
 	`);
+	// A Mistake Drill whose Game is gone retires (data-model 002, "drill").
+	await retireGoneDrills(deps.db, deps.now());
 }

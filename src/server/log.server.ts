@@ -89,6 +89,7 @@ export async function appendSetting(
 			queryKeys.focus,
 			queryKeys.progress,
 			queryKeys.training,
+			queryKeys.reminders,
 		],
 		source: null,
 	});

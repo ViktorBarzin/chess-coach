@@ -92,7 +92,7 @@ async function fillWeek(
 async function weeksChanged(tx: Tx, playerId: string): Promise<void> {
 	await realtime.publishInTx(tx, playerId, {
 		type: "invalidate",
-		keys: [queryKeys.focus, queryKeys.progress],
+		keys: [queryKeys.focus, queryKeys.progress, queryKeys.training],
 		source: null,
 	});
 }
@@ -202,7 +202,7 @@ async function insertWeek(
  * so a Player short of Games sees the current shortfall.
  */
 export async function focusView(
-	db: Db,
+	db: Db | Tx,
 	playerId: string,
 	now: Date,
 ): Promise<FocusView> {

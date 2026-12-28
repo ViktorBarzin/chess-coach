@@ -39,3 +39,6 @@ Next date and due state (`replay`), today's Session (`buildSession`), seen puzzl
 mistake.ready ─► drill added (new) ─first Answer─► scheduled ─► ... ─► retired (Game removed or Repertoire move changed)
 puzzle chosen on device ─first Answer─► drill row created on the server ─► scheduled
 ```
+
+- Derive adds a Mistake's Drill in the transaction that marks it ready, for every Player whose `player_game` row is on the Mistake's colour, and again when a Player links a Game whose Mistakes were ready already. Migration `0003_backfill_mistake_drills` adds the Drills of Mistakes that were ready before 002 shipped.
+- The daily `cleanup` job retires the Mistake Drills whose Game it deleted, with a new `seq`; their Answers stay.

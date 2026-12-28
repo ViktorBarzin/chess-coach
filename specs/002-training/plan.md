@@ -65,11 +65,14 @@ function buildSession(input: {
   newLimit: number; secondsPerDrill: number; budgetSeconds: 900; puzzles: PuzzleInfo[];
   rating: number; seed: string; more: number; previous?: SessionItem[]; currentId?: DrillId | null;
 }): SessionPlan;   // ordered Drill IDs with reasons: "due" | "new" | "focus" | "retry"
+function sessionInput(facts: TrainingFacts, day: LocalDay, opts: {seed; more; answers?; previous?; currentId?}): SessionInput;
 ```
+
+The device and the reminder job both build the input with `sessionInput`, so the Session screen and the reminder's "n Drills due" count the same Session. It takes `secondsPerDrill` from the Answers made before `day.start`, so answering does not resize the Session during the day. Time zone reads (`localDay`, the week, the reminder window) share `src/domain/time-zone.ts`.
 
 The types live in `src/domain/training-types.ts`. `seed` (the Player's id) orders the puzzle pick, so it is stable without storage. `more` counts how often the Player asked for more today (`session.more`); each ask adds one more budget of Focus extras.
 
-The plan is derived, never stored: due Drills as of the start of today, most overdue first; new Drills up to `newLimit` minus those already introduced today, newest Game first and the Focus first; then Focus extras, own Mistakes before puzzles; filled until `budgetSeconds` (`session.*`). A Drill answered Again today is appended once as `retry` (`session.retry-missed`). Rebuilding after new Drills arrive keeps answered and current Drills in place and inserts the new ones after the current Drill (`firstrun.mistakes-join`). `secondsPerDrill` is the median time of the Player's last 200 Answers, 40 s with none. Opening lines from 003 enter as one item per line, costed at 4 s per Player move.
+The plan is derived, never stored: due Drills as of the start of today, most overdue first; new Drills up to `newLimit` minus those already introduced today, newest Game first and the Focus first; then Focus extras, own Mistakes before puzzles; filled until `budgetSeconds` (`session.*`). A Drill whose first Answer today is Again is appended once as `retry` (`session.retry-missed`); the retry counts as answered from that Drill's second Answer today, so getting it right keeps the item. Which Drills are in is decided from the Answers made before today, so answering never reshuffles the list, and a Drill answered today always stays in, even over the budget. With no Focus the fill items carry the reason `new`; with a Focus they carry `focus`. Rebuilding after new Drills arrive keeps answered and current Drills in place and inserts the new ones after the current Drill (`firstrun.mistakes-join`). `secondsPerDrill` is the median time of the Player's last 200 Answers, 40 s with none. Opening lines from 003 enter as one item per line, costed at 4 s per Player move.
 
 ### Solve (`src/domain/solve.ts`)
 

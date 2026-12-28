@@ -8,11 +8,13 @@
  */
 import { and, eq, ne } from "drizzle-orm";
 
+import { queryKeys } from "#/lib/query-keys";
 import type { LinkResultView } from "#/lib/views";
 import { ChesscomBusy, createChesscomClient } from "#/server/chesscom.server";
 import { linkedAccount, player } from "#/server/db/schema.server";
 import type { Db } from "#/server/db.server";
 import type { Send } from "#/server/jobs/queues.server";
+import { realtime } from "#/server/realtime.server";
 
 /** chess.com usernames: 3 to 25 letters, digits, `_` or `-`. */
 const USERNAME = /^[A-Za-z0-9_-]{3,25}$/;
@@ -71,6 +73,13 @@ export async function linkAccount(
 				),
 			)
 			.returning({ username: linkedAccount.username });
+		// The Session trains only the active account's Drills: tell open
+		// tabs to drop the old account's and bring back a relinked one's.
+		await realtime.publishInTx(tx, playerId, {
+			type: "invalidate",
+			keys: [queryKeys.training],
+			source: null,
+		});
 		if (back.length > 0) return true;
 		await tx.insert(linkedAccount).values({
 			playerId,

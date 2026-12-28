@@ -1,4 +1,5 @@
-import type { Browser, Page } from "@playwright/test";
+import { type Browser, expect, type Page } from "@playwright/test";
+import { Chess } from "chess.js";
 
 const control = `http://127.0.0.1:${process.env.E2E_CONTROL_PORT}`;
 
@@ -16,11 +17,15 @@ export async function call(
 	return res.json();
 }
 
+/** A mock Authentik user; returns its uid, which is the OIDC `sub` and the Player id. */
 export async function addUser(
 	username: string,
 	groups: string[],
-): Promise<void> {
-	await call("/user", { username, groups });
+): Promise<string> {
+	const { uid } = (await call("/user", { username, groups })) as {
+		uid: string;
+	};
+	return uid;
 }
 
 /** Errors a page logs; a server-only module in the client bundle shows up here. */
@@ -105,12 +110,12 @@ export async function newPlayer(
 	browser: Browser,
 	name: string,
 	usersGroup: string,
-): Promise<{ page: Page; email: string }> {
+): Promise<{ page: Page; email: string; playerId: string }> {
 	const email = freshEmail(name);
-	await addUser(email, [usersGroup]);
+	const playerId = await addUser(email, [usersGroup]);
 	const page = await signedInPage(browser, email);
 	await page.setViewportSize({ width: 390, height: 844 });
-	return { page, email };
+	return { page, email, playerId };
 }
 
 /** Link a chess.com username from the home page's form. */
@@ -127,4 +132,168 @@ export async function chesscomPlayer(count: number): Promise<string> {
 	const username = `e2e${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 	await call("/chesscom-player", { username, count });
 	return username;
+}
+
+/** Import a lichess puzzle CSV through the real import; harmless to repeat. */
+export async function importPuzzles(
+	file = "e2e/fixtures/puzzles.csv",
+): Promise<{ read: number; kept: number }> {
+	return (await call("/import-puzzles", { file })) as {
+		read: number;
+		kept: number;
+	};
+}
+
+/** Write one of a Player's settings, as the Settings and Focus pages do. */
+export async function setSetting(
+	playerId: string,
+	key: string,
+	value: unknown,
+): Promise<void> {
+	await call("/set-setting", { playerId, key, value });
+}
+
+/** Hold or release the fake engine, so no Game finishes Analysis meanwhile. */
+export async function engine(paused: boolean): Promise<void> {
+	await call("/engine", { paused });
+}
+
+export interface MistakeRow {
+	fen: string;
+	colour: "white" | "black";
+	played: string;
+	best: string;
+	url: string;
+	pv: string[];
+}
+
+/** The Mistake a Mistake Drill ID (`m:<gameId>:<ply>`) names. */
+export async function mistakeOf(drillId: string): Promise<MistakeRow> {
+	const [, gameId, ply] = drillId.split(":");
+	return (await call("/mistake", { gameId, ply: Number(ply) })) as MistakeRow;
+}
+
+/** The hand-made puzzles of e2e/fixtures/puzzles.csv, by Drill ID. */
+export const FIXTURE_PUZZLES: Record<string, { fen: string; moves: string[] }> =
+	{
+		"p:e2eMate1": {
+			fen: "6k1/p4ppp/8/8/8/8/5PPP/4R1K1 b - - 0 1",
+			moves: ["a7a6", "e1e8"],
+		},
+		"p:e2eMate2": {
+			fen: "6k1/p4ppp/8/8/8/8/5PPP/4R1K1 b - - 0 1",
+			moves: ["a7a6", "e1e8"],
+		},
+		"p:e2eCrush1": {
+			fen: "3r4/8/4k3/8/Q7/8/8/7K b - - 0 1",
+			moves: ["d8d4", "a4d4"],
+		},
+		"p:e2eCrush2": {
+			fen: "3r4/8/4k3/8/Q7/8/8/7K b - - 0 1",
+			moves: ["d8d4", "a4d4"],
+		},
+	};
+
+/** The Drill on the board now: its ID and why it is in the Session. */
+export async function currentDrill(
+	page: Page,
+): Promise<{ id: string; reason: string }> {
+	const current = page.getByTestId("session-current");
+	await expect(current).toBeVisible();
+	return {
+		id: (await current.getAttribute("data-drill-id")) ?? "",
+		reason: (await current.getAttribute("data-reason")) ?? "",
+	};
+}
+
+/** The position on the Drill board. */
+export async function boardFen(page: Page): Promise<string> {
+	return (await page.getByTestId("drill-board").getAttribute("data-fen")) ?? "";
+}
+
+/** Wait until the Drill board waits for the Player's move, and return that position. */
+export async function playerTurn(page: Page, colour?: string): Promise<string> {
+	const board = page.getByTestId("drill-board");
+	await expect
+		.poll(async () => {
+			const fen = (await board.getAttribute("data-fen")) ?? "";
+			const side = (await board.getAttribute("data-orientation")) ?? colour;
+			return fen.split(" ")[1] === (side === "black" ? "b" : "w");
+		})
+		.toBe(true);
+	return boardFen(page);
+}
+
+/** Play a move by clicking its squares, as a Player taps them. */
+export async function playMove(page: Page, uci: string): Promise<void> {
+	const board = page.getByTestId("drill-board");
+	await board.locator(`[data-square="${uci.slice(0, 2)}"]`).click();
+	await board.locator(`[data-square="${uci.slice(2, 4)}"]`).click();
+	if (uci.length === 5) await page.getByTestId(`promote-${uci[4]}`).click();
+}
+
+/** Any legal move in `fen`, in UCI. */
+export function someMove(fen: string): string {
+	const move = new Chess(fen).moves({ verbose: true })[0];
+	if (!move) throw new Error(`no legal move in ${fen}`);
+	return move.from + move.to + (move.promotion ?? "");
+}
+
+/**
+ * Answer the Drill on the board and move on: a fixture puzzle with its
+ * solution, anything else with any legal move. Returns the Drill's ID.
+ */
+export async function answerAndNext(page: Page): Promise<string> {
+	const { id } = await currentDrill(page);
+	const puzzle = FIXTURE_PUZZLES[id];
+	if (puzzle) {
+		for (let i = 1; i < puzzle.moves.length; i += 2) {
+			await playerTurn(page);
+			await playMove(page, puzzle.moves[i] ?? "");
+		}
+	} else {
+		await playMove(page, someMove(await playerTurn(page)));
+	}
+	const verdict = page.getByTestId("drill-verdict");
+	const stop = page.getByTestId("drill-playout-stop");
+	await expect(verdict.or(stop)).toBeVisible({ timeout: 20_000 });
+	if (await stop.isVisible()) await stop.click();
+	await expect(verdict).toBeVisible();
+	await next(page);
+	return id;
+}
+
+/** Click Next and wait until another item (or the done screen) replaces the Drill. */
+export async function next(page: Page): Promise<void> {
+	const current = page.getByTestId("session-current");
+	const key = async () =>
+		(await current.count()) === 0
+			? "none"
+			: `${await current.getAttribute("data-drill-id")}/${await current.getAttribute("data-reason")}`;
+	const before = await key();
+	await page.getByTestId("drill-next").click();
+	await expect.poll(key).not.toBe(before);
+}
+
+/**
+ * A new Player linked to the fixture chess.com account with no Games, so
+ * their Session is Puzzle Drills near 1500 (`firstrun.puzzle-session`),
+ * with `focus` as their Focus override, on today's Session page.
+ */
+export async function puzzlePlayer(
+	browser: Browser,
+	name: string,
+	usersGroup: string,
+	focus: string | null,
+	beforeSession?: (page: Page) => Promise<void>,
+): Promise<{ page: Page; playerId: string; errors: string[] }> {
+	await importPuzzles();
+	const { page, playerId } = await newPlayer(browser, name, usersGroup);
+	const errors = collectErrors(page);
+	await linkFromHome(page, "emptyplayer");
+	await expect(page.getByTestId("linked-username")).toHaveText("emptyplayer");
+	if (focus) await setSetting(playerId, "focus_override", focus);
+	await beforeSession?.(page);
+	await page.goto("/session");
+	return { page, playerId, errors };
 }

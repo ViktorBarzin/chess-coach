@@ -64,7 +64,9 @@ export default defineConfig({
 	reporter: "list",
 	timeout: 30_000,
 	use: {
-		baseURL: `http://127.0.0.1:${port}`,
+		// HTTPS with a self-signed certificate, as e2e/stack.ts explains.
+		baseURL: `https://127.0.0.1:${port}`,
+		ignoreHTTPSErrors: true,
 		trace: "retain-on-failure",
 	},
 	projects: [
@@ -83,7 +85,8 @@ export default defineConfig({
 	webServer: [
 		{
 			command: "bun e2e/stack.ts",
-			url: `http://127.0.0.1:${port}/healthz`,
+			url: `https://127.0.0.1:${port}/healthz`,
+			ignoreHTTPSErrors: true,
 			reuseExistingServer: false,
 			timeout: 60_000,
 			gracefulShutdown: { signal: "SIGTERM", timeout: 10_000 },

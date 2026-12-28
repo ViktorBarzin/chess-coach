@@ -1,0 +1,1001 @@
+PuzzleId,FEN,Moves,Rating,RatingDeviation,Popularity,NbPlays,Themes,GameUrl,OpeningTags
+F0000,rn4nr/p2kb2p/1p2qpp1/1PpPp3/6b1/B3K1P1/P1PQ1P1P/RN3BNR b - - 3 17,g4h5 f1d3,600,75,79,500,opening advantage mateIn3,https://lichess.org/fixture0#10,Italian_Game Italian_Game_Classical_Variation
+F0001,rn1qkbnr/pp2ppp1/2ppb3/1N5p/P7/5P2/1PPPP1PP/R1BQKBNR w KQkq - 4 6,e2e4 d6d5 b5c3 e6c8,600,75,81,499,middlegame crushing,https://lichess.org/fixture1#11,
+F0002,rn1kN1n1/1b2p1b1/2p1r3/p1pP1ppp/P2q3P/1R2P3/1P1N1PP1/2B1KR2 b - - 0 23,d4d5 d2c4 g7c3 e1e2 d5e4 f1h1,599,75,82,574,endgame mateIn2 short,https://lichess.org/fixture2#12,
+F0003,rnb1kb1r/p1qp1ppp/5n2/1pp1p3/PPP1PP2/8/3P1KPP/RNBQ1BNR b kq - 0 6,c7d8 h2h4,2801,75,83,611,opening mateIn3,https://lichess.org/fixture3#13,
+F0004,r1bqkb1r/2Np1p1p/p1n5/4p1p1/2PNP1n1/3P2P1/PP1K1P1P/R1BQ1BR1 b kq - 0 11,e8e7 c4c5 e5d4 d1g4,600,75,80,500,middlegame mateIn4 quietMove,https://lichess.org/fixture4#14,Italian_Game Italian_Game_Classical_Variation
+F0005,2b1qbn1/r1p1p1pr/2nk4/P6p/Pp3p2/B1NP4/3KPPPP/R4BNR b - - 3 17,e7e5 g1h3 c8e6 d3d4 e8d7 e2e4,1620,75,85,685,endgame mateIn5,https://lichess.org/fixture5#15,
+F0006,rn1qkbnr/1b3p1p/1ppp4/p3p1p1/8/PP2PPP1/2PPN2P/RNBQKB1R b KQkq - 1 8,d8c8 b1c3,2640,75,86,722,opening short crushing,https://lichess.org/fixture6#16,
+F0007,1nbq1bnr/r3pkp1/1P1p4/p3p2p/N4P2/B4N2/P1PP2PP/R2QKB1R w KQ - 0 11,e1f2 g7g6 g2g4 c8g4,1457,75,87,759,middlegame oneMove,https://lichess.org/fixture7#17,
+F0008,1rbqkb1r/2pppppp/2n1Q3/p4P2/4P2N/2P3PB/P1NP1K1P/2B1n2R w k - 2 17,h3g4 c6a7 g4d1 d7e6 c2d4 e1d3,2477,75,88,796,endgame defensiveMove mateIn4,https://lichess.org/fixture8#18,Italian_Game Italian_Game_Classical_Variation
+F0009,1rbqk1n1/1ppnbN2/Q2p1p1r/4p1p1/4P1Pp/7B/PPPP1P1P/RNB1K2R w Q - 0 12,b1c3 h6h8,1295,75,89,833,opening quietMove,https://lichess.org/fixture9#19,
+F000a,rnbq1bnr/pp1ppkp1/2p2p2/7p/3P1B2/P7/1PP1PPPP/RN1QKBNR w KQ - 1 5,c2c4 h5h4 f2f3 e7e5,2315,75,90,870,middlegame intermezzo oneMove,https://lichess.org/fixture10#20,
+F000b,rnbq1bnr/5ppp/p2pk3/2p1p3/p3P1P1/2NPB2N/1PP2PBP/R2QK2R w KQ - 0 9,d1f3 h7h5 e1d1 f7f6 a1c1 g7g5,1132,75,91,907,endgame advantage,https://lichess.org/fixture11#21,
+F000c,rn1qkb1r/p3N3/b1p2p1p/1p1pp1P1/1PP3n1/6PP/P1QPP3/RNB1KB1R b Q - 3 16,d8c8 b1c3,2152,75,92,944,opening crushing intermezzo,https://lichess.org/fixture12#22,Italian_Game Italian_Game_Classical_Variation
+F000d,rnq1kbn1/ppp1p1pr/8/3p3p/5pb1/1PBP1P1P/P1P1P3/RN1QKBNR b KQq - 0 8,c8d8 f1g2 e8d7 b1d2,970,75,93,981,middlegame mateIn2,https://lichess.org/fixture13#23,
+F000e,1nbqkbnr/1ppppppp/3r4/p7/P2P3P/2N5/1PP1PPP1/R2QKBNR w KQk - 1 7,g1f3 h7h5 e2e3 e7e6 c3b5 c7c5,1990,75,94,1018,endgame mateIn3 mateIn2,https://lichess.org/fixture14#24,
+F000f,rnq1kbr1/pb3p1p/4p1p1/2ppQ1B1/2P1n3/p2P1N2/PP2BPPP/R2K3R w q - 2 15,b2b3 c8d7,807,75,95,1055,opening mateIn4,https://lichess.org/fixture15#25,
+F000g,rnbqkbnr/pppp1ppp/8/4p3/2P2PP1/7B/PP1PP2P/RNBQK1NR b KQkq - 0 7,f7f6 a2a4 g7g6 h3f1,1827,75,96,1092,middlegame mateIn5,https://lichess.org/fixture16#26,Italian_Game Italian_Game_Classical_Variation
+F000h,rnb1k1n1/1pqp1p1r/3bp3/p5pp/6P1/P4N1B/1PPPPP1P/R1BQK2R w KQq - 2 8,e1f1 c7c6 f3e1 d6g3 e2e4 e6e5,645,75,97,1129,endgame short,https://lichess.org/fixture17#27,
+F000i,6n1/1ppr4/2r1k1pp/p2npNP1/3P4/RP2Q3/3NPPPR/4KB2 b - - 3 24,h6h5 f5h6,1665,75,98,1166,opening oneMove defensiveMove,https://lichess.org/fixture18#28,
+F000j,r3kbr1/pp1bp2p/2np1Bpn/2p5/1qP2P2/2N3PN/P2PP2P/R1Q1KB1R w KQq - 5 11,c3d1 e8c8 f6h8 d7f5,2685,75,99,1203,middlegame defensiveMove,https://lichess.org/fixture19#29,
+F000k,r2qkbn1/1ppbp1rp/p5p1/n4P2/2Pp4/N2P1PPN/PP5P/1RBQKB1R b Kq - 3 13,e8f7 f1g2 g8h6 c4c5 a5c6 e1f2,1502,75,100,1240,endgame quietMove advantage,https://lichess.org/fixture20#30,Italian_Game Italian_Game_Classical_Variation
+F000l,r2q1bnr/2pbpkp1/2n5/p4p1p/1p2p1N1/BPPPP1PP/P2K1P2/RN3B1R w - - 2 14,d3e4 h5h4,2522,75,80,1277,opening intermezzo,https://lichess.org/fixture21#31,
+F000m,1rb1k1n1/pppqppB1/3pn3/7p/Q3P3/3B1K2/P1PP1PPP/RN4NR w - - 2 13,g2g3 d6d5 a4a3 f7f6,1339,75,81,1314,middlegame advantage mateIn3,https://lichess.org/fixture22#32,
+F000n,r4bnr/ppNbkp2/n2q3p/3pp3/4P3/3P2p1/PPPBNPPP/1R1QKB1R b K - 2 14,f7f5 e2g3 h6h5 d1e2 d6a3 c7b5,2359,75,82,1351,endgame crushing,https://lichess.org/fixture23#33,
+F000o,rnbqkbnr/1p1pp1p1/p4p2/2p4p/PPP2PP1/R7/3PP2P/1NBQKBNR b Kkq - 0 6,h5h4 d1b3,1177,75,83,1388,opening mateIn2 short,https://lichess.org/fixture24#34,Italian_Game Italian_Game_Classical_Variation
+F000p,r1bq1b1r/np1kp3/p5pn/P1p4p/4pP2/1PR3P1/2PPNKBP/2BQ3R b - - 0 14,d7e8 h1g1 h5h4 d1f1,2197,75,79,1425,middlegame mateIn3,https://lichess.org/fixture25#35,
+F000q,1n2nbr1/rp1k1p2/p3p1pp/RP4B1/2p3PP/2pb1P1B/P1PN4/3QKR2 w - - 2 22,d1c1 f7f5 a2a4 d7d6 c2d3 d6c5,2197,75,85,499,endgame mateIn4 quietMove,https://lichess.org/fixture26#36,
+F000r,rnbqkb2/pp2p2r/3p1np1/5p1p/2p5/2P2PPP/PP1PP3/RNBQKBNR w KQq - 0 9,g3g4 d6d5,599,75,86,1499,opening mateIn5,https://lichess.org/fixture27#37,
+F000s,rnb1r3/p1ppbqpp/P3pk2/5n1P/1p2pR2/N1P2N2/1P1PB1P1/R1BQ2K1 w - - 15 22,g2g3 e8g8 g1h1 e7c5,2801,75,87,1536,middlegame short crushing,https://lichess.org/fixture28#38,Italian_Game Italian_Game_Classical_Variation
+F000t,r1b1q2r/1ppnk3/1NQppp2/p5Pp/B1Pn4/P6P/1P1P1PP1/R1B1K1NR b - - 6 18,a8a7 e1f1 e8f8 c6c7 d4b3 b6d7,2197,75,80,500,endgame oneMove,https://lichess.org/fixture29#39,
+F000u,rnb3kr/p2p1p2/1pp3nb/2q3pP/P3P2P/1P3N1R/2PBKP2/RN3B2 w - - 1 20,b3b4 g5g4,1014,75,89,1610,opening defensiveMove mateIn4,https://lichess.org/fixture30#40,
+F000v,rnb3nr/2pp1k1p/p3pq2/1Nb3p1/8/2PPP1PQ/PP3P1P/R1B1KBNR w KQ - 0 10,c3c4 g8e7 e1e2 c5a3,2034,75,90,1647,middlegame quietMove,https://lichess.org/fixture31#41,
+F000w,2bqkr2/1pp2pp1/4p3/4Nn2/r1B4p/PP3P1K/2PP2PP/1RBQ2NR b - - 0 19,f8g8 d2d3 d8d3 e5f7 f5e3 c4d5,852,75,91,1684,endgame intermezzo oneMove,https://lichess.org/fixture32#42,Italian_Game Italian_Game_Classical_Variation
+F000x,rn2kb1r/5ppp/pp6/P1ppq1P1/3Rp3/1P1P3N/2PNP3/2BQKB1R b Kkq - 1 16,b8d7 d2e4,1872,75,92,1721,opening advantage,https://lichess.org/fixture33#43,
+F000y,r3kbnr/p3p2p/2qpnpp1/P1p5/1pPP3Q/1P3NP1/1B2P2P/RN2K2R w k - 1 17,h4g4 f8h6 b2c3 e6d4,689,75,93,1758,middlegame crushing intermezzo,https://lichess.org/fixture34#44,
+F000z,1rbq1B2/p1pp1k1r/n4p1Q/b2p4/4P3/2p4N/P3BPPP/1R2K2R b - - 0 19,c3c2 f8b4 c7c5 b1c1 h7h8 a2a3,1709,75,94,1795,endgame mateIn2,https://lichess.org/fixture35#45,
+F0010,r1bqkbr1/1pp1pppp/2n2n2/p7/P1Pp4/NP3P2/1B1PP1PP/1R1QKBNR b Kq - 1 7,c6b8 b2d4,2729,75,95,1832,opening mateIn3 mateIn2,https://lichess.org/fixture36#46,Italian_Game Italian_Game_Classical_Variation
+F0011,rn2kb1r/1p2n1p1/2pqbp2/p2pp2p/1N4PP/1PP2P2/P2PPKB1/R1BQ2NR b kq - 5 10,h8g8 g2h3 g8h8 g4h5,1547,75,96,1869,middlegame mateIn4,https://lichess.org/fixture37#47,
+F0012,1nb2knr/2pp4/r3pq1p/ppP3p1/P2P1p2/2bR1N1P/1P1QPPP1/1NB1KBR1 b - - 3 14,a6a8 d4d5 c8a6 b1a3 c3d2 e1d2,2567,75,97,1906,endgame mateIn5,https://lichess.org/fixture38#48,
+F0013,rnbqk1nr/1ppp1ppp/8/p3p3/2P3P1/bP1P4/P3PPBP/RNBQK1NR b KQkq - 0 5,a3f8 a2a4,1384,75,98,1943,opening short,https://lichess.org/fixture39#49,
+F0014,2rqk1nr/pbppp1b1/2n3pp/1p3p2/P3P3/3P1PPP/1PP5/RNBQKBNR w Kk - 0 9,b1a3 f5e4 c1g5 h6g5,2404,75,99,1980,middlegame oneMove defensiveMove,https://lichess.org/fixture40#10,Italian_Game Italian_Game_Classical_Variation
+F0015,1rbqr3/2p1k2N/1pn2p2/1B1pp2p/P2b4/RPP1P3/2NQ1PPR/2B1K3 w - - 2 22,g2g3 e8h8 h2h5 c8d7 h5f5 h8f8,1221,75,100,2017,endgame defensiveMove,https://lichess.org/fixture41#11,
+F0016,2r1qb1r/2pbp2p/2B1nk2/pp4p1/1P3p1P/1R3NP1/PNPPQn2/2B1KR2 w - - 4 23,f3e5 h7h5,2241,75,80,2054,opening quietMove advantage,https://lichess.org/fixture42#12,
+F0017,rn1qk1nr/p1p4p/b3p2b/1P1pP1p1/1P1P1pP1/R1P4P/3Q1P2/1NB1KBNR w K - 1 16,e1d1 c7c5 a3a4 e8e7,1059,75,81,2091,middlegame intermezzo,https://lichess.org/fixture43#13,
+F0018,2b2knr/1p4q1/N4pp1/r1ppp3/2P1PN1p/1P1P2P1/PB2B2b/R3K2R b KQ - 0 22,b7b5 a6b8 c8g4 c4d5 g8e7 f4h5,2079,75,82,2128,endgame advantage mateIn3,https://lichess.org/fixture44#14,Italian_Game Italian_Game_Classical_Variation
+F0019,r1bn1bnr/2pk1ppp/3pp3/p7/2pP2P1/P3PP1P/RPqN3Q/2B1KBNR b K - 1 13,c4c3 b2b3,896,75,83,2165,opening crushing,https://lichess.org/fixture45#15,
+F001a,r1b1k2r/3p1p2/5np1/p1P1p2p/pn1pPb1P/5PN1/RP1NK1P1/1Qq2B1R b - - 1 24,c1c5 e2e1 f6g8 h1h2,1916,75,84,2202,middlegame mateIn2 short,https://lichess.org/fixture46#16,
+F001b,r1bqkbnr/p1pppp2/7p/1pnP2p1/3N4/PQ3P2/1PP1P1PP/R1B1KBNR w KQk - 2 11,g1h3 c5a6 b3e3 h6h5 d4b5 f7f5,734,75,85,2239,endgame mateIn3,https://lichess.org/fixture47#17,
+F001c,rnbq2nr/k1pp4/4pNP1/p1b2p1p/3P3P/1P2K3/2P1P1P1/2B1QBNR b - - 4 18,c8a6 d4c5,1754,75,86,2276,opening mateIn4 quietMove,https://lichess.org/fixture48#18,Italian_Game Italian_Game_Classical_Variation
+F001d,rn3b1r/pppbk2p/6pn/1q1ppp2/P3PPP1/1P3B1P/1BPP4/R2QK1NR b KQ - 0 11,f8g7 b2a3 e7e8 a4a5,2774,75,87,2313,middlegame mateIn5,https://lichess.org/fixture49#19,
+F001e,rnbqkbnr/2p1ppp1/3p4/pp5p/1PP5/N7/P1QPPPPP/R1B1KBNR b KQkq - 0 5,d6d5 c2d3 h8h7 e2e4 a8a7 e1e2,1591,75,79,2350,endgame short crushing,https://lichess.org/fixture50#20,
+F001f,r1b1k1nr/p1ppB3/2n3q1/5P2/1PpP2pp/N4PP1/P2Q3P/R3KBNR b KQ - 0 18,e8e7 f1e2,1591,75,89,499,opening oneMove,https://lichess.org/fixture51#21,
+F001g,rnbqkbnr/ppp1pppp/8/8/1P6/4PQ2/P1Pp1PPP/RNB1K1NR w KQkq - 0 5,e1f1 b8c6 f3f5 d2c1q,599,75,90,2424,middlegame defensiveMove mateIn4,https://lichess.org/fixture52#22,Italian_Game Italian_Game_Classical_Variation
+F001h,1Qb2b1r/4pppp/np1rk2n/2p4P/P1P1pP1q/P2P3R/R5P1/2B1KBN1 w - - 1 24,e1d2 h4h3 d2e1 f7f6 b8a8 h3f3,2801,75,91,2461,endgame quietMove,https://lichess.org/fixture53#23,
+F001i,rn1qkb1r/2ppp2p/6p1/Pp6/4bpP1/3P1N1P/P1PKPn2/RNBQ1B1R b kq - 0 11,d7d5 c2c3,1591,75,80,500,opening intermezzo oneMove,https://lichess.org/fixture54#24,
+F001j,r1bqkbnr/3p3p/8/pppBp2P/P3p3/2N2pP1/1PPPQ3/1RB2KNR w kq - 0 18,d5b7 d8b6 c3b5 b6g6,2611,75,93,2535,middlegame advantage,https://lichess.org/fixture55#25,
+F001k,r2nkb1r/2pbp1p1/p6p/1B1q1p2/3PPPn1/5N2/PPQ3PP/RNB1K2R w KQkq - 4 12,c1e3 d5e6 h2h3 e6e4 c2f2 e4e3,1429,75,94,2572,endgame crushing intermezzo,https://lichess.org/fixture56#26,Italian_Game Italian_Game_Classical_Variation
+F001l,r3kb1r/pp2ppp1/4b2p/2ppq1B1/PP1P3P/1P6/R3Pn1N/1N1QKB1R w Kkq - 1 15,d1c1 e5f5,2449,75,95,2609,opening mateIn2,https://lichess.org/fixture57#27,
+F001m,rnbqk2r/4bp1p/3ppn2/pp4p1/PPpPP2Q/N1P3P1/2R2P1P/2BK1BNR b kq - 3 12,f6g8 a3b5 b8d7 c1a3,1266,75,96,2646,middlegame mateIn3 mateIn2,https://lichess.org/fixture58#28,
+F001n,rn1qk1nr/p1p2p2/bp4pp/2b1p3/3p1PP1/P1P1RN1P/1PQPPK2/RNB2B2 b kq - 8 14,d4e3 f2g1 a6c4 d2d4 c4b5 f3h2,2286,75,97,2683,endgame mateIn4,https://lichess.org/fixture59#29,
+F001o,r1bqkbnr/1ppnp1p1/3p4/p3Np2/2P4p/1P3P1P/P2PP1P1/RNBQKB1R w KQkq - 1 7,e5d3 a8a6,1103,75,98,2720,opening mateIn5,https://lichess.org/fixture60#30,Italian_Game Italian_Game_Classical_Variation
+F001p,2k3nB/pp6/2pr3p/3p1p1b/2P1ppP1/3nPN1P/PP4K1/RN1Q1B1R b - - 1 21,d3b4 f3g5 c8d7 g2g1,2123,75,99,2757,middlegame short,https://lichess.org/fixture61#31,
+F001q,r1bqk2r/1ppnp1Pp/3p1p2/p5p1/N6n/P1PP3N/1P1BPKP1/1R1Q1B1R w kq - 0 14,h1g1 d7b8 f2e3 b8a6 g7h8r e8f7,941,75,100,2794,endgame oneMove defensiveMove,https://lichess.org/fixture62#32,
+F001r,rnbqkb1r/p1pppppp/1p5n/8/3P4/1Q6/PPP1PPPP/RNB1KBNR w KQkq - 0 5,g1h3 d7d6,1961,75,80,2831,opening defensiveMove,https://lichess.org/fixture63#33,
+F001s,r2qr1k1/pbNn3p/3p1ppn/2p1p3/1PP3PP/1Q2P3/P4P1b/1RBK1BNR b - - 3 18,g8h8 d1d2 d8b8 a2a3,778,75,81,2868,middlegame quietMove advantage,https://lichess.org/fixture64#34,Italian_Game Italian_Game_Classical_Variation
+F001t,r1bq1b1r/1pnkp1pp/2p4n/p1Pp1p2/7P/1PN5/PB1PPPP1/R1Q1KBNR w KQ - 0 10,e2e4 e7e6 c3d1 d5d4 d1c3 c7a6,1798,75,82,2905,endgame intermezzo,https://lichess.org/fixture65#35,
+F001u,rnb1k1nr/p2q2bp/2p2p2/1p1pNPB1/P5P1/3P3P/2P1PK2/RN1Q1B1R w kq - 0 12,d1e1 h7h5,616,75,83,2942,opening advantage mateIn3,https://lichess.org/fixture66#36,
+F001v,r1bq2nr/4b3/p4kp1/1p1ppp1p/2pP1P2/P1P1KNPB/n3P2P/BNQ4R b - - 1 19,e7a3 f3g5 a2c1 h1c1,1636,75,84,2979,middlegame crushing,https://lichess.org/fixture67#37,
+F001w,rnb2bnr/2p1kqpp/pp1ppp2/P4P2/6P1/1PP5/3PP2P/RNBQKBNR w KQ - 1 12,g1f3 c7c5 g4g5 b6a5 a1a3 d6d5,2656,75,85,3016,endgame mateIn2 short,https://lichess.org/fixture68#38,Italian_Game Italian_Game_Classical_Variation
+F001x,r1bqk2r/p1ppp3/n5pb/2n2Q1p/1pP5/BP2P1PN/P2P1P1P/RN2KBR1 b Qkq - 0 11,d7d6 f5h5,1473,75,86,3053,opening mateIn3,https://lichess.org/fixture69#39,
+F001y,1n3b1r/r1p1pp2/2kp1np1/pq5P/2B1P2P/2NP1P1b/PP1KQ3/3R2NR b - - 0 18,f6h5 d3d4 c6b6 e4e5,2493,75,87,3090,middlegame mateIn4 quietMove,https://lichess.org/fixture70#40,
+F001z,3q1bnr/r1pkp1B1/ppb2np1/3p3p/1PB1P1p1/3P1P1P/PQP5/RN3KNR w - - 2 19,b1c3 g4f3 g1e2 h8h7 c4a6 d8e8,1311,75,88,3127,endgame mateIn5,https://lichess.org/fixture71#41,
+F0020,r1k2bnr/1p1bp1p1/2npN3/p4N1P/2P5/P2PPQp1/2qB1P2/R3KBR1 b Q - 2 22,g7g6 f5e7,2331,75,89,3164,opening short crushing,https://lichess.org/fixture72#42,Italian_Game Italian_Game_Classical_Variation
+F0021,rnbqk2r/2pp2pp/4p2n/p4p2/p3P3/b1PP1P2/1PQB2PP/RN2KBNR w KQkq - 2 11,h2h3 a3b4 c2b3 d7d5,1148,75,90,3201,middlegame oneMove,https://lichess.org/fixture73#43,
+F0022,r2qkbnr/pb1pp1p1/2p2p2/1B3PNP/Pp2P2P/1nP5/1P1P3R/RNBQK3 b Qkq - 1 13,d8a5 g5f7 b3d2 e1e2 a7a6 b1d2,2168,75,91,3238,endgame defensiveMove mateIn4,https://lichess.org/fixture74#44,
+F0023,rn3bn1/pb4q1/1p2k2r/1Pp2pp1/2PQP1Pp/B2PNB1P/P1R2P2/5KNR b - g3 0 23,b8a6 f1e1,985,75,79,3275,opening quietMove,https://lichess.org/fixture75#45,
+F0024,1nk1b1n1/1p4pr/r1p2p1p/P3p3/q2Pp3/B4N2/2Q1BP2/RN2K2R b Q d3 0 23,b7b6 a3c5 a6a8 h1h5,985,75,93,499,middlegame intermezzo oneMove,https://lichess.org/fixture76#46,Italian_Game Italian_Game_Classical_Variation
+F0025,r1bqkb1r/p1p1p1pp/7n/Ppn5/2p1pPQ1/7P/1PPP2P1/1RB1KBNR w Kkq - 2 11,g1e2 c5a4 h3h4 h6f7 h1g1 c8e6,599,75,94,3349,endgame advantage,https://lichess.org/fixture77#47,
+F0026,rnb1kbnr/pp1pp1pp/2p2p2/8/1P1q4/2PQ3P/P2PPPP1/RNB1KBNR b KQkq - 4 5,d4c5 d3c2,2801,75,95,3386,opening crushing intermezzo,https://lichess.org/fixture78#48,
+F0027,rnbqkb1r/1pp2p1p/4pnp1/p7/4pPP1/2P5/PP1P1Q1P/RNB1KBNR w KQkq - 0 7,a2a3 h7h5 f2f3 h8h6,985,75,80,500,middlegame mateIn2,https://lichess.org/fixture79#49,
+F0028,r1bq1b1r/3kpp2/2ppNB1n/p5p1/p4PP1/4P2p/3PB2P/RN1QK2R w KQ - 0 18,e6f8 d8f8 a1a2 f8g7 e2f3 g7f6,2005,75,97,3460,endgame mateIn3 mateIn2,https://lichess.org/fixture80#10,Italian_Game Italian_Game_Classical_Variation
+F0029,r1q2b2/pp1k1p1p/2p1p3/3p2p1/PP4Pn/R1BP1P2/2P1bQ1P/1N2KBNR b K - 1 18,h4g2 e1d2,823,75,98,3497,opening mateIn4,https://lichess.org/fixture81#11,
+F002a,rn3b1r/p3k1p1/b2pp2p/1Bp1Pp2/1pPP2P1/PP3Pn1/1B1N1N2/1R1QK3 b - - 1 22,a6c8 d1c1 a7a6 d2e4,1843,75,99,3534,middlegame mateIn5,https://lichess.org/fixture82#12,
+F002b,rn1Bk1n1/1p3pp1/p6r/1Ppp2N1/P5p1/2QP1P1P/b3P3/2R1KBNR b Kq - 0 21,g4g3 d8c7 a2c4 c1a1 h6d6 a1a2,660,75,100,3571,endgame short,https://lichess.org/fixture83#13,
+F002c,3q2n1/2pp1kpr/rpnb1p2/p1Q5/1PP5/N2P2Pp/PR2PPbP/4KBNR b K - 6 19,g2e4 c5c6,1680,75,80,3608,opening oneMove defensiveMove,https://lichess.org/fixture84#14,Italian_Game Italian_Game_Classical_Variation
+F002d,r1bb2nr/4k2p/ppp2p2/n1Ppp1p1/NP1PP2P/B2Q2q1/PR1KN1P1/5B1R b - - 1 20,g3e3 d2d1 g5g4 e2g1,2700,75,81,3645,middlegame defensiveMove,https://lichess.org/fixture85#15,
+F002e,rn1qkb1r/ppp1p2p/3p1ppn/4NbN1/1P1P4/2P5/P2QP1PP/1RB1KB1R b K - 7 12,f5g4 d2c2 h6f5 e5c4 b7b5 g5h7,1518,75,82,3682,endgame quietMove advantage,https://lichess.org/fixture86#16,
+F002f,r1bqkb1r/pppppp1p/5np1/n7/3PNP2/8/PPP1P1PP/R1BQKBNR w KQkq - 4 5,e4f6 e7f6,2538,75,83,3719,opening intermezzo,https://lichess.org/fixture87#17,
+F002g,r1bqk1nr/pppppp2/6pp/4b3/3PN2P/5P2/PPPP2PR/R1BQKBN1 w Qkq - 1 8,f1e2 a8b8 d4d5 e5d4,1355,75,84,3756,middlegame advantage mateIn3,https://lichess.org/fixture88#18,Italian_Game Italian_Game_Classical_Variation
+F002h,3qk1nr/3bp1b1/2B4p/r1pp2p1/p2P4/B1N1pNP1/P1P2P1P/R2QK2R w Qk - 2 22,d1d3 a5a8 f3e5 d8a5 f2f4 e8d8,2375,75,85,3793,endgame crushing,https://lichess.org/fixture89#19,
+F002i,r2q1b1r/1pp1kppp/p4n2/1N2p3/4pPQ1/2PB3N/P1nP2PP/R1BK3R w - - 1 15,f4f5 c2a1,1193,75,86,3830,opening mateIn2 short,https://lichess.org/fixture90#20,
+F002j,rnbk2n1/ppq1p2r/B2p2Pp/3Pbp2/Pp6/5N2/2P3PP/RNB1K2R b KQ a3 0 17,c7d7 e1g1 h7f7 c1f4,2213,75,87,3867,middlegame mateIn3,https://lichess.org/fixture91#21,
+F002k,r4b1r/2n1nk1p/1P4p1/p1pPp3/q4B2/P2P1N1N/1P3P1P/1R2KB1R w K - 1 23,b2b3 a4a3 f1g2 a8a6 f4h6 e5e4,1030,75,88,3904,endgame mateIn4 quietMove,https://lichess.org/fixture92#22,Italian_Game Italian_Game_Classical_Variation
+F002l,2rqk3/2Qb2p1/2n1Np1r/n3p2p/2p5/1PP1P2P/R2P1P2/1NbK2R1 w - - 4 19,h3h4 d8c7,2050,75,89,3941,opening mateIn5,https://lichess.org/fixture93#23,
+F002m,1nbqk1nr/3p1p2/1p2pB2/2p4p/2P1P3/1p1P2PP/R2bKPB1/1NQ3NR w k - 0 15,b1d2 b8c6 c1b1 g8e7,867,75,90,3978,middlegame short crushing,https://lichess.org/fixture94#24,
+F002n,r1bq1r2/pppp2kp/n2bpp1n/8/P1P2P1p/6PN/1P1PP1B1/RNBQ1K1R w - - 1 12,f1e1 g7f7 e2e4 d6b4 h1h2 f8e8,1887,75,91,4015,endgame oneMove,https://lichess.org/fixture95#25,
+F002o,1nb4r/rpqk3p/3p2pb/1pp1p1NP/P1PP1P2/N6R/1P2Kn2/R1BQ4 b - - 0 19,b7b6 f4f5,705,75,92,4052,opening defensiveMove mateIn4,https://lichess.org/fixture96#26,Italian_Game Italian_Game_Classical_Variation
+F002p,rnb2kr1/2p1b2p/pp1Pp2R/1q3pp1/P1PB1P2/1P1B4/3PN1P1/3RKQ2 b - - 0 24,b5e5 d4e5 c7c5 e5g7,1725,75,93,4089,middlegame quietMove,https://lichess.org/fixture97#27,
+F002q,1n1q1k1r/p2pN3/2b5/P2Pp1Np/1pp1P1pP/bPB2p2/2P2PPR/1R1QKB2 b - - 0 22,c4b3 c3d2 c6b7 b1a1 f8e7 d2e3,2745,75,94,4126,endgame intermezzo oneMove,https://lichess.org/fixture98#28,
+F002r,rnbq1b1r/1ppppkpp/p4n2/8/1P6/2P3P1/P2PPP1P/RNB1KBNR w KQ - 0 6,a2a4 d8e8,1562,75,95,4163,opening advantage,https://lichess.org/fixture99#29,
+F002s,rnb3nr/2pp2p1/p3k3/Np3q1p/QPP4b/P6P/1N1PK1PR/R1B2B2 w - - 2 22,e2e3 f5f7 c4b5 f7f5,2582,75,79,4200,middlegame crushing intermezzo,https://lichess.org/fixture100#30,Italian_Game Italian_Game_Classical_Variation
+F002t,2bqkbnr/r1p1p1pp/2n5/pp1pp1P1/1P6/P2P4/2PQ1P1P/RNB1KBNR b KQk - 0 8,d8d6 g1e2 d6c5 h1g1 a7a6 f2f3,2582,75,97,499,endgame mateIn2,https://lichess.org/fixture101#31,
+F002u,2r2knr/1p4p1/p2b3p/P3pn1P/1pN2q2/4PQP1/1BPPK3/R1R5 b - - 1 21,g8e7 e3e4,599,75,98,4274,opening mateIn3 mateIn2,https://lichess.org/fixture102#32,
+F002v,rn2k2r/p2p1p1p/b2bq3/1pp1Pn2/3PN1p1/PPB1P1P1/2P2K1P/RN1Q1B1R w kq - 0 14,f1h3 d6e5 f2e2 f5e3,2801,75,99,4311,middlegame mateIn4,https://lichess.org/fixture103#33,
+F002w,2q3k1/rpp3bp/B4rp1/p3pp1n/PP6/R1NPP1Pb/1P1K1P1P/2B3R1 b - - 4 20,e5e4 f2f3 e4d3 d2d3 h5g3 c3b1,2582,75,80,500,endgame mateIn5,https://lichess.org/fixture104#34,Italian_Game Italian_Game_Classical_Variation
+F002x,rnbqkbnr/pppp3p/4pp2/4P1p1/6Q1/7N/PPPP1PPP/RNB1KBR1 w Qkq - 2 6,b2b4 f8b4,1400,75,80,4385,opening short,https://lichess.org/fixture105#35,
+F002y,rnbk1bnr/p2pppp1/1p5p/1N4PP/P1p5/8/1PPPPPB1/R1BQ1KNR b - - 2 12,h8h7 d2d4 g8f6 c2c3,2420,75,81,4422,middlegame oneMove defensiveMove,https://lichess.org/fixture106#36,
+F002z,rnbqkbn1/p4pp1/3pp2B/1pp4p/3PP2P/2N2N2/PPP2PP1/R2QKB1R b KQq - 0 7,g8h6 a1b1 d8b6 b2b4 b6c6 f1b5,1237,75,82,4459,endgame defensiveMove,https://lichess.org/fixture107#37,
+F0030,rnb2knr/pppp1ppp/4p3/7q/1b4P1/4P2P/PPPP1P2/RNBQKBNR w KQ - 1 6,a2a3 h5c5,2257,75,83,4496,opening quietMove advantage,https://lichess.org/fixture108#38,Italian_Game Italian_Game_Classical_Variation
+F0031,1rb1k1n1/p1q2p2/1p2Pp1r/P1pp3p/1n1P1NPP/1PP5/1B4B1/RN1QK2R b KQ - 2 24,b8a8 g4h5 b4c2 e1d2,1075,75,84,4533,middlegame intermezzo,https://lichess.org/fixture109#39,
+F0032,2bqk3/p1pp2pr/2n1pn1p/2b5/1r1P1p1P/5N2/RPPKPPB1/1NB2QR1 b - - 2 17,a7a6 g1h1 b4b7 d4c5 e6e5 f3h2,2095,75,85,4570,endgame advantage mateIn3,https://lichess.org/fixture110#40,
+F0033,1rbqk2r/3p1p2/1pp1p3/p1Bn2p1/PnPPPbPp/6RP/4BPR1/1N1Q1KN1 b k - 1 16,h8g8 e2d3,912,75,86,4607,opening crushing,https://lichess.org/fixture111#41,
+F0034,2rqkb1r/6p1/n1bppp1p/2p4n/2PQP3/PB3NP1/1P1P1P1P/RNB1K2R w KQk - 3 16,d2d3 g7g6 c1d2 h5f4,1932,75,87,4644,middlegame mateIn2 short,https://lichess.org/fixture112#42,Italian_Game Italian_Game_Classical_Variation
+F0035,rn3b1r/p3k2p/4p1p1/1pppnp2/1Pq2P1P/3P4/P1PK3P/RN2BBRQ w - - 0 23,f1e2 h7h6 a2a4 a7a5 b4a5 e5d3,749,75,88,4681,endgame mateIn3,https://lichess.org/fixture113#43,
+F0036,rnbqkbnr/p2ppppp/1pp5/8/N3PP1P/PP6/2PP2P1/R1BQKBNR b KQkq - 0 7,d7d6 a4b2,1769,75,89,4718,opening mateIn4 quietMove,https://lichess.org/fixture114#44,
+F0037,1n2k1nr/1p1b2p1/r1pp3q/p3p1P1/2BNPp1p/b4P2/PPPP3P/1RBQKR2 w k - 4 20,f1f2 a3b4 d4e2 b4c5,2790,75,90,4755,middlegame mateIn5,https://lichess.org/fixture115#45,
+F0038,r1b1k2r/5n1p/p1p1ppN1/qp1pn2P/3P1BP1/bPP5/3Q1P2/R3KB1R b KQkq - 0 24,a5c7 h5h6 c7e7 a1d1 f7d6 f4e5,1607,75,91,4792,endgame short crushing,https://lichess.org/fixture116#46,Italian_Game Italian_Game_Classical_Variation
+F0039,r1bqkb1r/pppp1ppp/4pn2/1Pn5/8/4PN2/P1PP1PPP/RNBQKB1R b KQkq - 0 5,f6h5 d2d3,2627,75,92,4829,opening oneMove,https://lichess.org/fixture117#47,
+F003a,r3kb1r/ppn2ppb/3pp2B/2pn3p/1qPP4/1P2P1KP/P1Q3PN/RN3B1R w kq - 1 19,h2g4 g7h6 c2e4 f7f6,1444,75,93,4866,middlegame defensiveMove mateIn4,https://lichess.org/fixture118#48,
+F003b,1nQqkb1r/1p2p2p/r4p2/P1pp2P1/7N/P3P2R/2P2PP1/RNB1KB2 w Qk - 0 13,e1e2 h7h6 f2f3 b7b6 c8d8 e8d8,2464,75,94,4903,endgame quietMove,https://lichess.org/fixture119#49,
+F003c,1nb3nr/r3bkp1/ppp5/3qpp1p/1P1P3P/2NQ1P2/P3P1P1/1RB1KBNR b K - 0 12,c8d7 c1h6,1282,75,95,4940,opening intermezzo oneMove,https://lichess.org/fixture120#10,Italian_Game Italian_Game_Classical_Variation
+F003d,r1b1kbnr/pp1pppp1/2p5/4P2p/1n6/3B2P1/PPPP1N1P/RNBQK2R w KQkq - 0 7,h1g1 h5h4 b1c3 b4a2,2302,75,96,4977,middlegame advantage,https://lichess.org/fixture121#11,
+F003e,r2qkb2/p2npr2/8/1pp2p1p/4Q1n1/PPP2P1P/8/RNB1KBNR w KQq - 0 17,e4a8 e7e5 a8e4 e8e7 e4c4 d8c8,1119,75,97,5014,endgame crushing intermezzo,https://lichess.org/fixture122#12,
+F003f,rnbq1bnr/pp1p1ppp/2p5/4pk2/2P4P/6P1/PPQPPP2/RNB1KBNR b KQ - 2 6,e5e4 f1g2,2139,75,98,5051,opening mateIn2,https://lichess.org/fixture123#13,
+F003g,1rbqkb1r/1p1ppppp/7n/2p5/1P2N2P/p5P1/P1PPPP2/1RBQKBNR w Kk - 0 10,c2c3 h8g8 f1g2 b7b5,957,75,99,5088,middlegame mateIn3 mateIn2,https://lichess.org/fixture124#14,Italian_Game Italian_Game_Classical_Variation
+F003h,1nbqkb1r/r1ppppp1/1p5p/1N6/pPP3PP/6n1/P2PPP2/R1BQKBN1 b Qk - 1 9,f7f6 c4c5 h8g8 g4g5 g3e2 f1h3,1977,75,79,5125,endgame mateIn4,https://lichess.org/fixture125#15,
+F003i,1nb1kb1r/r2pp2p/pp3pp1/7n/2P1PBP1/N1P4B/P2KN2q/1R1Q3R w k - 0 19,f4g3 e8d8,1977,75,80,499,opening mateIn5,https://lichess.org/fixture126#16,
+F003j,r1bqk1r1/pppp3p/4pppn/2n5/2PP2Pb/1Q2P2P/PP3P1R/RNB1KBN1 w Qq - 0 10,b3b4 e8e7 g1e2 e7f7,599,75,81,5199,middlegame short,https://lichess.org/fixture127#17,
+F003k,r1bq2nr/ppp2pp1/n4k1p/P2pp3/1P1bP1P1/2PP1P1B/6KP/RN1Q2NR b - - 1 14,g7g5 d1c2 f6e7 b1a3 a6b4 c2e2,2801,75,82,5236,endgame oneMove defensiveMove,https://lichess.org/fixture128#18,Italian_Game Italian_Game_Classical_Variation
+F003l,2rqkb1r/p1p2pp1/4pn1p/1p1pP3/1P4b1/BN2P3/PQP2PPP/R3KBNR w KQk - 3 12,e3e4 f6h7,1977,75,80,500,opening defensiveMove,https://lichess.org/fixture129#19,
+F003m,rn1q1k2/1bpp4/pQ3npr/1P2p2p/5P1P/P7/3K2P1/RNB2BNR b - - 0 17,e5e4 g1e2 f6h7 b6g1,794,75,84,5310,middlegame quietMove advantage,https://lichess.org/fixture130#20,
+F003n,rn2kb2/p2qpppr/Rpn4B/3pN3/3P3Q/1PP4P/3NbK1P/5B1R w q - 1 19,f2g1 h7h8 h4g5 e2g4 e5f3 c6e5,1814,75,85,5347,endgame intermezzo,https://lichess.org/fixture131#21,
+F003o,r1b1k2r/2p2p1p/ppn5/4p3/1b1PP1p1/1PN3KN/PB2P1PP/RQ3B1R b kq - 1 16,e8f8 d4d5,631,75,86,5384,opening advantage mateIn3,https://lichess.org/fixture132#22,Italian_Game Italian_Game_Classical_Variation
+F003p,r1bqk2r/1ppp3p/2n1p2n/p4pp1/3PPb2/PPP2NPP/4KPB1/RNBQ3R b kq - 2 10,a8a6 a1a2 f4e3 b1d2,1651,75,87,5421,middlegame crushing,https://lichess.org/fixture133#23,
+F003q,2b1kNnr/1pppq3/2nrp1p1/5p1p/p2PPPP1/2PQ3P/PP6/RNB1KB1R w KQk - 1 14,d3c2 f5e4 h3h4 d6d5 c2f2 e7f7,2672,75,88,5458,endgame mateIn2 short,https://lichess.org/fixture134#24,
+F003r,rn1qkb1r/1b1pp3/2p2ppp/pp4N1/1P3P1P/B1N1R1n1/P1PPP1P1/R2QKB2 b Qkq - 3 11,d8c8 d1b1,1489,75,89,5495,opening mateIn3,https://lichess.org/fixture135#25,
+F003s,r1bqkbr1/1ppp1p1p/2n1pP1n/p5p1/1P2P3/2P3P1/P2P3P/RNBQKBNR b KQq - 0 7,g8g6 f1c4 h6f5 g1e2,2509,75,90,5532,middlegame mateIn4 quietMove,https://lichess.org/fixture136#26,Italian_Game Italian_Game_Classical_Variation
+F003t,r1bqkbnr/ppp1p1p1/1n1p1p2/7p/1P6/B1N5/P1PPPPPP/1R1QKBNR w Kkq - 2 6,c3a4 g7g5 b1c1 g8h6 g2g3 c8f5,1326,75,91,5569,endgame mateIn5,https://lichess.org/fixture137#27,
+F003u,r1b1k1r1/2q3pp/n1pb1B2/3ppnP1/1pN1P2P/3P1P2/P1Q2K2/2RB2NR w - - 1 23,a2a4 c7b6,2346,75,92,5606,opening short crushing,https://lichess.org/fixture138#28,
+F003v,rnb1kbnr/1ppp2p1/6q1/p3P2p/1PP1Np2/8/P3PPPP/R1BQKBNR b KQkq - 2 8,g6g4 e4c3 g4g5 e1d2,1164,75,93,5643,middlegame oneMove,https://lichess.org/fixture139#29,
+F003w,r2qkbnr/1p2p1pp/p1np1p2/2p5/2P3P1/PP1bPQ1B/3P1P1P/RNB1K1NR w KQkq - 3 8,a3a4 d8b6 e1d1 d3c4 f3c6 b7c6,2184,75,94,5680,endgame defensiveMove mateIn4,https://lichess.org/fixture140#30,Italian_Game Italian_Game_Classical_Variation
+F003x,2r1kb1B/2pb4/2qPpp1n/1p5p/p2N2p1/5PPB/P2PP2P/RQ3KNR w - - 2 21,f1f2 c6b6,1001,75,95,5717,opening quietMove,https://lichess.org/fixture141#31,
+F003y,3q1b1r/r1pkp2p/pp1p1pp1/2nn3Q/1P3P1N/P1PP3P/4B2P/1RBNK1R1 b - - 3 19,a7b7 h5e5 d5c3 g1g6,2021,75,96,5754,middlegame intermezzo oneMove,https://lichess.org/fixture142#32,
+F003z,1r1qkb1r/np5p/p1p1p1pn/3p2B1/2bP3P/P1N1PNp1/1PP2P2/2RQKB1R w k - 0 17,g5f6 d8d6 d1d2 e6e5 e3e4 c6c5,839,75,97,5791,endgame advantage,https://lichess.org/fixture143#33,
+F0040,r1q1r3/4p1kp/npp4n/p3bpp1/P1pNP3/P3KPNP/R1BP2P1/2B1Q2R w - - 1 24,g3h5 g7g8,1859,75,98,5828,opening crushing intermezzo,https://lichess.org/fixture144#34,Italian_Game Italian_Game_Classical_Variation
+F0041,r1b1k1r1/p1pnb1p1/1p3q1n/4Pp1p/2p2P2/4P1PP/P2K1N2/RNQ2B1R w q - 4 23,f1g2 d7c5 f2d3 g7g5,676,75,99,5865,middlegame mateIn2,https://lichess.org/fixture145#35,
+F0042,rnbqkbr1/ppp1nppp/4p3/3p1P2/1P6/2PP4/P3P1PP/RNBQKBNR b KQq - 0 5,d5d4 g2g3 e8d7 c1d2 g7g5 h2h3,1696,75,100,5902,endgame mateIn3 mateIn2,https://lichess.org/fixture146#36,
+F0043,rnbq1b1r/1p1pp3/p4k2/2p2ppp/8/PPPPK1nN/1Q2PP1P/1RB2B1R b - - 1 16,d7d6 b1a1,2716,75,80,5939,opening mateIn4,https://lichess.org/fixture147#37,
+F0044,r1bqk2r/pppp1ppp/2n4n/4p3/8/b1P3P1/PP1PPP1P/RNBQKBNR w KQkq - 5 5,b2b4 a3b4 d1b3 e8g8,1533,75,81,5976,middlegame mateIn5,https://lichess.org/fixture148#38,Italian_Game Italian_Game_Classical_Variation
+F0045,1n1qkbr1/3bp3/7p/1PPn1PpP/r2p1P2/3PBK2/P5P1/RN1Q1BNR b - - 0 19,d5f6 h1h3 d7b5 f3g3 d8c7 e3f2,2554,75,82,6013,endgame short,https://lichess.org/fixture149#39,
+F0046,1rb1k1nr/ppppqppp/n3p3/2b2P2/Q1P5/4P3/PP1P1KPP/RNB2BNR w k - 1 8,f2e1 b7b5,1371,75,79,6050,opening oneMove defensiveMove,https://lichess.org/fixture150#40,
+F0047,1rb1kbr1/p1q2p1p/n2pp3/1p2P1pP/1PpP4/2P1B3/PQ3n1R/RN3KN1 b - - 1 19,g8h8 h2h4 f2g4 b2a3,1371,75,84,499,middlegame defensiveMove,https://lichess.org/fixture151#41,
+F0048,rnbk2nr/2p2ppp/3p2P1/pp2p3/1P6/N6N/1BPPPKBP/R2Q3R w - - 0 11,h3g1 a5a4 d1b1 d6d5 g2f3 d8e7,599,75,85,6124,endgame quietMove advantage,https://lichess.org/fixture152#42,Italian_Game Italian_Game_Classical_Variation
+F0049,rnq1kb1r/3bpppp/1p5n/p1ppN2P/4P3/3P4/PPP1QPP1/RNB1KBR1 b Qkq - 0 9,f7f6 e2f3,2801,75,86,6161,opening intermezzo,https://lichess.org/fixture153#43,
+F004a,rn1q1k1r/2bp1p1p/b4Q2/ppp1p3/1P4n1/2P5/P1NPPP1R/R1B1KBN1 b Q - 2 16,h8g8 f6c6 a5a4 f1g2,1371,75,80,500,middlegame advantage mateIn3,https://lichess.org/fixture154#44,
+F004b,r1b1kbnr/1p1p1ppp/n7/2p1pP2/P3P1Pq/8/P1PPK2P/RNBQ1BNR b - - 4 10,h4g4 g1f3 e8d8 f1g2 g8h6 d1e1,2391,75,88,6235,endgame crushing,https://lichess.org/fixture155#45,
+F004c,r2q1bn1/P1k4r/b3p2p/n1ppNp2/8/1P1Pp1PP/P2N4/R1B2KQR w - - 1 24,a1b1 c7c8,1208,75,89,6272,opening mateIn2 short,https://lichess.org/fixture156#46,Italian_Game Italian_Game_Classical_Variation
+F004d,r1bqk1nr/pp1p1p2/nb2p1pp/6B1/P5PP/8/1PP1PP2/RN1QKBNR w KQkq - 1 8,b1a3 b6f2 e1d2 d8c7,2228,75,90,6309,middlegame mateIn3,https://lichess.org/fixture157#47,
+F004e,2b1kbnr/rppqppp1/n2p3p/3P4/p1P5/P1NQP3/1P3PPP/1RB1KBNR b Kk - 1 8,b7b5 d3e4 e7e6 e1e2 g8e7 b1a1,1046,75,91,6346,endgame mateIn4 quietMove,https://lichess.org/fixture158#48,
+F004f,1nb2bn1/1ppp1k1r/7p/1N3p1P/1PP1R1p1/4P3/3P1Pp1/1BBK2N1 w - - 0 20,e4e7 f7e7,2066,75,92,6383,opening mateIn5,https://lichess.org/fixture159#49,
+F004g,1n1q1b1r/rbp2kp1/1p6/B3p2p/2PpP1B1/P2P3N/P4PPP/RN2K2R w - - 1 19,h3g1 d8e7 a3a4 g7g5,883,75,93,6420,middlegame short crushing,https://lichess.org/fixture160#10,Italian_Game Italian_Game_Classical_Variation
+F004h,r1b1kb2/2ppq2r/p3pp1p/1p6/QP1n4/P1P5/1BB1PP1P/Rn2K1NR w KQq - 4 19,e2e4 d4b3 e1f1 e7c5 b4c5 e8f7,1903,75,94,6457,endgame oneMove,https://lichess.org/fixture161#11,
+F004i,r2qk3/1ppnppr1/p3b2p/3p2P1/1K2P1P1/P2P4/1bP1QP2/1RB2BNR b q - 3 20,b7b5 c2c3,721,75,95,6494,opening defensiveMove mateIn4,https://lichess.org/fixture162#12,
+F004j,rnb1k1nr/3qp1b1/3p2pB/ppp2P1p/1P6/P2P1P1N/2P1K1PP/RN1Q1B1R w kq - 2 10,b1c3 g7h6 b4c5 d7f5,1741,75,96,6531,middlegame quietMove,https://lichess.org/fixture163#13,
+F004k,rnbq1bn1/1pp1k3/p3p2r/3p1p2/1P1PNQpp/4K2P/PBP1PPP1/2R2BNR w - - 0 17,f4g5 e7f7 c1d1 d8e8 a2a3 f8b4,2761,75,97,6568,endgame intermezzo oneMove,https://lichess.org/fixture164#14,Italian_Game Italian_Game_Classical_Variation
+F004l,rnbk3r/2pp1p1p/1p2p2b/pN3Bp1/4nB2/q2P1PP1/PPP1Q2P/1R2K1NR b K - 1 11,h8e8 b1c1,1578,75,98,6605,opening advantage,https://lichess.org/fixture165#15,
+F004m,r1b1kb2/p1qppp2/np3rp1/1Pp4p/4NP2/PR2P2P/2PP1nP1/2BQKBNR w Kq - 2 14,c2c4 f2e4 f1e2 e4d6,2598,75,99,6642,middlegame crushing intermezzo,https://lichess.org/fixture166#16,
+F004n,r1bqkbnr/p1pp1pp1/np2p2p/8/3P4/2P3P1/PPQ1PP1P/RNB1KBNR b KQkq - 3 5,b6b5 d4d5 e6d5 b2b3 g7g5 b3b4,1415,75,100,6679,endgame mateIn2,https://lichess.org/fixture167#17,
+F004o,1n1q2r1/r1p1ppbp/4knp1/1p6/pP1P4/P1P1PPPb/5K1P/RNB3NR b - - 0 17,b8c6 f2e1,2436,75,80,6716,opening mateIn3 mateIn2,https://lichess.org/fixture168#18,Italian_Game Italian_Game_Classical_Variation
+F004p,4kbnr/1r4p1/n4p1p/pp2p3/PP4PP/3PN3/2P2QN1/1RBK1B2 b k - 1 23,b7b6 d1e2 f8b4 f2g1,1253,75,81,6753,middlegame mateIn4,https://lichess.org/fixture169#19,
+F004q,rBbqkbr1/3p4/ppp4P/1P2p3/3Pn3/P1P2P2/4P1PK/RN2QBNR b q - 0 15,e8e7 b8a7 d7d5 e1f2 g8g7 a3a4,2273,75,82,6790,endgame mateIn5,https://lichess.org/fixture170#20,
+F004r,1r2k2r/1ppb1p1p/2q2B2/pn4p1/P3pPnP/bQ1P4/1P1KB1P1/1N4NR w k - 3 19,f4g5 c6c2,1090,75,83,6827,opening short,https://lichess.org/fixture171#21,
+F004s,r2Bkb2/pp3p2/2npb2p/2pP2rn/1P6/P2PPNP1/7P/1RQ1KB1R b Kq - 0 20,g5e5 e1e2 f8e7 c1b2,2110,75,84,6864,middlegame oneMove defensiveMove,https://lichess.org/fixture172#22,Italian_Game Italian_Game_Classical_Variation
+F004t,2bqkbn1/1Bpp2pr/1p1p4/5p1p/pn1r4/2P1PP1P/P2P2P1/R1BKQ1NR w - - 2 16,e1e2 c7c6 e3d4 f8e7 b7c8 h7h6,928,75,85,6901,endgame defensiveMove,https://lichess.org/fixture173#23,
+F004u,r1bqkbBr/p3ppp1/1p6/2pp4/P6p/1P2PnPP/2PPKP2/RNBQ2NR w kq - 1 12,d1e1 f3h2,1948,75,86,6938,opening quietMove advantage,https://lichess.org/fixture174#24,
+F004v,1rb1kb1r/p1p2ppp/2np3n/1B6/4pqPP/1P2PP2/P1PP4/RNBQK1NR b KQk - 0 10,f7f5 a2a3 h6g8 g4f5,765,75,79,6975,middlegame intermezzo,https://lichess.org/fixture175#25,
+F004w,r1b1kb2/p4pp1/1pppp1rn/3N1Q1p/6q1/1n2P1PR/PPPP1P2/1RB1K1N1 b q - 1 14,g4f4 g1e2 f4g5 e2g1 b3d2 c1d2,765,75,88,499,endgame advantage mateIn3,https://lichess.org/fixture176#26,Italian_Game Italian_Game_Classical_Variation
+F004x,r1bqkbnr/2ppp2p/ppn2p2/6p1/P5P1/8/1PPPPP1P/RNBQKBNR w KQkq - 0 6,a1a2 h7h5,599,75,89,7049,opening crushing,https://lichess.org/fixture177#27,
+F004y,rn1q2nr/2pk3p/pp6/3pppN1/1bP1P3/N3P3/PP3PPP/R1BQ1K1R b - - 1 16,b4a3 f1g1 b6b5 d1d4,2801,75,90,7086,middlegame mateIn2 short,https://lichess.org/fixture178#28,
+F004z,r3k1nr/3pp1b1/n4p2/qN2P1pp/2PP1P1P/4B3/PP2K1b1/R4BNR b k - 1 16,a5b4 h1h3 g2h3 f4g5 b4c5 e3f4,765,75,80,500,endgame mateIn3,https://lichess.org/fixture179#29,
+F0050,r1b2b1r/2q5/1pppp2B/p1n1k2n/PP6/3PNp2/2PQ2PP/2R1KBNR b - - 0 21,f3f2 e1d1,1785,75,92,7160,opening mateIn4 quietMove,https://lichess.org/fixture180#30,Italian_Game Italian_Game_Classical_Variation
+F0051,rnb2k1r/1N1p2pp/p1p5/5N2/1b2p1P1/PPP2P2/3PP3/R1BQKBq1 w Q - 1 19,f5e3 d7d6 c1b2 b4a3,603,75,93,7197,middlegame mateIn5,https://lichess.org/fixture181#31,
+F0052,rnbqkbnr/p1p1p2p/3p2p1/1p3p2/1P1P4/P5P1/R1PKPP1P/1NBQ1BNR w kq - 0 7,e2e3 e8f7 d1h5 b8d7 h5d1 d7c5,1623,75,94,7234,endgame short crushing,https://lichess.org/fixture182#32,
+F0053,rn1k1b2/1p2ppp1/pNp1r3/3pP1P1/1PBq2bp/1P3N2/Q1P1KP1P/R4R2 w - - 0 22,c4d3 d4b4,2643,75,95,7271,opening oneMove,https://lichess.org/fixture183#33,
+F0054,r3kbnr/4ppp1/2p5/n3P1Bp/P1qp2PP/N2P1P1b/RP6/4KB1R b Kkq - 0 20,h3f1 g5f6 a8a6 g4g5,1460,75,96,7308,middlegame defensiveMove mateIn4,https://lichess.org/fixture184#34,Italian_Game Italian_Game_Classical_Variation
+F0055,rn1qkr2/p4pb1/1pp4p/1P2p1p1/P1pP2b1/5PnP/3R2B1/1NBQ1KNR w q - 2 19,f1f2 d8c8 f2e3 c8e6 g2f1 f8h8,2480,75,97,7345,endgame quietMove,https://lichess.org/fixture185#35,
+F0056,rn2kb1r/1p1b3p/p5p1/2pnpp2/1P3P1q/P1P2N2/3PP1P1/RNB1KB1R w kq - 0 11,g2g3 b8c6,1297,75,98,7382,opening intermezzo oneMove,https://lichess.org/fixture186#36,
+F0057,rnb3r1/p1ppkp1p/1p1bp1pn/8/1PN1P2q/5PP1/P1PP2BP/1RBQK1NR w K - 3 9,c4b6 c8b7 c1a3 f7f6,2318,75,99,7419,middlegame advantage,https://lichess.org/fixture187#37,
+F0058,rnbqkbnr/p1p1ppp1/3p3p/8/PpP1P3/8/1PQPNPPP/R1B1KBNR b KQkq - 1 6,g7g5 c2b3 d6d5 g1f3 b8c6 g2g4,1135,75,100,7456,endgame crushing intermezzo,https://lichess.org/fixture188#38,Italian_Game Italian_Game_Classical_Variation
+F0059,r1b1kbnr/1p1pq1p1/4p1Np/p1p2p2/1n5P/1Q2PP1R/P2PB1P1/RNB2K2 w kq - 2 12,b3d5 a8a7,2155,75,80,7493,opening mateIn2,https://lichess.org/fixture189#39,
+F005a,rn2kBnr/7p/1p2p2b/P1pp2p1/b5B1/2NP2p1/P1P1P2P/RNQ1K2R w KQkq - 0 17,c1d2 e8d7 a5a6 b8c6,972,75,81,7530,middlegame mateIn3 mateIn2,https://lichess.org/fixture190#40,
+F005b,rnb1kbnr/p1pp3p/1p2ppp1/7B/1q2P3/5NP1/PPPP1P1P/RNBQK2R w KQkq - 2 7,h1g1 b8c6 h5g4 c6a5 a2a3 a5b3,1992,75,82,7567,endgame mateIn4,https://lichess.org/fixture191#41,
+F005c,1nbq1bn1/r2kp1p1/1p1p3r/p1pN1pQp/PP2P3/3P4/2P1KPPP/RNB2B1R b - - 1 11,g8f6 d5c3,810,75,83,7604,opening mateIn5,https://lichess.org/fixture192#42,Italian_Game Italian_Game_Classical_Variation
+F005d,3qnk1r/1b4p1/rp1pp2Q/p7/1PPp3P/N4N2/P2PKPPR/R1B2B2 w - - 1 22,b4b5 d8h4 c4c5 f8g8,1830,75,84,7641,middlegame short,https://lichess.org/fixture193#43,
+F005e,1nbq1bn1/1p1p2p1/3rBk2/2p5/pQPP3P/8/PP2PP2/RN2K1rR w KQ - 0 15,e1d2 g1b1 e6d5 b1b2 b4b2 d6c6,647,75,85,7678,endgame oneMove defensiveMove,https://lichess.org/fixture194#44,
+F005f,rnb1k1nr/pppp1ppp/4p3/6q1/4P1P1/2P2Nb1/PP1P1P1P/RNBQKBR1 b Qkq - 2 5,h7h5 f3e5,1667,75,86,7715,opening defensiveMove,https://lichess.org/fixture195#45,
+F005g,1r1qk3/2p1n1Pr/bp5p/pn1ppP2/1bP4P/2N5/P2P1KP1/RNBQ1B1R b - - 4 17,d8c8 f2g3 e7f5 g3f3,2687,75,87,7752,middlegame quietMove advantage,https://lichess.org/fixture196#46,Italian_Game Italian_Game_Classical_Variation
+F005h,r1bq1b1r/p1p2ppp/2nkp2P/8/1pPpN3/5P1P/PP1PP1R1/R1BQKBN1 b Q - 2 10,d6e5 h6g7 d8g5 e4c3 a7a6 g2g5,1505,75,88,7789,endgame intermezzo,https://lichess.org/fixture197#47,
+F005i,1rbqk1nr/pppp1p1p/n2b2p1/4p3/P1P3P1/1P6/3PPPBP/RNBQK1NR w KQk - 1 6,b1a3 g6g5,2525,75,89,7826,opening advantage mateIn3,https://lichess.org/fixture198#48,
+F005j,r1b1k1nr/2pp1p1p/p1n3pb/1p2p3/1Q4P1/1P1P4/P1P1PPBP/RNB1K1NR w KQkq - 0 9,c1d2 h6g7 b4c5 a8a7,1342,75,90,7863,middlegame crushing,https://lichess.org/fixture199#49,
+F005k,r3r1k1/2p1bn1p/b2pQ3/pp3pp1/2PP1nP1/1PN2q1P/P3PPB1/R1K4R w - - 0 21,c4b5 e7d8 e6e3 e8e3 a1b1 g8g7,2362,75,79,7900,endgame mateIn2 short,https://lichess.org/fixture200#10,Italian_Game Italian_Game_Classical_Variation
+F005l,r1b2bnr/3ppkp1/1p5p/p1B2p2/Q4P1P/Pn6/4P1PK/RN2qB1R b - - 1 20,e1f2 c5b4,2362,75,92,499,opening mateIn3,https://lichess.org/fixture201#11,
+F005m,rnb1k1nr/3p2p1/ppp2p1p/8/PbP2p1P/4PQ1R/RPNP2q1/1NB1KB2 b kq - 1 11,g2h1 c4c5 f6f5 e1d1,599,75,93,7974,middlegame mateIn4 quietMove,https://lichess.org/fixture202#12,
+F005n,rnbq1kr1/p1pppp1p/1p4pb/3n4/1PPP4/P6N/1B2PPPP/RN1QKB1R b KQ - 2 8,b6b5 c4b5 d5b4 e2e3 g8g7 b2c3,2801,75,94,8011,endgame mateIn5,https://lichess.org/fixture203#13,
+F005o,2bq1b1r/nrppkN2/1p2ppp1/p1P1P3/P4P2/3B2Pp/RP1P3n/1NBQK2R b - - 0 20,e7e8 h1h2,2362,75,80,500,opening short crushing,https://lichess.org/fixture204#14,Italian_Game Italian_Game_Classical_Variation
+F005p,r1b1qbn1/ppp4r/4kp1p/3pp1p1/N1Q1P1P1/3P1K2/PP3P1P/R1B2BNR w - - 6 16,f1e2 e6f7 a4c3 e8b5,1179,75,96,8085,middlegame oneMove,https://lichess.org/fixture205#15,
+F005q,r1bk1bnr/pp1q2pp/n1p1p3/3p1p1N/P1P5/RP2P1P1/3P1P1P/1NBQKB1R w K - 0 10,e1e2 c6c5 a4a5 f5f4 h5f6 h7h5,2200,75,97,8122,endgame defensiveMove mateIn4,https://lichess.org/fixture206#16,
+F005r,2Q3nr/1R1q2kp/2bb4/3pp3/p3Ppp1/N1P5/P2PKPPP/2B2BNR w - - 0 20,e2d1 d5d4,1017,75,98,8159,opening quietMove,https://lichess.org/fixture207#17,
+F005s,r2qkbnr/ppp2p1p/n2pb1p1/4p3/5P2/2NP2PN/PPP1P2P/R1BQKB1R b KQkq - 2 6,g8e7 f4f5 e6b3 h3f2,2037,75,99,8196,middlegame intermezzo oneMove,https://lichess.org/fixture208#18,Italian_Game Italian_Game_Classical_Variation
+F005t,r1b1kbnr/ppp1ppp1/3q4/3p3p/1n6/NPP3PN/PB1PPP1P/R2QKB1R b KQkq - 4 6,d6a6 h3g1 c8f5 a1c1 a6d6 c1a1,854,75,100,8233,endgame advantage,https://lichess.org/fixture209#19,
+F005u,rnbq1bnr/pppppkp1/5p2/8/6Pp/PPP4N/R2PPP1P/1NBQKB1R w K - 2 7,h3g5 f7e8,1874,75,80,8270,opening crushing intermezzo,https://lichess.org/fixture210#20,
+F005v,rn2kb1r/pp2pp2/2q2n1p/2pp2p1/PP2P3/R4P2/2PP1NPP/1N1QKB1R b Kkq - 2 10,g5g4 f1e2 c5c4 a3e3,692,75,81,8307,middlegame mateIn2,https://lichess.org/fixture211#21,
+F005w,rnb1kbnr/p1pp1pp1/8/1p2p2p/2B1N3/q3P1P1/1PPP1P1P/R1BQK1NR b KQkq - 0 6,g7g5 g1e2 a3b4 c4b3 f7f5 b3a2,1712,75,82,8344,endgame mateIn3 mateIn2,https://lichess.org/fixture212#22,Italian_Game Italian_Game_Classical_Variation
+F005x,rnbqkbnr/1p2p3/p1pp2pp/P4P2/3P4/5P1P/1PP1P3/RNBQKBNR b KQkq - 0 7,c8e6 a1a4,2732,75,83,8381,opening mateIn4,https://lichess.org/fixture213#23,
+F005y,rn3br1/1bq1kNpp/ppppp2P/5p2/2P3n1/6P1/PP1PPPB1/RNBQK2R b Q - 2 16,g7h6 g2e4 e7e8 e4d5,1549,75,84,8418,middlegame mateIn5,https://lichess.org/fixture214#24,
+F005z,rnbqkb1r/3pp1pp/1p6/pPPnBp2/6PP/8/P1P1PP2/RN1QKBNR b KQkq - 0 9,h7h5 e5f6 d5c3 d1c1 c3a4 f1g2,2569,75,85,8455,endgame short,https://lichess.org/fixture215#25,
+F0060,r3kb1r/1b1nqN2/ppp3pn/1B2p3/1P2PP1p/NR1p3P/P1PP2P1/2BQK1R1 w kq - 0 17,f7h8 d3c2,1387,75,86,8492,opening oneMove defensiveMove,https://lichess.org/fixture216#26,Italian_Game Italian_Game_Classical_Variation
+F0061,5bnr/r1p2k2/p1n1pp1p/1pP3p1/P2pPP2/RP3K1R/1B1PQ1P1/1N3BN1 w - - 0 20,e2f2 c6d8 f2e1 d8c6,2407,75,87,8529,middlegame defensiveMove,https://lichess.org/fixture217#27,
+F0062,1rbk1br1/3ppp1p/1P6/p1P3p1/2nQ2P1/R1NnPPPB/2PB3R/4K1N1 w - - 1 20,e1d1 b8b6 d4g7 d3f4 g7f7 b6b3,1224,75,88,8566,endgame quietMove advantage,https://lichess.org/fixture218#28,
+F0063,rq2k1n1/p1p1b3/bpnpprp1/1P2Pp1p/3P4/NBP1BPP1/P6P/1R1QK1NR w Kq - 0 16,f3f4 f6f7,2244,75,89,8603,opening intermezzo,https://lichess.org/fixture219#29,
+F0064,rn1q2kr/p1pB3p/1N2p2P/5p2/1P6/1nP1P2P/PB1Pb2R/RQ4K1 w - - 1 23,b2a3 d8e8 a3b2 a7a5,1062,75,90,8640,middlegame advantage mateIn3,https://lichess.org/fixture220#30,Italian_Game Italian_Game_Classical_Variation
+F0065,2rk1b1r/3nn2p/Bp6/P1p1P1p1/P4p2/B4p1P/2P3P1/R2K1NNR w - - 0 19,h1h2 f3f2 c2c4 f2g1n a3b2 g1e2,2082,75,91,8677,endgame crushing,https://lichess.org/fixture221#31,
+F0066,r1b1k1r1/p2p2q1/1p1bpp1p/2p1nP1P/PQ4p1/1P1PP3/RP4P1/1NB1NBKR b - - 8 24,e5c4 f1e2,899,75,92,8714,opening mateIn2 short,https://lichess.org/fixture222#32,
+F0067,r1b1q3/2p1kp2/pp2p2p/3pnnr1/P1Pb1NP1/1Q6/1P1KP1BP/1RB1N2R b - - 2 21,e8d8 f4g6 e5g6 g2f3,1919,75,93,8751,middlegame mateIn3,https://lichess.org/fixture223#33,
+F0068,2b2b2/r2k1p2/ppnpp1pr/n1p3Pp/2qP1R2/N1P1P3/1B2QP1P/4KBNR b - - 1 22,c4e2 e1e2 c6b4 b2c1 b6b5 a3b5,736,75,94,8788,endgame mateIn4 quietMove,https://lichess.org/fixture224#34,Italian_Game Italian_Game_Classical_Variation
+F0069,r1bqkb1r/p2pnp2/n1p3p1/1p2pP1p/8/1P1P1N2/P1P1P1PP/R1BQKBNR w KQkq - 0 9,a2a3 d7d6,1756,75,79,8825,opening mateIn5,https://lichess.org/fixture225#35,
+F006a,r1bqkbn1/2pp2pr/4pQ1p/ppP5/1P5P/P2nPN2/3PBPP1/RNBK3R b - - 0 15,e6e5 h1f1 d3b2 c1b2,1756,75,96,499,middlegame short crushing,https://lichess.org/fixture226#36,
+F006b,1rb3r1/pp3kB1/1n1pp1pp/5p2/Pp1P1n1Q/1P5P/4P3/R2NKBNR b KQ - 2 24,f4d3 e2d3 b6d5 h4g5 d5c7 g5h6,599,75,97,8899,endgame oneMove,https://lichess.org/fixture227#37,
+F006c,r3knn1/1bP1bp2/p2p2pr/1pB2p2/3P2Pp/7P/1RPNP2K/3Q1BR1 w q - 0 24,d1a1 f7f6,2801,75,98,8936,opening defensiveMove mateIn4,https://lichess.org/fixture228#38,Italian_Game Italian_Game_Classical_Variation
+F006d,rn1k1bnr/pppqp1pp/8/2PQ1p2/8/3PP2b/PP3PPP/RNB1KBNR w KQ - 0 8,c5c6 b7c6 b2b3 e7e5,1756,75,80,500,middlegame quietMove,https://lichess.org/fixture229#39,
+F006e,2bqk1nr/2rp2b1/1p5p/1Pp1pQpR/p1Pn1PP1/P1N5/3PP1P1/1RB1KB2 w - - 8 21,e2e4 g5f4 g4g5 g8e7 g5g6 e7f5,2776,75,100,9010,endgame intermezzo oneMove,https://lichess.org/fixture230#40,
+F006f,2k2bnr/pp5p/n2r4/2pN1Pp1/2P2PPP/1P5b/P2NP3/R1BQKB1q w - - 2 17,d5b6 a7b6,1594,75,80,9047,opening advantage,https://lichess.org/fixture231#41,
+F006g,r4knr/nb3p1p/3b4/pPP1pqp1/2P2P2/RP4P1/4P1BP/1NBQK1NR w - - 1 17,g1f3 d6e7 e2e4 f5c8,2614,75,81,9084,middlegame crushing intermezzo,https://lichess.org/fixture232#42,Italian_Game Italian_Game_Classical_Variation
+F006h,1nbqkbnr/r2ppppp/p7/1pp5/P7/1P6/1RPPPPPP/1NBQKBNR w Kk - 0 5,f2f3 e7e5 a4b5 c8b7 b1c3 b7d5,1431,75,82,9121,endgame mateIn2,https://lichess.org/fixture233#43,
+F006i,r2qk1r1/p4p1p/n1p2n2/1p1pp1p1/1bBPPPb1/2P3PP/PP1Q4/RNB1K1NR w KQq - 1 11,b2b3 e8f8,2451,75,83,9158,opening mateIn3 mateIn2,https://lichess.org/fixture234#44,
+F006j,rnb3qr/3p1k1p/3b1P1n/p1p1p3/1p3pBP/P7/1PPPP3/RNBQN1KR b - - 1 15,f4f3 d2d3 a8a7 c1d2,1269,75,84,9195,middlegame mateIn4,https://lichess.org/fixture235#45,
+F006k,r1b1k1nr/p2pn3/4ppp1/PPQ3bp/6P1/1P1P1P2/4P1BP/RN2K2R w Q - 3 23,h2h4 e6e5 b1a3 e7d5 c5a7 d5e3,2289,75,85,9232,endgame mateIn5,https://lichess.org/fixture236#46,Italian_Game Italian_Game_Classical_Variation
+F006l,rnbqk2r/p1ppbppp/1p2pn2/6B1/8/N2P4/PPP1PPPP/1R1QKBNR w Kkq - 0 5,d1d2 c8a6,1106,75,86,9269,opening short,https://lichess.org/fixture237#47,
+F006m,1rbk3r/pPqp3p/4p2b/2p3p1/P2PPp2/1N2P3/2P3PP/RN1QKB1R b KQ - 0 20,d7d5 e4e5 c7d6 d1f3,2126,75,87,9306,middlegame oneMove defensiveMove,https://lichess.org/fixture238#48,
+F006n,rnbqkbnr/1p1pppp1/7p/p7/2p4P/1PP1P3/P1QP1PP1/RNB1KBNR b KQkq - 1 5,a5a4 c2g6 d8c7 g6h5 c7b6 h5e5,944,75,88,9343,endgame defensiveMove,https://lichess.org/fixture239#49,
+F006o,rnb2kn1/2qp1p1N/1ppb2pp/p7/B3PpP1/P1P5/1P1P3P/RNBK1R2 b - - 0 18,f8e7 f1f3,1964,75,89,9380,opening quietMove advantage,https://lichess.org/fixture240#10,Italian_Game Italian_Game_Classical_Variation
+F006p,2b2k1r/rppn3p/4p2n/p1bN1ppP/5P2/P2PQ3/1PN1PKPq/1RB2B2 w - - 2 24,d5c3 d7e5 f4g5 h6g8,781,75,90,9417,middlegame intermezzo,https://lichess.org/fixture241#11,
+F006q,r1bqkbnr/pp2pp1p/2np2p1/2p5/2P3P1/1P3N2/PB1PPP1P/RN1QKB1R b KQkq - 1 5,f7f5 e2e3 d8c7 b2a3 g6g5 e3e4,1801,75,91,9454,endgame advantage mateIn3,https://lichess.org/fixture242#12,
+F006r,rnbr4/1B2kqbp/p2pp1p1/2p5/1PQ2P1R/P1NP2p1/4P3/R1BK2N1 w - - 1 24,c1b2 f7g8,618,75,92,9491,opening crushing,https://lichess.org/fixture243#13,
+F006s,rn4nr/1b1p4/pN1k2pb/4p2p/P1p1Pp1P/2B5/2P2PP1/RN2KBR1 w Q - 0 20,g1h1 h8h7 b6c8 d6c6,1638,75,93,9528,middlegame mateIn2 short,https://lichess.org/fixture244#14,Italian_Game Italian_Game_Classical_Variation
+F006t,r2k2nr/pb3q1p/4p1p1/1NpNpp2/2PP1bPP/4PP2/PP3n2/R1B1KB1R w KQ - 3 20,d5b4 h7h6 a2a4 a8c8 b4a6 d8e7,2658,75,94,9565,endgame mateIn3,https://lichess.org/fixture245#15,
+F006u,r1b1kb1r/pp2pppp/2p2n2/2nq2P1/4p2P/N7/PPPP1PBR/R1BQK1N1 w Qkq - 4 8,a3b1 h7h6,1476,75,95,9602,opening mateIn4 quietMove,https://lichess.org/fixture246#16,
+F006v,rnbqkbn1/1ppp2pr/7p/p3pp2/2P2P2/1PNP3P/P3PKP1/R1BQ1BNR b q - 2 7,d7d6 f2e3 g7g5 c3b5,2496,75,96,9639,middlegame mateIn5,https://lichess.org/fixture247#17,
+F006w,rnb5/3kbp2/1qppB3/Pp3Ppr/P6p/2PP1P2/R2NK1PP/2BQN2R b - - 0 20,d7e8 c3c4 b5b4 c1b2 b6b7 b2f6,1313,75,97,9676,endgame short crushing,https://lichess.org/fixture248#18,Italian_Game Italian_Game_Classical_Variation
+F006x,rnk2bnr/pb5p/1pp1pp2/3pP1p1/6P1/PP3NN1/2PPK2P/R1BQ1BR1 b - - 1 13,f8d6 a1b1,2333,75,98,9713,opening oneMove,https://lichess.org/fixture249#19,
+F006y,rnbq1br1/pp1kp2p/5ppn/1P1p4/3pP3/2B4P/P1P2PP1/RN1QKBNR b KQ e3 0 9,h6f7 c3b4 d8e8 f2f3,1151,75,79,9750,middlegame defensiveMove mateIn4,https://lichess.org/fixture250#20,
+F006z,rnbqkbnr/3p1ppp/p1p3Q1/4P3/3PP3/2P4N/pP1N2PP/R1B1KB1R b KQkq - 0 10,g8f6 g6f7 e8f7 h3g5 f7g6 g2g3,1151,75,100,499,endgame quietMove,https://lichess.org/fixture251#21,
+F0070,r2qkbr1/1bpppp1p/np6/p2nN1pQ/P3PP1P/5B2/RPPP2P1/1NB2RK1 w - - 7 14,c2c3 a8a7,599,75,80,9824,opening intermezzo oneMove,https://lichess.org/fixture252#22,Italian_Game Italian_Game_Classical_Variation
+F0071,rnbq2r1/1pppk1b1/4p3/p5pp/4P1PP/8/PPPPKP2/1RBQ1BNR b - - 2 9,a8a7 e2e1 c7c5 e1e2,2801,75,81,9861,middlegame advantage,https://lichess.org/fixture253#23,
+F0072,1r2kb1r/p2pppp1/n7/qNPn1b1p/7P/2PPP3/P2Q1P1R/R1B1KB2 w - - 1 24,d2b2 a5c3 c1d2 c3a3 f2f4 h8h7,1151,75,80,500,endgame crushing intermezzo,https://lichess.org/fixture254#24,
+F0073,rn2k2r/1bpq1pp1/4pn2/ppbp3p/2BPPP2/NP6/P1P2QPP/R1B1K1NR b kq - 0 11,c5d4 c1e3,2171,75,83,9935,opening mateIn2,https://lichess.org/fixture255#25,
+F0074,2b1kbnr/1ppnpp1p/r7/6p1/7q/P1PB3N/3PPP1P/RNBQ1K1R b k - 4 12,e8d8 d3e4 e7e6 c3c4,988,75,84,9972,middlegame mateIn3 mateIn2,https://lichess.org/fixture256#26,Italian_Game Italian_Game_Classical_Variation
+F0075,1r1qkb1r/2p1pnp1/3pb3/p4pR1/Pp4Pp/5P1P/1PPPKP1R/1NB1Q1NB w k - 5 16,b2b3 b8c8 c2c4 h8g8 c1b2 g8h8,2008,75,85,10009,endgame mateIn4,https://lichess.org/fixture257#27,
+F0076,1rb1kbnr/1p1p1p2/p6p/q1p3p1/4P1P1/1nBP3N/PPP1KP1P/RN1Q1B1R w k - 4 12,e2f3 a5c3,826,75,86,10046,opening mateIn5,https://lichess.org/fixture258#28,
+F0077,rnq1kbnr/pb1pp2p/1pp5/5p2/5p1P/P1NP1NP1/1PP1P3/R1BQKB1R b Kkq - 0 9,b8a6 f3h2 a6b4 a3a4,1846,75,87,10083,middlegame short,https://lichess.org/fixture259#29,
+F0078,rn1q2nr/pp1bbppp/2kpp3/8/1P1P4/8/P1P1PPPP/R1BQKBNR w KQ - 2 8,e2e3 d8c7 f1d3 f7f6 d3a6 b7a6,663,75,88,10120,endgame oneMove defensiveMove,https://lichess.org/fixture260#30,Italian_Game Italian_Game_Classical_Variation
+F0079,r1q1k1nr/2p1b1pp/1pn1pp2/3N1bN1/2p5/P3PP2/1P1PB2P/1RB1K2R b kq - 4 20,e8d8 e2c4,1683,75,89,10157,opening defensiveMove,https://lichess.org/fixture261#31,
+F007a,r1b2bnr/1ppkqppp/2n2P2/p2pp3/2P5/1P5N/P2PP1PP/RNBQKB1R b KQ - 0 7,e5e4 d1c2 c6d8 b1c3,2703,75,90,10194,middlegame quietMove advantage,https://lichess.org/fixture262#32,
+F007b,rn1q1r2/p4pkp/1pp1b1pn/1P1Pp3/1b3P1P/R5P1/P2PPK2/RNBQ1BN1 w - - 3 17,a3a7 h6f5 a2a3 c6b5 d1c2 b8c6,1520,75,91,10231,endgame intermezzo,https://lichess.org/fixture263#33,
+F007c,rn2kbnr/p2q2pp/1pp5/3ppPQ1/8/P1Nb2PN/1PPP1P1P/R1BK3R b - - 5 13,d7c7 c3e4,2540,75,92,10268,opening advantage mateIn3,https://lichess.org/fixture264#34,Italian_Game Italian_Game_Classical_Variation
+F007d,2b2q2/r1ppnk1p/p2b2r1/1p2p3/Pn1P1Np1/1P1BP2P/NBP3P1/R1Q1K2R b - - 3 23,f8g8 d3g6 g8g6 a2c3,1358,75,93,10305,middlegame crushing,https://lichess.org/fixture265#35,
+F007e,rn1qkb1r/1bp2p1p/pp2pn2/3p2p1/3PP3/2P3PN/PP3PRP/RNBQKB2 w Qkq - 1 8,d1f3 g5g4 b1a3 d8d7 b2b4 d7c6,2378,75,94,10342,endgame mateIn2 short,https://lichess.org/fixture266#36,
+F007f,2rk3r/pBq2p1p/4p1p1/2Pp4/bP4Pb/P1P1BP1P/3K4/R1nQ2NR b - - 0 23,c7d7 e3f2,1195,75,95,10379,opening mateIn3,https://lichess.org/fixture267#37,
+F007g,1B1q1b1r/r1p1pk1p/p1n1b3/3p1p2/4P3/N2P1p1N/PP1B3P/R2K1nR1 b - - 0 21,d8b8 d2c3 a7a8 d1c2,2215,75,96,10416,middlegame mateIn4 quietMove,https://lichess.org/fixture268#38,Italian_Game Italian_Game_Classical_Variation
+F007h,3rkq2/p1pb2pr/2n1pn1p/1p1p1p2/1b3P2/1P1KPQP1/P1P4P/RNB2BNR w - - 0 18,f3g2 f8e7 e3e4 d7c8 g2f3 d8d7,1033,75,97,10453,endgame mateIn5,https://lichess.org/fixture269#39,
+F007i,1nbq1bnr/1ppk2pp/r2pp3/p7/4Pp1P/5PP1/PPPP4/RNBQKBNR b - - 1 10,d7e7 e1e2,2053,75,98,10490,opening short crushing,https://lichess.org/fixture270#40,
+F007j,rnb1k1rq/1p1ppp2/p6b/3pnPpp/2P5/B3P3/P2QK1PP/RN1B2NR w q - 3 17,d1c2 g5g4 c2b3 h6e3,870,75,99,10527,middlegame oneMove,https://lichess.org/fixture271#41,
+F007k,rnb1k2r/p4pp1/Bpp1pn1p/N1bp4/5P1P/1P2PR2/P1PP4/1RB1Q1NK b kq - 1 17,e8g8 f3f1 c5d4 e1d1 e6e5 a2a3,1890,75,100,10564,endgame defensiveMove mateIn4,https://lichess.org/fixture272#42,Italian_Game Italian_Game_Classical_Variation
+F007l,r1bqk1nr/p1ppp1b1/Bpn2p2/6p1/4P2p/2N2PPP/PPPP4/R1BQK1NR w KQkq - 0 8,c3b5 h8h7,708,75,80,10601,opening quietMove,https://lichess.org/fixture273#43,
+F007m,rnbk1b1r/pp1p1ppp/2n1p3/1Qp3P1/2P2PP1/N7/PP1PP3/R1B1KBNR b KQ - 0 9,c6d4 e1d1 e6e5 b5b3,1728,75,81,10638,middlegame intermezzo oneMove,https://lichess.org/fixture274#44,
+F007n,rn1k2nr/pp3pp1/2p5/2bpp2p/PqP3bP/3PP1P1/3Q1P1R/RNB1KBN1 w Q - 2 12,g1h3 a7a5 c1a3 d8e7 h2g2 b4a4,2748,75,79,10675,endgame advantage,https://lichess.org/fixture275#45,
+F007o,rn2k1nr/3b2pB/1pp4p/p1b1p3/PP1q3p/7Q/2PPKPP1/RNB2R2 w kq - 4 22,h7e4 d7f5,2748,75,83,499,opening crushing intermezzo,https://lichess.org/fixture276#46,Italian_Game Italian_Game_Classical_Variation
+F007p,2b2b1r/rp1qnP2/pk2p1np/2p1N3/P1P1pPP1/8/RP1P2B1/2BK1QNR w - - 5 24,h1h2 e7f5 a4a5 b6c7,599,75,84,10749,middlegame mateIn2,https://lichess.org/fixture277#47,
+F007q,1rbqkbnr/1pppp3/8/pP3ppp/P2P1PnP/R4K2/2PNPNP1/2BQ1B1R w k - 0 15,f2d3 f8g7 d3b4 h8h7 b4d5 g7e5,2801,75,85,10786,endgame mateIn3 mateIn2,https://lichess.org/fixture278#48,
+F007r,r1k2b1r/1p1b4/3ppPpp/p1p5/N2PP1BP/1P2n3/P3KQ2/R5NR b - - 3 21,c8d8 g4e6,2748,75,80,500,opening mateIn4,https://lichess.org/fixture279#49,
+F007s,rnbk3r/1pp2ppp/p3pq2/3p4/2PP1n2/R5P1/1P1NP1BP/1NB1QR1K w - - 1 17,d2e4 b7b6 a3c3 f6f5,1565,75,87,10860,middlegame mateIn5,https://lichess.org/fixture280#10,Italian_Game Italian_Game_Classical_Variation
+F007t,rnQk1b1r/1bp2p2/p6p/1p1pp3/P2BPp1N/qP1P2PP/2PK4/RN3B1R b - - 1 18,d8c8 h1g1 a3b2 g3f4 c8d7 h4g6,2585,75,88,10897,endgame short,https://lichess.org/fixture281#11,
+F007u,r2qk1nr/1ppbp2p/p1Bp3b/5pp1/P2P4/4P2P/1PPN1PPR/RNBQK3 b Qkq - 2 9,d8b8 c6f3,1402,75,89,10934,opening oneMove defensiveMove,https://lichess.org/fixture282#12,
+F007v,1rbqkbnr/p1Bpp1p1/1pn4p/5p2/3P4/7P/PPP1PPP1/RN1QKBNR w KQk - 0 6,c7b6 g7g5 b6d8 h8h7,2422,75,90,10971,middlegame defensiveMove,https://lichess.org/fixture283#13,
+F007w,r1b3n1/p4kb1/n3pppr/1p1p3p/1Q1P2PP/N4P2/RBP1P2R/4KBN1 b - - 0 20,g7f8 h2h3 a6c7 e1d2 f8e7 e2e3,1240,75,91,11008,endgame quietMove advantage,https://lichess.org/fixture284#14,Italian_Game Italian_Game_Classical_Variation
+F007x,r1bq4/2ppkp1r/p7/1p2P1Np/1b4n1/2N1B1PB/PPP1P2P/R1Q1K2R b KQ - 4 13,d7d5 g5e4,2260,75,92,11045,opening intermezzo,https://lichess.org/fixture285#15,
+F007y,r1bqk1nr/nppp1N1p/4p3/p5p1/2P1PP2/b7/PP1P1KPP/RNBQ1B1R b kq - 1 7,d8f6 b2b4 a7b5 b1c3,1077,75,93,11082,middlegame advantage mateIn3,https://lichess.org/fixture286#16,
+F007z,1nbqkbnr/2p1p3/3p3p/1p1P1pp1/p1r1PPP1/1PNQ3B/P2K3P/R1B3NR w k - 0 16,g1e2 c8d7 b3a4 f5g4 c1b2 g5f4,2097,75,94,11119,endgame crushing,https://lichess.org/fixture287#17,
+F0080,r1bqkbnr/p1ppp2p/2n2p2/1p4p1/4P3/5P1P/PPPPQ1P1/RNB1KBNR b KQkq - 0 5,d7d6 b1c3,915,75,95,11156,opening mateIn2 short,https://lichess.org/fixture288#18,Italian_Game Italian_Game_Classical_Variation
+F0081,1rq1k3/pp2p1br/n5p1/P1pB1P1n/8/1PPb2PP/3P1P2/RNB1K1NR w KQ - 1 18,d5c4 e7e6 c4d3 a6c7,1935,75,96,11193,middlegame mateIn3,https://lichess.org/fixture289#19,
+F0082,rnbqkb1r/pp1ppp1p/5n2/2p3p1/8/7N/PPPPPPPP/R1BQKB1R w KQkq - 0 5,f2f4 b7b6 e2e4 e7e5 d2d3 e5f4,752,75,97,11230,endgame mateIn4 quietMove,https://lichess.org/fixture290#20,
+F0083,1n1qkbnr/rb1ppppp/8/p1p5/1p1P1BP1/1PN2P2/P1P1P2P/R2QKBNR w KQk - 0 7,g4g5 b8a6,1772,75,98,11267,opening mateIn5,https://lichess.org/fixture291#21,
+F0084,1n1q1bnr/N1pkp1pp/3pb3/p4p2/P1B4P/4P3/1PPP1PP1/R1BQK1NR b KQ - 0 8,e6d5 c4f1 d8c8 c2c4,2792,75,99,11304,middlegame short crushing,https://lichess.org/fixture292#22,Italian_Game Italian_Game_Classical_Variation
+F0085,r1bqkb1r/2p1p1pp/1pn4n/pP1p4/N5p1/B2PP2B/P1P1KP1P/R2Q2NR b kq - 0 10,e7e5 a1b1 a8a7 h3f1 c8f5 a4c5,1610,75,100,11341,endgame oneMove,https://lichess.org/fixture293#23,
+F0086,r1bqk1nr/2p3pp/1p2p3/pQb2p1P/P3p1n1/8/1PPP1P2/RNB1KBNR b KQkq - 1 17,e8f7 f2f3,2630,75,80,11378,opening defensiveMove mateIn4,https://lichess.org/fixture294#24,
+F0087,2b1k1nr/1Bqpp3/3B1p1b/1p4pp/3P2P1/2P4P/5P2/RNnK2NR w k - 0 17,d1c1 e8f8 a1a3 c7c4,1447,75,81,11415,middlegame quietMove,https://lichess.org/fixture295#25,
+F0088,1rbq1bn1/p1ppp1k1/1p4pr/3n3p/QPP1P1p1/3P1P2/P2BB2P/RN2K1NR b KQ - 3 14,d7d6 e1f1 h6h8 a4a3 c7c6 b1c3,2467,75,82,11452,endgame intermezzo oneMove,https://lichess.org/fixture296#26,Italian_Game Italian_Game_Classical_Variation
+F0089,r4k1r/p1q2N2/npp1b1p1/2bpP2p/1P3Pn1/P1P1P3/1BQN2PP/R3KB1R w KQ - 1 19,b2c1 h5h4,1284,75,83,11489,opening advantage,https://lichess.org/fixture297#27,
+F008a,r1b1kbnr/1pppq1pp/2n1pp2/p4P2/3P4/P6N/1PP1P1PP/RNBQKB1R w KQkq - 1 6,c1h6 c6d4 e1d2 b7b6,2304,75,84,11526,middlegame crushing intermezzo,https://lichess.org/fixture298#28,
+F008b,r1b1kbnr/ppqppp1p/P1n5/2p3p1/R6P/5PR1/1PPPP1P1/1NBQKBN1 b kq - 0 9,f7f6 d2d4 c6b8 h4g5 g8h6 a4a1,1122,75,85,11563,endgame mateIn2,https://lichess.org/fixture299#29,
+F008c,rnbqkb1r/p2p3p/4pB1n/1pP3p1/8/P6N/2PPPPPP/RN1QKB1R b Kkq - 1 8,d8a5 d1c1,2142,75,79,11600,opening mateIn3 mateIn2,https://lichess.org/fixture300#30,Italian_Game Italian_Game_Classical_Variation
+F008d,4rb1r/p2kp3/q2B2n1/3n1p1p/1pb2PPp/P1p4B/2Q1PK2/RN4NR b - - 1 24,e8c8 c2e4 c3c2 f2f3,2142,75,87,499,middlegame mateIn4,https://lichess.org/fixture301#31,
+F008e,1rb2bnr/p4kpp/n2pp1q1/1pp2p1Q/P2PPP2/R1N4B/1PP4P/2B1K1NR w - - 3 14,g1e2 d6d5 h3g2 f7f6 c3a2 g6g5,599,75,88,11674,endgame mateIn5,https://lichess.org/fixture302#32,
+F008f,r1bq1k1r/2p3pp/2n2n2/pBPp4/4pNpP/1P6/P1NP1R2/RQB2K2 w - - 0 19,c1a3 c6e5,2801,75,89,11711,opening short,https://lichess.org/fixture303#33,
+F008g,1rb3nr/pp1kpp1Q/6p1/n1pP4/P1P1Pq2/7P/1P3P2/1RB1K1NR b K - 0 20,f4d6 c1d2 d6e5 h7g6,2142,75,80,500,middlegame oneMove defensiveMove,https://lichess.org/fixture304#34,Italian_Game Italian_Game_Classical_Variation
+F008h,r1b1kbnr/3q1ppp/pppp4/4p3/1n3PP1/NPP4N/PR1PP2P/2BQKB1R w Kkq - 0 9,e2e3 a8a7 e1e2 g8e7 h1g1 e5f4,959,75,91,11785,endgame defensiveMove,https://lichess.org/fixture305#35,
+F008i,rnk4r/1bpp1pbp/p3p1p1/1p1NPnB1/PP6/5NPP/2P1PPR1/R2QKB2 w Q - 6 14,d5e7 f5e7,1979,75,92,11822,opening quietMove advantage,https://lichess.org/fixture306#36,
+F008j,1n1q1k1r/2r2p1p/1np1bp2/pp4p1/3P4/RP3Q2/2P1PPPP/2b1KBR1 w - - 10 16,f3e3 f8e8 a3a1 c6c5,797,75,93,11859,middlegame intermezzo,https://lichess.org/fixture307#37,
+F008k,3k1bnr/3qpppp/2pp4/1p2n1P1/5P2/r2b2KP/PBP1P2R/2RQ1BN1 b - - 1 15,a3a4 b2a1 d7a7 f4f5 a4a2 c2c3,1817,75,94,11896,endgame advantage mateIn3,https://lichess.org/fixture308#38,Italian_Game Italian_Game_Classical_Variation
+F008l,r3k1n1/1pq1ppB1/pQ1p2pr/1bp5/P7/1P1Pn1P1/3KPP1P/RN3BNR w - - 1 18,g1h3 c5c4,634,75,95,11933,opening crushing,https://lichess.org/fixture309#39,
+F008m,rnb1kbnr/ppp1p3/6pp/1q1p1p2/4P1P1/2P2N2/PP1P1P1P/RNB1KBR1 b Qkq - 1 13,h8h7 b2b4 b5c6 e1e2,1654,75,96,11970,middlegame mateIn2 short,https://lichess.org/fixture310#40,
+F008n,rnbqkbnr/ppp2pp1/3pp3/7p/P5PP/2P2P2/1P1PP2R/RNBQKBN1 b Qkq - 0 6,a7a5 g4h5 e8e7 g1h3 c7c6 d2d4,2674,75,97,12007,endgame mateIn3,https://lichess.org/fixture311#41,
+F008o,r1b1k2r/p4p2/1p1p4/5nBp/1nP1P1p1/2N5/PPPQNPPP/R1K2B1R w kq - 2 18,g5e3 c8e6,1492,75,98,12044,opening mateIn4 quietMove,https://lichess.org/fixture312#42,Italian_Game Italian_Game_Classical_Variation
+F008p,rn1qkbn1/pbppppp1/8/6B1/1pPP2Pr/1P2K2P/P3P3/RN1Q1BN1 b q - 2 13,f7f5 a2a3 e7e6 d4d5,2512,75,99,12081,middlegame mateIn5,https://lichess.org/fixture313#43,
+F008q,r1bqk1nr/pppp1p1p/n2bp1p1/8/2P5/N2P1P2/PP2P1PP/R1BQKBNR w KQkq - 1 5,c1e3 a8b8 e3f2 e8e7 g2g4 b7b5,1329,75,100,12118,endgame short crushing,https://lichess.org/fixture314#44,
+F008r,rn2kbnr/4p1p1/1pp1qp1p/p2p1b2/Q7/P1NPP1P1/1PPK1P1P/RNB2BR1 w kq - 0 11,f1h3 e6d7,2349,75,80,12155,opening oneMove,https://lichess.org/fixture315#45,
+F008s,r1b2knr/5p1p/p1np2pP/2p3P1/qpP1P3/P2P1p2/3N3Q/R1BBK1R1 w - - 0 23,h2e2 f8e7 e2g2 a4c2,1166,75,81,12192,middlegame defensiveMove mateIn4,https://lichess.org/fixture316#46,Italian_Game Italian_Game_Classical_Variation
+F008t,rnbqkbnr/3p3p/p3p1p1/1pp2p2/P7/N6N/1PPPPPPP/R1BQKB1R w Kkq - 0 8,b2b3 f8d6 f2f3 c5c4 h3g1 g8e7,2186,75,82,12229,endgame quietMove,https://lichess.org/fixture317#47,
+F008u,1nb1kb1r/rp1p1ppp/4p2P/p1p5/P3P2P/8/RqPP1P1R/1NBQK1NB w k - 0 11,d2d4 b2a1,1004,75,83,12266,opening intermezzo oneMove,https://lichess.org/fixture318#48,
+F008v,1rbqk3/p1p1p2r/1p6/2Pp3P/3K4/P1P2p2/3PBn1P/RN1Q2NR b - - 0 17,e8f8 c3c4 d8d6 h2h3,2024,75,84,12303,middlegame advantage,https://lichess.org/fixture319#49,
+F008w,r1b1kb1r/pp1npppn/2p5/B2p3p/Q1P5/1P1P4/P2NPPPP/RN2KB1R b KQkq - 2 11,d5d4 e1d1 h8g8 h2h4 g7g6 e2e4,841,75,85,12340,endgame crushing intermezzo,https://lichess.org/fixture320#10,Italian_Game Italian_Game_Classical_Variation
+F008x,r1bqkbn1/ppppp1pr/n7/5p1p/7N/1QP4P/PP1PPPP1/RNB1KB1R w KQq - 4 6,b1a3 d7d6,1861,75,86,12377,opening mateIn2,https://lichess.org/fixture321#11,
+F008y,rnbqkb1r/p1pppp2/7p/1p1n2p1/PP5P/3P1P2/2PBP1P1/RN1QKBNR w KQkq - 0 7,e2e3 h8g8 f3f4 c8b7,679,75,87,12414,middlegame mateIn3 mateIn2,https://lichess.org/fixture322#12,
+F008z,r1bqkb1r/1ppppppp/p1n3n1/8/2PP1B2/2N1P3/PP3PPP/R2QKBNR b KQkq - 0 7,c6a5 d1b1 f7f6 h2h4 c7c5 f4e5,1699,75,88,12451,endgame mateIn4,https://lichess.org/fixture323#13,
+F0090,r3kbnr/4qp1p/Pp1p4/2p1p1p1/4P3/2P3PP/P2P1P2/RNBQK1NR b KQkq - 0 14,e7b7 h1h2,2719,75,89,12488,opening mateIn5,https://lichess.org/fixture324#14,Italian_Game Italian_Game_Classical_Variation
+F0091,r1bb1kn1/pp3B2/n1p5/3p1qpr/1P1P1QP1/4p3/P1PNPP1P/R1B1KR2 w - - 3 19,a2a4 c6c5 c1b2 h5h2,1536,75,79,12525,middlegame short,https://lichess.org/fixture325#15,
+F0092,r2nkbnr/pppbp2p/1P4p1/3p1pB1/3P2P1/P6N/1Q2PP1P/RN2KB1R b kq - 1 14,f8g7 a3a4 g7h6 e1d1 d7c8 f1g2,1536,75,91,499,endgame oneMove defensiveMove,https://lichess.org/fixture326#16,
+F0093,rnbqkbnr/p1ppp3/1p3ppp/8/3PP3/PPN5/R1P2PPP/2BQKBNR w Kkq - 0 7,d1h5 c8b7,599,75,92,12599,opening defensiveMove,https://lichess.org/fixture327#17,
+F0094,1n2kr2/rbB2ppp/Bpp2q2/2bp4/1P1nP3/P4N2/2PQ1PPP/R4RK1 b - - 1 16,d4f5 d2d4 f5e3 f2e3,2801,75,93,12636,middlegame quietMove advantage,https://lichess.org/fixture328#18,Italian_Game Italian_Game_Classical_Variation
+F0095,rnb2b1r/1p1k1p1p/p3pn2/3p2p1/1PP1B1Q1/3pP1PP/RP3P2/2BK2NR w - - 1 18,e4g6 d7e7 g4e2 e7d6 c1d2 b7b5,1536,75,80,500,endgame intermezzo,https://lichess.org/fixture329#19,
+F0096,r1bqkb1r/1p1p1p1p/p1n4n/4p1p1/Bp2PPP1/7N/PPPP3P/RNBK3R b kq - 0 11,d7d5 a4b3,2556,75,95,12710,opening advantage mateIn3,https://lichess.org/fixture330#20,
+F0097,r1q1kb1r/pbppppp1/np5n/7p/PP6/3P1P2/2PQP1PP/RNB1KBNR b KQkq - 4 7,c8b8 b4b5 b8d8 a4a5,1374,75,96,12747,middlegame crushing,https://lichess.org/fixture331#21,
+F0098,r2qkbnr/pb1pp1pp/n4p2/1pp5/1P6/2P1PP1P/P2P1KP1/RNBQ1BNR b kq - 0 6,c5b4 d1b3 a8c8 f1b5 f6f5 b5d7,2394,75,97,12784,endgame mateIn2 short,https://lichess.org/fixture332#22,Italian_Game Italian_Game_Classical_Variation
+F0099,3q1bnr/pr2p3/Np1p1pkp/1np3p1/2P3P1/1Q1PPR1N/PP2BP1P/R1B2K2 w - - 1 21,f3f4 b5c7,1211,75,98,12821,opening mateIn3,https://lichess.org/fixture333#23,
+F009a,rn3bnr/p2p1k2/b1p1p1pp/1pP5/QP2p3/3PP3/P4KPP/RNB2B1R w - - 1 18,f2g3 a6b7 a4a7 b8a6,2231,75,99,12858,middlegame mateIn4 quietMove,https://lichess.org/fixture334#24,
+F009b,r1bqkbn1/p1p1ppr1/2n3PR/3p4/Pp1P2P1/5P2/1PPKP3/RNBQ1BN1 b q - 0 10,a7a5 b2b3 d8d6 c1a3 e7e5 c2c4,1048,75,100,12895,endgame mateIn5,https://lichess.org/fixture335#25,
+F009c,2qnkb1r/rpp1pnp1/3p2P1/p1BP1p1p/P4P2/1PN5/2P1P1bP/R1Q1KBNR w K - 3 16,c5b4 h8h6,2068,75,80,12932,opening short crushing,https://lichess.org/fixture336#26,Italian_Game Italian_Game_Classical_Variation
+F009d,rnb1kbnr/pp1pp1p1/2p4p/1q3p2/P6P/NP3P2/2PPP1P1/R1BQKBNR w KQkq - 1 6,a1a2 a7a5 d2d3 e8f7,886,75,81,12969,middlegame oneMove,https://lichess.org/fixture337#27,
+F009e,1nb1kb1r/1q3p1p/r2n1B2/ppp5/P1p5/NP1P1N1P/3KPPP1/2RQ1BR1 w k - 4 15,d3d4 b7a7 d1e1 f8g7 g2g4 g7h6,1906,75,82,13006,endgame defensiveMove mateIn4,https://lichess.org/fixture338#28,
+F009f,rn2b1n1/4pk2/pP2N1pr/2p1bp1p/1PP5/BR2P3/3P1P1P/1N1QKRq1 w - - 7 21,d1c2 h6h7,723,75,83,13043,opening quietMove,https://lichess.org/fixture339#29,
+F009g,r1bk2n1/p4pn1/6Nb/P1p1prPp/Rp1q2P1/1PpPPP2/4Q3/2B1KB1R b K - 1 22,g7e8 g5h6 d4d7 c1a3,1743,75,84,13080,middlegame intermezzo oneMove,https://lichess.org/fixture340#30,Italian_Game Italian_Game_Classical_Variation
+F009h,rn3b1r/2p1pkp1/2b2n2/p2p1p1p/Q1p1P3/P2B1P1P/3R2P1/1NB1K1NR b - - 0 15,c6e8 a4b4 d5d4 e1f1 e8c6 g2g4,2763,75,85,13117,endgame advantage,https://lichess.org/fixture341#31,
+F009i,1rb2kn1/1pp4r/2np2qP/p4p1P/P1P3P1/2Qp1N2/P3P1R1/R2K1BN1 w - - 3 23,c3f6 g8f6,1581,75,86,13154,opening crushing intermezzo,https://lichess.org/fixture342#32,
+F009j,r1bqkbnr/ppn4p/2p3p1/3Pp3/2PP1P1B/P4K2/1P2N1PP/RN3B1R b k - 2 19,g8e7 h4g5 c8h3 e2g3,2601,75,87,13191,middlegame mateIn2,https://lichess.org/fixture343#33,
+F009k,2b1kbn1/1p1pppp1/8/8/RnB1PP1r/1QP3K1/1q1P2PP/6NR b - - 2 18,e7e6 a4a3 h4h2 b3b2 b7b6 c4f1,1418,75,88,13228,endgame mateIn3 mateIn2,https://lichess.org/fixture344#34,Italian_Game Italian_Game_Classical_Variation
+F009l,2b1kb1r/prp1qp1p/4pnp1/2Bp4/pP6/3P2PP/R1P1K3/1N1Q1BNR w k - 0 14,c5f2 e8d8,2438,75,89,13265,opening mateIn4,https://lichess.org/fixture345#35,
+F009m,rn1r4/ppp1pn1p/b3kb2/3p2p1/PP3P1P/2QP2PN/R7/2B1K1NR w - - 3 24,c3d4 e6f5 e1d1 f5g4,1256,75,90,13302,middlegame mateIn5,https://lichess.org/fixture346#36,
+F009n,1r1k2nr/pb1p3p/2p1pp2/3N1P2/2BP1b2/4qQp1/PPPB2PP/4RKNR b - - 1 19,g3h2 d5b4 e3e4 b4d3 c6c5 d2c1,2276,75,91,13339,endgame short,https://lichess.org/fixture347#37,
+F009o,1rbqk1nb/p1p2r1B/n2p4/1P2p3/1P6/P3PN2/N2P1PPR/R1BQ1K2 w - - 1 19,h7d3 e8d7,1093,75,92,13376,opening oneMove defensiveMove,https://lichess.org/fixture348#38,Italian_Game Italian_Game_Classical_Variation
+F009p,r3qbr1/3p4/pp1k1ppn/2pBp1Np/2P1P1PP/NP3R2/RPQP1P2/2BK4 w - - 3 23,c2b1 a8a7 d5g8 f6f5,2113,75,93,13413,middlegame defensiveMove,https://lichess.org/fixture349#39,
+F009q,r1b1kbnr/pppnpp1p/6p1/2qp4/1P3P2/6PP/P1PPP3/RNBQKBNR w KQkq - 1 7,b4b5 g8f6 f4f5 c5c6 b5c6 d7b6,930,75,79,13450,endgame quietMove advantage,https://lichess.org/fixture350#40,
+F009r,1rb1kbnr/q2pp1p1/2B5/ppp2pPp/P1P2P2/NP1P3P/nBR1P3/3Q1KNR w k - 3 18,b2c3 a7c7,930,75,95,499,opening intermezzo,https://lichess.org/fixture351#41,
+F009s,1nbqkb2/rp1ppp1p/3r4/p5pQ/P4P2/2pPP1PN/R1P4P/2B1KB1R b K - 1 13,d6h6 h5g6 d7d5 f1e2,599,75,96,13524,middlegame advantage mateIn3,https://lichess.org/fixture352#42,Italian_Game Italian_Game_Classical_Variation
+F009t,r3kbn1/pp2ppr1/1n3q1p/1Ppp4/3PP1bP/2P4R/P4PP1/RN1QKBN1 b Qq - 4 13,f6e5 a2a3 e5c7 d1c2 g8f6 a1a2,2801,75,97,13561,endgame crushing,https://lichess.org/fixture353#43,
+F009u,r1q2bn1/4p1p1/p4kp1/5P2/n4P1R/1PP1P2N/P2P2b1/RNB1KB2 w - - 7 19,f1d3 g2b7,930,75,80,500,opening mateIn2 short,https://lichess.org/fixture354#44,
+F009v,rnbq1b2/1pp1p3/1k2r2n/pB5Q/P2P1BP1/2P1p2P/R3Np2/1N1K3R w - - 0 24,h5e5 h6f7 h3h4 e6d6,1950,75,99,13635,middlegame mateIn3,https://lichess.org/fixture355#45,
+F009w,1rb4r/5knp/p2b2pP/PpPp1p2/2pP3N/4PPPR/1B1N2B1/R2QK3 w Q - 3 23,b2a3 b8b7 d1a4 b7e7 h6g7 f7g7,768,75,100,13672,endgame mateIn4 quietMove,https://lichess.org/fixture356#46,Italian_Game Italian_Game_Classical_Variation
+F009x,rnb1kbn1/1p2pp2/p6r/2pp3p/P5P1/6qN/NPPPP2P/R1BQKBR1 w q - 0 13,h3f2 g3h2,1788,75,80,13709,opening mateIn5,https://lichess.org/fixture357#47,
+F009y,r1bqk1nr/1pp1ppbp/2np4/1N6/1p4P1/3P4/P1P1PP1P/R2QKBNR w KQkq - 0 8,h2h3 c8e6 a1c1 g7h6,605,75,81,13746,middlegame short crushing,https://lichess.org/fixture358#48,
+F009z,rnbqk1r1/p1ppppbp/6pn/1p6/1P6/2PP3N/PB2PPPP/RNQ1KB1R b KQq - 2 6,c7c5 c1d2 c8a6 g2g3 g7e5 d2g5,1625,75,82,13783,endgame oneMove,https://lichess.org/fixture359#49,
+F00a0,1r2kb1r/3qp1p1/3p1p1p/pNQ1Pn2/P1P2Pb1/3n1NPP/1PPK2B1/1RB2R2 b k - 4 18,e8f7 b5d4,2645,75,83,13820,opening defensiveMove mateIn4,https://lichess.org/fixture360#10,Italian_Game Italian_Game_Classical_Variation
+F00a1,r1b1qk2/Np3N1p/pP5n/2p1pp2/8/B2P2rP/nQ2PP2/1R2KB1R w - - 0 24,h3h4 f5f4 b2b3 h6g4,1463,75,84,13857,middlegame quietMove,https://lichess.org/fixture361#11,
+F00a2,1rbqkbnr/pp1ppppp/2p5/1Pn5/2P5/7N/P2PPPPP/RNBQKBR1 b Qk - 0 5,e7e6 d1c2 c5a4 e2e3 a7a6 g1h1,2483,75,85,13894,endgame intermezzo oneMove,https://lichess.org/fixture362#12,
+F00a3,r1bqkb1r/1pp1pppp/n7/8/3pn1P1/4PQ1N/PPPP1P1P/RNB1K2R w Qkq - 0 8,h3g5 e4c3,1300,75,86,13931,opening advantage,https://lichess.org/fixture363#13,
+F00a4,3nk1nr/rp2B2p/1q3P1b/3p2p1/PP1P1PP1/1pPb3P/3K4/RN3BNR b - - 2 24,a7a4 d2e1 g5f4 a1a4,2320,75,87,13968,middlegame crushing intermezzo,https://lichess.org/fixture364#14,Italian_Game Italian_Game_Classical_Variation
+F00a5,rnbqk2r/pppp1p2/5n1p/2b1p1p1/3P3P/P5P1/1PP1PP2/RNBQKBNR b KQkq - 0 6,c7c6 d1d2 f6h7 d4c5 d8a5 f1h3,1138,75,88,14005,endgame mateIn2,https://lichess.org/fixture365#15,
+F00a6,1nbqkbnr/rp1pp2p/5pp1/p1p5/Q1P4P/5N2/PP1PPPP1/RNB1KB1R w KQk - 0 7,h1h2 h7h6,2158,75,89,14042,opening mateIn3 mateIn2,https://lichess.org/fixture366#16,
+F00a7,1r1qkbnr/pb2p3/4npp1/1Ppp1P2/1P6/P2P2PB/4P1NP/RNBQ1K1R w - - 3 19,g2e1 e8f7 d1d2 h8h3,975,75,90,14079,middlegame mateIn4,https://lichess.org/fixture367#17,
+F00a8,1rbq1r2/p1pk3p/n1N1pbpn/1p1p1p2/PPPP1P1P/2RQ4/3BPKP1/5BNR b - - 9 18,d7c6 f2e1 c8d7 e2e3 f6h8 e1f2,1995,75,91,14116,endgame mateIn5,https://lichess.org/fixture368#18,Italian_Game Italian_Game_Classical_Variation
+F00a9,1rb1k1nr/2pnq3/3pP1Np/pp4p1/1P2P1PP/NP6/P2Q1PB1/2KR3R w - - 1 20,d2f4 e7e6,812,75,92,14153,opening short,https://lichess.org/fixture369#19,
+F00aa,r1bq1b1r/1pppk1pp/p1n5/2P1p2P/P3P3/3B4/1P1P2P1/RNBK2NR b - - 0 16,d7d6 d1c2 h7h6 c2d1,1832,75,93,14190,middlegame oneMove defensiveMove,https://lichess.org/fixture370#20,
+F00ab,rn2kbn1/2pp1qp1/2b5/Pp2p2r/2B1PpPp/P1P5/3PKP1P/RNBQ2NR b q - 0 14,e8e7 c4b3 f7c4 e2e1 d7d5 a3a4,650,75,94,14227,endgame defensiveMove,https://lichess.org/fixture371#21,
+F00ac,2bqk1r1/r1pnpnbp/1p3pp1/3p1P2/p1QP3P/2N1P1P1/PPPK4/R1B2BNR w - - 2 13,c3b5 g7h8,1670,75,95,14264,opening quietMove advantage,https://lichess.org/fixture372#22,Italian_Game Italian_Game_Classical_Variation
+F00ad,1rbqkb2/2pp1p1r/1pn3p1/p3p2n/P2PPB2/2P1K2P/1P3P1P/RN1Q1BNR w - - 0 13,d1b3 f8h6 e3d2 h5g3,2690,75,96,14301,middlegame intermezzo,https://lichess.org/fixture373#23,
+F00ae,rnkq1bnr/1bp1pp2/pp4pp/8/2PP2P1/8/PP2PP1P/RNB1KBNR w KQ - 1 8,b1c3 c7c5 d4d5 d8d5 g1f3 e7e5,1507,75,97,14338,endgame advantage mateIn3,https://lichess.org/fixture374#24,
+F00af,1n1k1bnr/1b2q3/rpp2pp1/2p1p3/1PPP1NPp/5P2/PQ2P2P/RNB1K2R w KQ - 0 15,b2c2 e7d7,2527,75,79,14375,opening crushing,https://lichess.org/fixture375#25,
+F00ag,rnb1kbnr/pp3pp1/1qppp3/7p/P5P1/4R3/1PPPPP1P/1NBQKBNR w Kkq - 0 8,e3g3 b6a6 f2f4 e6e5,2527,75,99,499,middlegame mateIn2 short,https://lichess.org/fixture376#26,Italian_Game Italian_Game_Classical_Variation
+F00ah,r1bqkb1r/ppppp3/n4npp/5p2/3P2P1/4B3/PPP1PP1P/R1QNKBNR b KQkq - 1 6,f6d5 g1f3 f5g4 f3d2 d5c3 b2b3,599,75,100,14449,endgame mateIn3,https://lichess.org/fixture377#27,
+F00ai,rnbqk1nr/p2pp3/1p4pb/5p1p/1Pp3P1/2P4B/PB1PPP1P/RN1QK1NR w kq - 2 8,b1a3 b6b5,2801,75,80,14486,opening mateIn4 quietMove,https://lichess.org/fixture378#28,
+F00aj,rnbqkbnr/1p1pp1p1/2p5/p6p/2P2pP1/3P2Q1/PP2PP1P/RNB1KBNR b KQkq - 0 6,d8c7 g1f3 b7b6 f3g1,2527,75,80,500,middlegame mateIn5,https://lichess.org/fixture379#29,
+F00ak,rnb1kbnr/ppp1p1pp/3pq3/8/P2P1p2/6P1/1PP1PP1P/RNBQKBNR b KQkq - 2 6,b8a6 d1d2 b7b5 c2c3 h7h5 d2c2,1345,75,82,14560,endgame short crushing,https://lichess.org/fixture380#30,Italian_Game Italian_Game_Classical_Variation
+F00al,1rb2b1r/1np1kqpp/p2pp2n/2P2p2/pQ1P2PP/2NNP3/1P3P2/R1BK1B1R b - - 2 16,e6e5 g4g5,2365,75,83,14597,opening oneMove,https://lichess.org/fixture381#31,
+F00am,r1bqkbnr/pp1ppppp/8/2p5/P4P2/3BP3/1PPP2PP/RNBQK1NR w KQkq - 0 5,e3e4 d8a5 g1f3 b7b6,1182,75,84,14634,middlegame defensiveMove mateIn4,https://lichess.org/fixture382#32,
+F00an,rn4nr/p1pkp3/7b/1p1q1ppp/P1Pp4/1PN2NP1/3PPP1P/R1BQK1R1 w Q - 0 12,g3g4 c7c5 g1h1 d4c3 d2d3 a7a5,2202,75,85,14671,endgame quietMove,https://lichess.org/fixture383#33,
+F00ao,1n1qkb1r/r3pp2/p6p/1pppNbp1/3Q1PRP/4P3/PPP5/RNB1KB2 b Qk - 4 15,a6a5 b1a3,1020,75,86,14708,opening intermezzo oneMove,https://lichess.org/fixture384#34,Italian_Game Italian_Game_Classical_Variation
+F00ap,2rqkb2/1pp1p2r/B1n2p2/3p1bp1/1pPP2np/B4PPP/P7/RN2KR2 w - - 2 23,h3g4 c6e5 c4c5 f5b1,2040,75,87,14745,middlegame advantage,https://lichess.org/fixture385#35,
+F00aq,3q1bnr/rpp1p3/3k4/pPnp1b1p/P2PBpPP/4P3/R1P2P1R/1NQ1K1N1 b - - 4 16,f5e4 a2a1 f8g7 f2f3 d8e8 c2c3,857,75,88,14782,endgame crushing intermezzo,https://lichess.org/fixture386#36,
+F00ar,r1bq1b1r/pppnn1pk/3p4/4pp1p/P7/RPPPB3/4PPPP/1NQ1KBNR w K - 4 11,c1d1 a7a5,1877,75,89,14819,opening mateIn2,https://lichess.org/fixture387#37,
+F00as,rq2kb1r/2p1ppnp/p1n4Q/1p3b2/1PPPp2p/N4P2/P3N1P1/R1B1KB1R w KQkq - 3 16,h6h5 g7e6 c1f4 b8a7,694,75,90,14856,middlegame mateIn3 mateIn2,https://lichess.org/fixture388#38,Italian_Game Italian_Game_Classical_Variation
+F00at,rn2k3/p2p1pb1/b2p1npr/1pq5/2P1PP1p/3P3N/Pp4PP/2RQKB1R w q - 2 22,d1g4 f6h5 e4e5 b8c6 c4b5 c5c2,1714,75,91,14893,endgame mateIn4,https://lichess.org/fixture389#39,
+F00au,5Bnr/r1pkpb2/2nq2p1/pP1p1p1p/3P1P1P/5N1R/1PPKP1P1/RN1Q1B2 w - - 1 14,d1c1 c6d4,2734,75,92,14930,opening mateIn5,https://lichess.org/fixture390#40,
+F00av,2bqkbnr/2pppppp/npr5/p7/1P3P2/N5PN/PBPPP2P/R2QKB1R b KQk - 0 6,g8h6 h3f2 e7e5 b2d4,1552,75,93,14967,middlegame short,https://lichess.org/fixture391#41,
+F00aw,1rbqkb1r/p4ppp/1p2p3/3p4/3PnP2/1NpQ2P1/P1P1P2P/RNB1KB1R b KQk - 0 13,h7h6 b3c5 d8d6 g3g4 d6c6 d3g3,2572,75,94,15004,endgame oneMove defensiveMove,https://lichess.org/fixture392#42,Italian_Game Italian_Game_Classical_Variation
+F00ax,r1b4r/pp2k1p1/2P1pn2/1Pn4p/3P2p1/1Q3P2/P3P2P/3RKBNR w K - 3 20,b3d3 b7c6,1389,75,95,15041,opening defensiveMove,https://lichess.org/fixture393#43,
+F00ay,r1b2r2/2Qnp1k1/p6b/3p1ppp/P1PqN1nP/8/1P2PPB1/R1B1K1NR w KQ - 1 20,f2f4 g7h7 g2h3 d7c5,2409,75,96,15078,middlegame quietMove advantage,https://lichess.org/fixture394#44,
+F00az,r1b1k2r/p1pp1p2/2n1pn1p/1p4p1/2PqP1P1/P3BP1B/1P2NK2/RN1Q2R1 w kq - 1 14,e2c3 d4b6 c3e2 f6g4 f2e1 f7f6,1227,75,97,15115,endgame intermezzo,https://lichess.org/fixture395#45,
+F00b0,2rqkbr1/2pnp1p1/P3bp2/3P2B1/P2n3p/1Q6/RP1KN1P1/1N3B1R b - - 1 19,d4c6 b3e3,2247,75,98,15152,opening advantage mateIn3,https://lichess.org/fixture396#46,Italian_Game Italian_Game_Classical_Variation
+F00b1,r3kb1r/q3pp1p/2p1b3/p1pp1Pp1/Qn4n1/7P/P2PP2R/1RBK1BN1 w q - 4 22,d2d3 a7c7 h3g4 f7f6,1064,75,99,15189,middlegame crushing,https://lichess.org/fixture397#47,
+F00b2,r1b1kbnr/1p1p3p/nq6/2p1p1P1/p1PP3P/NP4p1/P3P1B1/R1BQ1KNR b kq - 2 11,a6c7 d1d3 a8a7 h1h2 g8h6 a3c2,2084,75,100,15226,endgame mateIn2 short,https://lichess.org/fixture398#48,
+F00b3,r2qk1nr/1p1np1b1/p1ppPp2/6pp/1PP5/7P/PB1PP1PK/RN3BNR w - - 0 17,b1c3 e8f8,902,75,80,15263,opening mateIn3,https://lichess.org/fixture399#49,
+F00b4,rn2kbnr/p3p1pp/2q5/1ppp4/3P2bP/NP3p2/P1P1PP2/R1BQKBNR w kq - 0 11,f1g2 c6b7 c1f4 c5d4,1922,75,79,15300,middlegame mateIn4 quietMove,https://lichess.org/fixture400#10,Italian_Game Italian_Game_Classical_Variation
+F00b5,rn2k1nr/p1p4p/3p4/1bP1pPP1/8/N2qP3/PP6/1RBQKBNR b kq - 0 21,d3d2 c1d2 e8f7 d1c1 a7a5 f5f6,1922,75,82,499,endgame mateIn5,https://lichess.org/fixture401#11,
+F00b6,rn1q2r1/p1pk2pp/b4p2/P3p3/1p1b2P1/1PQPP3/2R1NP1P/2B1KB1R b K - 0 17,h7h6 c2d2,599,75,83,15374,opening short crushing,https://lichess.org/fixture402#12,
+F00b7,1nr3n1/rb1p3p/pppk4/P3ppPN/R2B2PP/2PP2R1/1PQ1P3/4KB1N b - - 1 23,b6a5 f1g2 f5g4 g5g6,2801,75,84,15411,middlegame oneMove,https://lichess.org/fixture403#13,
+F00b8,rn1qkbnr/p3p2p/b4pp1/1ppp4/7P/N3KP2/PPPPP1P1/R1B1QBNR w kq - 0 7,a3c4 b5b4 e1d1 b8d7 c4b6 f8g7,1922,75,80,500,endgame defensiveMove mateIn4,https://lichess.org/fixture404#14,Italian_Game Italian_Game_Classical_Variation
+F00b9,rnbqkb1r/p1ppp2p/5pp1/1p3n2/P5P1/4PP2/1PPP3P/RNBQKBNR w KQkq - 1 6,a4b5 g6g5,739,75,86,15485,opening quietMove,https://lichess.org/fixture405#15,
+F00ba,2bq1bnr/2Q3pp/2pp1p2/4k3/1P5P/r7/P1P1PPP1/R2NKBN1 b Q - 1 19,e5d4 d1b2 c8e6 b2c4,1759,75,87,15522,middlegame intermezzo oneMove,https://lichess.org/fixture406#16,
+F00bb,rn3knr/7p/p1pp1b1P/1p2p3/5pPR/R1QbPP1B/2P5/2N1K1N1 b - - 1 24,b8d7 g4g5 f8e7 a3a6 e7f8 c3c4,2779,75,88,15559,endgame advantage,https://lichess.org/fixture407#17,
+F00bc,rn2k1nr/pppb2p1/3bp3/5p1p/1P1Pp2P/5P2/PBPQN2q/RN2KB2 b Qkq - 0 11,h2g2 b2c1,1596,75,89,15596,opening crushing intermezzo,https://lichess.org/fixture408#18,Italian_Game Italian_Game_Classical_Variation
+F00bd,r5nr/2pqppb1/p1k3pB/1pp4p/P5bN/6Q1/1P2PPPP/1R2KBR1 w - - 1 20,g3g4 c5c4 g2g3 d7e8,2616,75,90,15633,middlegame mateIn2,https://lichess.org/fixture409#19,
+F00be,rnb1kb1r/3ppppp/pq5n/1pp5/P6P/4P2N/RPPP1PP1/1NBQKB1R w Kkq - 4 6,b2b3 b6a5 g2g4 b5a4 a2b2 a5c7,1434,75,91,15670,endgame mateIn3 mateIn2,https://lichess.org/fixture410#20,
+F00bf,2b1kbr1/2q1ppn1/1p1p2p1/rNp3Q1/1B2n2P/3P1P2/P1P1P1PR/2K1RBN1 b - - 0 20,a5a4 g5f6,2454,75,92,15707,opening mateIn4,https://lichess.org/fixture411#21,
+F00bg,r7/pbpnkr1p/1p4pn/3p4/P2N2p1/1P2P3/1BPP1P1P/R2Q1RKB w - - 2 21,h1g2 h6f5 b2c1 a8g8,1271,75,93,15744,middlegame mateIn5,https://lichess.org/fixture412#22,Italian_Game Italian_Game_Classical_Variation
+F00bh,r1bqkb2/1rppp3/5p1n/pP3PN1/1n2PQpp/1P1P2PP/2P1K1B1/RNB4R w q - 1 19,f4f2 c7c6 e2d1 a8a7 a1a4 g4h3,2291,75,94,15781,endgame short,https://lichess.org/fixture413#23,
+F00bi,2b1kb1r/pr2p1pp/nq3p2/1ppN2P1/P3P2P/7R/1PPPKnB1/2BQ2NR w k - 3 14,h3a3 f2d1,1109,75,95,15818,opening oneMove defensiveMove,https://lichess.org/fixture414#24,
+F00bj,1nbk2nr/8/Bp1p2pp/3rp1q1/5pP1/NP1PP3/2PBNP1P/1R1K1R2 b - - 0 23,d5c5 a6b5 g5f5 b3b4,2129,75,96,15855,middlegame defensiveMove,https://lichess.org/fixture415#25,
+F00bk,2bqk2r/2pppp1p/r5pn/1pn5/1P2PP2/Q2P3N/P5PP/bNB1KB1R b Kk - 0 11,c5a4 a3b3 a1g7 b3a3 g7e5 a3c3,946,75,97,15892,endgame quietMove advantage,https://lichess.org/fixture416#26,Italian_Game Italian_Game_Classical_Variation
+F00bl,rn1q1b1r/1ppnkp2/6p1/p2pp2p/b3N3/3P4/PPP1PPPP/RQB1KBNR b KQ - 5 14,e7e6 d3d4,1966,75,98,15929,opening intermezzo,https://lichess.org/fixture417#27,
+F00bm,rnbk1b1r/ppp2p2/5npp/P2pp3/8/qPPP1N1P/3QPPP1/1NB1KBR1 w - - 0 11,a5a6 d8e8 e1d1 a3b2,784,75,99,15966,middlegame advantage mateIn3,https://lichess.org/fixture418#28,
+F00bn,rn1k4/3p1n2/b1q2br1/1Pp1pppp/1P3PPP/N1PBP3/R2P4/2B1K1NR w K - 1 23,b5c6 b8c6 a2a1 g6g7 a3b1 c6b4,1804,75,100,16003,endgame crushing,https://lichess.org/fixture419#29,
+F00bo,1rbqk2r/1p1pn1bp/p1p1np2/4p1p1/P1PPPB2/1PQ4N/1RK2PPP/1N3B1R b k - 9 17,a6a5 f4c1,621,75,80,16040,opening mateIn2 short,https://lichess.org/fixture420#30,Italian_Game Italian_Game_Classical_Variation
+F00bp,r1bqkbnr/pp6/2p4p/4pPpP/P1p1n3/1P1P4/2P1BPP1/1RBQK1NR w k - 4 17,b1b2 e4c3 g2g3 c3a2,1641,75,81,16077,middlegame mateIn3,https://lichess.org/fixture421#31,
+F00bq,r1bqk2r/p1pp1p2/1p2pn2/1P2n1pp/Nb4PP/B2P4/PRP1PP2/3QKBNR w Kkq - 3 11,a3b4 c8a6 b4a5 e5c4 h4g5 h8g8,2661,75,82,16114,endgame mateIn4 quietMove,https://lichess.org/fixture422#32,
+F00br,r1bqkbnr/1p1pppp1/8/p1p2P1p/1n1P1Q2/5N2/P1P1P1PP/RNB1KB1R w KQkq - 0 9,c2c3 a5a4,1478,75,83,16151,opening mateIn5,https://lichess.org/fixture423#33,
+F00bs,rnb2b1r/pppp1k1p/4p1pn/4q3/P7/3BP3/1PPPNPPP/RNB1K2R b KQ - 0 7,e5h2 e2d4 f8g7 d3f5,2498,75,84,16188,middlegame short crushing,https://lichess.org/fixture424#34,Italian_Game Italian_Game_Classical_Variation
+F00bt,1n2kbnr/rb2p1pp/4q3/pp3p2/Pp1p3P/2P1PP1R/RB1P2P1/1NQK1BN1 b - - 7 15,g8h6 h3h1 h6g8 a2a3 e6a2 f3f4,1316,75,79,16225,endgame oneMove,https://lichess.org/fixture425#35,
+F00bu,q3kb1r/1rpbpn2/p7/Pp1p1ppp/1NP2PP1/NP6/RBQPP1BP/4K2R b Kk - 3 18,g5f4 h1f1,1316,75,86,499,opening defensiveMove mateIn4,https://lichess.org/fixture426#36,
+F00bv,1r3bnr/1pk1qppb/n1pp4/4p2p/p2PPPP1/N1P1K3/PP1BB2P/2RQ2NR w - - 1 18,d1c2 d6d5 c1e1 e7d6,599,75,87,16299,middlegame quietMove,https://lichess.org/fixture427#37,
+F00bw,rnbq1b1r/p1pkpp2/6pn/1p6/1P6/B2PP2P/P1P2P1P/RN2KBNR w KQ - 1 8,c2c3 d7e6 a3c1 b8c6 g1e2 f7f5,2801,75,88,16336,endgame intermezzo oneMove,https://lichess.org/fixture428#38,Italian_Game Italian_Game_Classical_Variation
+F00bx,rn2kbnr/p2pp2p/2q3p1/2p2p2/QP3P1P/P2P1N1R/1P1P2P1/RNB1KB2 b Qkq - 0 11,f8g7 e1e2,1316,75,80,500,opening advantage,https://lichess.org/fixture429#39,
+F00by,2bq1bn1/1p1k4/2np3r/2p2Pp1/1PP1Bp1p/r6P/3P1KPR/RNBQ2N1 w - - 0 17,e4f3 g5g4 f3g4 g8e7,2336,75,90,16410,middlegame crushing intermezzo,https://lichess.org/fixture430#40,
+F00bz,2b2rn1/3pb3/rp1kpQ1p/p1pnN1pR/5PP1/P1P1P3/RP1P4/1NB1KB2 b - - 10 21,a6a8 f4g5 f8d8 f1h3 d5c7 e5d3,1153,75,91,16447,endgame mateIn2,https://lichess.org/fixture431#41,
+F00c0,rnq1k2r/p1pppp2/5n2/3P2p1/5B1p/2P4N/PN2bPPP/R1Q1KBR1 w Qq - 0 18,g2g4 e7e6,2173,75,92,16484,opening mateIn3 mateIn2,https://lichess.org/fixture432#42,Italian_Game Italian_Game_Classical_Variation
+F00c1,rnnk1b2/1p4pr/p7/2Q2p1p/bP2pqP1/N1P5/P2PPPBP/R1B1KR2 w Q - 0 18,c5e3 d8c7 e3f4 c7d8,991,75,93,16521,middlegame mateIn4,https://lichess.org/fixture433#43,
+F00c2,rnb1kbnr/p2p2pp/5p2/2p5/Q1q1P2P/P4NpR/1P1P4/1RB1KB2 b kq - 1 14,g7g5 a4d7 b8d7 d2d3 c4e4 e1d1,2011,75,94,16558,endgame mateIn5,https://lichess.org/fixture434#44,
+F00c3,1rb1k1r1/p2pnp1p/5Ppn/2p5/1pP4P/P2PP3/1P4PK/RNB1QBNR b - - 1 18,b8b5 c1d2,828,75,95,16595,opening short,https://lichess.org/fixture435#45,
+F00c4,r1b1kbnr/p1pn1p2/1pqp4/PP2N1p1/4p3/1QP3pB/R2PPP1P/2B2K1R w kq - 4 18,h3g4 f7f5 b3a3 d6d5,1848,75,96,16632,middlegame oneMove defensiveMove,https://lichess.org/fixture436#46,Italian_Game Italian_Game_Classical_Variation
+F00c5,r2q1bnr/pBpkp2p/6p1/4p1p1/P1P2P2/6PP/1Pn5/RNB2K1R w - - 1 22,a4a5 d8e8 b7c8 d7c6 f4f5 e7e6,666,75,97,16669,endgame defensiveMove,https://lichess.org/fixture437#47,
+F00c6,r2qkbn1/1b2p2r/6pp/pPnpBp1P/3P1P2/3Q2PR/1P1KP3/RN3BN1 b - - 0 18,c5e4 d2c2,1686,75,98,16706,opening quietMove advantage,https://lichess.org/fixture438#48,
+F00c7,4k2r/rpp2pp1/4pn1p/p1bpP1B1/3P2b1/1P4P1/2P1NP2/1NR1KB1R b k - 0 23,c5d4 b1a3 h8g8 e2g1,2706,75,99,16743,middlegame intermezzo,https://lichess.org/fixture439#49,
+F00c8,rnb1q1nr/p1pp1pp1/5k1B/1p2pP2/1bNP2P1/P7/2P1PK1P/R2Q1BNR b - - 0 11,d7d5 a1c1 c7c6 d1e1 g7g5 c1d1,1523,75,100,16780,endgame advantage mateIn3,https://lichess.org/fixture440#10,Italian_Game Italian_Game_Classical_Variation
+F00c9,r1bqk1r1/p1pp4/4Pp1p/bp1np1p1/4P1P1/2PP3B/1P2N2P/RNBQ2KR w q - 1 17,d3d4 d7d6,2543,75,80,16817,opening crushing,https://lichess.org/fixture441#11,
+F00ca,r1bqkr2/p1p3p1/n2bp2p/1p3p2/1P3P2/PQ4PN/RB1PPR1P/1N1K4 b q - 4 19,g7g5 g3g4 c7c6 b3a4,1360,75,81,16854,middlegame mateIn2 short,https://lichess.org/fixture442#12,
+F00cb,2b1kr2/q5n1/r2Q1p2/p3p1pp/P2pP2P/1PP5/3P1PP1/RNBK1BR1 b - - 1 21,c8d7 c1b2 e8f7 b2a3 d7c8 f1b5,2380,75,82,16891,endgame mateIn3,https://lichess.org/fixture443#13,
+F00cc,1rbqkb1r/3npppp/pp1p1n2/8/3p3P/2N1BPP1/PPPKP3/R3QBNR b k - 0 9,d7e5 d2c1,1198,75,83,16928,opening mateIn4 quietMove,https://lichess.org/fixture444#14,Italian_Game Italian_Game_Classical_Variation
+F00cd,rnb2bkr/p1q1p2p/2pp2pB/1p3p2/1PPP1P2/P3P1P1/6KP/Rn1Q1BNR b - - 1 15,d6d5 h2h4 c8e6 g1f3,2218,75,84,16965,middlegame mateIn5,https://lichess.org/fixture445#15,
+F00ce,1nbqkbr1/r1p4p/1p1ppp2/p3P1p1/P2n1PP1/1PP4N/2BP3P/RNBQ1K1R w - - 2 15,f4f5 b8a6 h1g1 c7c5 d1e1 a7c7,1035,75,85,17002,endgame short crushing,https://lichess.org/fixture446#16,
+F00cf,1n1k1bnr/1p3ppp/5r2/pBp5/P2qP1b1/2N2N2/1P1B1PPP/R2QK1R1 b Q - 0 11,f6f5 b5f1,2055,75,86,17039,opening oneMove,https://lichess.org/fixture447#17,
+F00cg,rnb3nr/1p1pk1p1/1q1b3B/p1p4p/3Q4/1PN4N/P1P1P1PP/R3KBR1 w Q - 1 12,c3d5 e7d8 d4c4 d8e8,873,75,87,17076,middlegame defensiveMove mateIn4,https://lichess.org/fixture448#18,Italian_Game Italian_Game_Classical_Variation
+F00ch,rnbqkb2/p2ppppr/5n2/1pp2P1p/P1P4P/2NP3R/1P2P1P1/R1BQKBN1 b Qq - 2 8,f6g8 g1f3 b5c4 d3c4 d8c7 d1d4,1893,75,88,17113,endgame quietMove,https://lichess.org/fixture449#19,
+F00ci,r1bqkbnr/1pppp2p/3B4/p4pp1/3n4/1P5P/P1PPPPPR/RN1QKBN1 w Qkq - 0 6,e2e3 f8g7,710,75,79,17150,opening intermezzo oneMove,https://lichess.org/fixture450#20,
+F00cj,rn1qkbnr/2p2ppp/pp1pp3/5b2/3P4/NP2B3/P1P1PPPP/R1Q1KBNR w KQkq - 0 8,e1d1 c7c5 e3h6 g7g5,710,75,90,499,middlegame advantage,https://lichess.org/fixture451#21,
+F00ck,1rb1k1nr/1Bppq1p1/3bpP1p/ppPQ4/1n1P4/P6P/1P1NPP2/R1B1K1NR w KQk - 1 16,e1d1 a5a4 a3b4 b8b7 d5d6 e7d8,599,75,91,17224,endgame crushing intermezzo,https://lichess.org/fixture452#22,Italian_Game Italian_Game_Classical_Variation
+F00cl,r3kbnr/1p1np1pp/p2p4/5p2/1BPP4/qN5Q/PP2PPPP/R3KBNR w KQkq - 4 11,b4a3 d7f6,2801,75,92,17261,opening mateIn2,https://lichess.org/fixture453#23,
+F00cm,3qkbnr/1pp1pppp/1rn1b3/p2p4/PPP5/3P3P/R2NPPP1/2BQKBNR b Kk - 2 7,d8d7 e2e4 f7f6 c4c5,710,75,80,500,middlegame mateIn3 mateIn2,https://lichess.org/fixture454#24,
+F00cn,rnbqkr2/p2pb1p1/4pn1p/1p3p2/P1PPNPP1/Rp2B3/4P2P/3QKBNR w Kq - 3 13,a3a2 c8b7 a4b5 b8c6 a2a1 f6e4,1730,75,94,17335,endgame mateIn4,https://lichess.org/fixture455#25,
+F00co,4k2r/r2qn1pp/1pp1pp2/P2pn3/P1PP1P2/B6N/6PP/RN1QKBR1 b Qk - 0 17,a7b7 g2g4,2750,75,95,17372,opening mateIn5,https://lichess.org/fixture456#26,Italian_Game Italian_Game_Classical_Variation
+F00cp,r2k2r1/pb1pn1p1/R1p5/2N4p/2N2p1P/3P3R/1PP1QPP1/2B1K3 b - - 2 22,d7d5 c5b3 g8f8 e2h5,1568,75,96,17409,middlegame short,https://lichess.org/fixture457#27,
+F00cq,3rkq2/p1p2p2/1p3nBr/2bPp1Np/3R3P/PP5p/R2PQP2/1N2K3 b - - 4 24,e8e7 d4g4 d8d6 g6d3 e5e4 a2a1,2588,75,97,17446,endgame oneMove defensiveMove,https://lichess.org/fixture458#28,
+F00cr,rnbqk1nr/pp1pbp1p/4p1p1/1Np5/2P5/5P2/PP1PP1PP/R1BQKBNR w KQkq - 0 5,b5c7 e8f8,1405,75,98,17483,opening defensiveMove,https://lichess.org/fixture459#29,
+F00cs,rnb1kbnr/ppp2p1p/3pp1p1/8/1PPq4/4P3/P2P1PPP/RNBQKBNR w KQkq - 0 6,c1a3 d4g4 d1e2 a7a6,2425,75,99,17520,middlegame quietMove advantage,https://lichess.org/fixture460#30,Italian_Game Italian_Game_Classical_Variation
+F00ct,rnb1kbnr/ppp1qpp1/8/3pp1Bp/3PP3/2P5/PP3PPP/RNQ1KBNR w KQkq - 0 6,b2b4 b8a6 g5f4 a6c5 f4e5 c7c6,1242,75,100,17557,endgame intermezzo,https://lichess.org/fixture461#31,
+F00cu,rnb2b1r/3k2pp/qp6/p1p1Pp2/PnP3PP/1P2PP2/3K4/1RBQ1BR1 b - - 1 24,a6b7 c1a3,2262,75,80,17594,opening advantage mateIn3,https://lichess.org/fixture462#32,
+F00cv,r1bqkbr1/1pp1pppp/p6n/3p4/2P1P2n/N2K3P/PPQP2P1/R1B2BNR w q - 0 9,a3b5 e7e6 d3e2 d8d7,1080,75,81,17631,middlegame crushing,https://lichess.org/fixture463#33,
+F00cw,2r2knr/pp2pp1p/n4b2/2ppQ1p1/q1PN2b1/P3P2P/1P1P1P2/R1BNKB1R b K - 5 18,a4b4 e5d6 g4d7 f1d3 a6c7 d3h7,2100,75,82,17668,endgame mateIn2 short,https://lichess.org/fixture464#34,Italian_Game Italian_Game_Classical_Variation
+F00cx,rnbq1bnr/pppp1ppp/4k3/8/5B2/1PNpP2N/P1P2PPP/R2QKB1R b KQ - 0 6,h7h5 f4c7,917,75,83,17705,opening mateIn3,https://lichess.org/fixture465#35,
+F00cy,rnbqkb1r/p1pp1ppn/7B/1p2p3/3PP2p/N7/PPP2PPP/R2QKBNR w KQkq - 0 8,f1e2 g7h6 g2g4 d8f6,1937,75,84,17742,middlegame mateIn4 quietMove,https://lichess.org/fixture466#36,
+F00cz,rnb1kbnr/1p3p1p/4p1p1/2pp4/1P6/Q1PPP3/P3KP2/RNB2BqR w kq - 0 10,a3a4 e8d8 h1h3 a8a5 b1a3 b8d7,755,75,85,17779,endgame mateIn5,https://lichess.org/fixture467#37,
+F00d0,r3k1nr/p2np2p/b2pq1pb/1p6/1PpPQp2/P3PP1P/R1PNB1PR/2B1K1N1 w kq - 0 17,a2a1 d7f6,1775,75,86,17816,opening short crushing,https://lichess.org/fixture468#38,Italian_Game Italian_Game_Classical_Variation
+F00d1,1r1qN1nr/2pkp2p/pp1p4/5pp1/P1nP2P1/1PR1P2P/2PQKPB1/1NB4R w - - 2 17,b1a3 e7e6 g2f3 c4b2,2795,75,87,17853,middlegame oneMove,https://lichess.org/fixture469#39,
+F00d2,rnbk1b2/1p1p2pr/1q6/pBpnpp2/4PP1p/NPPQ3P/PB1PK1P1/R5NR w - - 3 12,g1f3 b6c6 h1d1 c6b6 b5a4 h7h5,1612,75,88,17890,endgame defensiveMove mateIn4,https://lichess.org/fixture470#40,
+F00d3,r1bk1bn1/pp1pp2r/nq5p/2p2pp1/3PP3/2N2Q1P/PPP1KPP1/R1B2BNR w - - 1 10,e2d3 f5e4,2632,75,89,17927,opening quietMove,https://lichess.org/fixture471#41,
+F00d4,rnbq1bnr/p2kppp1/1p5B/3P4/3p3P/7N/PPP2PP1/RN1QKBR1 b Q - 0 7,b8a6 h6g7 a6c7 d5d6,1450,75,90,17964,middlegame intermezzo oneMove,https://lichess.org/fixture472#42,Italian_Game Italian_Game_Classical_Variation
+F00d5,2bqkr2/1rpppp1p/p5pn/1P2b3/4PPP1/NP1P3P/1PK3B1/R1BQ2NR w - - 3 14,d1f3 e5g7 g2f1 h6f5 f3f2 e7e5,2470,75,91,18001,endgame advantage,https://lichess.org/fixture473#43,
+F00d6,1nb1k2r/rpb3pp/p1p2n2/1P1p1pB1/3qP2P/5KPN/PNP5/R2Q1BR1 w - - 3 17,g5h6 d4d3,1287,75,92,18038,opening crushing intermezzo,https://lichess.org/fixture474#44,
+F00d7,1n2k2r/r2p1p2/1p3Ppp/p1p1p2P/1b2PnQ1/3b2PB/PPPP1K2/1RB4R w k - 0 23,g3f4 d3a6 g4d7 a7d7,2307,75,79,18075,middlegame mateIn2,https://lichess.org/fixture475#45,
+F00d8,r1q1k1nr/pb6/np2p1pp/1NpP1p2/3b1PPP/1P4RN/P2PQ3/R1B1KB2 w Qkq - 3 16,h4h5 c8d8 d5e6 g8e7 g3e3 a6c7,2307,75,94,499,endgame mateIn3 mateIn2,https://lichess.org/fixture476#46,Italian_Game Italian_Game_Classical_Variation
+F00d9,2bq1b2/p1r1p2r/n2k3N/1p1p2pP/2pP1P2/P1P1PNRP/1P6/R1B1KB2 w Q - 2 20,g3g4 d6c6,599,75,95,18149,opening mateIn4,https://lichess.org/fixture477#47,
+F00da,rnbq1bnr/pppkp1pp/3p4/8/5p2/2NP3P/PPP1PPP1/1RBQKBNR w K - 1 5,c1e3 f4f3 b2b3 d7e6,2801,75,96,18186,middlegame mateIn5,https://lichess.org/fixture478#48,
+F00db,r1bqkbnr/ppppp1p1/5p2/4n2p/2PP4/1P4P1/P3PP1P/RNBQKBNR w KQkq - 1 5,c4c5 g8h6 c1a3 e5f3 g1f3 h8g8,2307,75,80,500,endgame short,https://lichess.org/fixture479#49,
+F00dc,rnb2knr/bp1q3p/4Bp2/p5p1/2K4P/P1P3P1/1P2PP1R/RNB1Q1N1 w - - 0 16,e2e3 d7d2,1124,75,98,18260,opening oneMove defensiveMove,https://lichess.org/fixture480#10,Italian_Game Italian_Game_Classical_Variation
+F00dd,2rq1bnr/p1p1pbp1/3k3p/3p1p2/p2P1NP1/R1PP2RP/1P1BKP2/1N2QB2 b - - 1 20,g8f6 e2e3 c7c5 f4g2,2144,75,99,18297,middlegame defensiveMove,https://lichess.org/fixture481#11,
+F00de,r1bq1bnr/3p2kp/pp4p1/5PP1/Pn1pP2p/1pP2Q2/1P2K3/R1B2BR1 w - - 0 19,f5g6 h7h5 f3h5 a8a7 e2f2 a7b7,962,75,100,18334,endgame quietMove advantage,https://lichess.org/fixture482#12,
+F00df,r1b1k1nr/2p2pp1/p2bp2p/1p1pP1q1/1P5P/1PB2PP1/P2P4/RN1QKBNR b KQkq - 0 10,d6f8 e1e2,1982,75,80,18371,opening intermezzo,https://lichess.org/fixture483#13,
+F00dg,rn1qkb1r/pbp1ppp1/5n2/1p1p3p/3PP3/NP3N2/P1P2PPP/R1BQKB1R w KQkq - 1 6,f1c4 b7c6 a3b5 d5c4,799,75,81,18408,middlegame advantage mateIn3,https://lichess.org/fixture484#14,Italian_Game Italian_Game_Classical_Variation
+F00dh,rnbqkb1r/pp1ppppp/8/2p5/6n1/1P4PN/P1PPPP1P/RNBQKBR1 w Qkq - 1 5,a2a4 f7f6 e2e3 d8a5 f1b5 e8f7,1819,75,82,18445,endgame crushing,https://lichess.org/fixture485#15,
+F00di,1n2kb1r/rpq1pp2/2p3N1/6Pp/pPP1p2P/P3Q2b/NB1P1P2/R3R1Kn w k - 1 23,e1b1 a7a8,637,75,83,18482,opening mateIn2 short,https://lichess.org/fixture486#16,
+F00dj,rn1Nkbnr/1q1b3p/pp1p1p2/P1p1p1P1/4PPP1/1P5B/2PP4/RNBQK2R b KQkq - 0 16,b7d5 d8c6 d5c4 g5f6,1657,75,84,18519,middlegame mateIn3,https://lichess.org/fixture487#17,
+F00dk,rn1q1b2/3pk1pr/bp3pP1/QBp1p2p/2PR4/1PN3nN/P2P3P/R1BK4 w - - 10 24,b3b4 e5e4 d4d3 h7h6 h3g5 a6b5,2677,75,85,18556,endgame mateIn4 quietMove,https://lichess.org/fixture488#18,Italian_Game Italian_Game_Classical_Variation
+F00dl,rnbk1bnr/pp1pppp1/7p/2p5/2P3Pq/P3R3/1P1PPP2/RNBQKBN1 b Q - 0 8,h4h2 b1c3,1494,75,86,18593,opening mateIn5,https://lichess.org/fixture489#19,
+F00dm,rnbqk1nr/pppp2pp/5p2/2b3N1/4p3/P4PP1/1PPPP2P/RNBQKB1R b KQkq - 0 5,g8h6 e2e3 c5d4 a3a4,2514,75,87,18630,middlegame short crushing,https://lichess.org/fixture490#20,
+F00dn,1rq2b1r/p1pk1ppp/b1nppn1P/6P1/P2PP3/RPp2N1B/3NQP2/5K1R b - - 0 18,d7e8 h1h2 c8d8 h3g4 a6b5 h2h5,1332,75,88,18667,endgame oneMove,https://lichess.org/fixture491#21,
+F00do,rnb2bnr/pppp1ppp/3k1q2/4p3/3P4/4BP2/PPP1PKPP/RN1Q1BNR w - - 5 5,d4d5 f6h4,2352,75,89,18704,opening defensiveMove mateIn4,https://lichess.org/fixture492#22,Italian_Game Italian_Game_Classical_Variation
+F00dp,rnb2k1r/p1pp2pp/7n/4b1P1/2pPp2N/P6B/1PQ1K2P/RNB3R1 b - - 10 20,d7d5 c2b3 c8a6 e2d2,1169,75,90,18741,middlegame quietMove,https://lichess.org/fixture493#23,
+F00dq,1rb2bn1/p2pp1r1/1p3Pkp/1Pp3p1/3q2P1/P1BP3P/2P1KP2/RN1Q1B1R b - - 0 22,d7d6 d1e1 e7e6 f2f3 g6f7 a3a4,2189,75,91,18778,endgame intermezzo oneMove,https://lichess.org/fixture494#24,
+F00dr,2q2b1r/r1ppn2p/np1k1p2/4p1P1/NP2b1PP/B6N/P1PP4/R3K2R b - - 0 21,c8d8 h1h2,1006,75,92,18815,opening advantage,https://lichess.org/fixture495#25,
+F00ds,1nb1k1r1/rp3pb1/p4npP/P1ppq3/4pP2/1RNPB2B/1PP1PK1P/5QNR w - - 1 21,e3c1 g7h6 c1d2 f6h7,2026,75,93,18852,middlegame crushing intermezzo,https://lichess.org/fixture496#26,Italian_Game Italian_Game_Classical_Variation
+F00dt,3k1b1r/2p3p1/1r2bp2/pB1p1nBp/Pn1pP2P/6R1/2PK1PP1/1N1Q2N1 w - - 0 19,g3c3 d5e4 c3d3 f5h4 b5e8 c7c5,844,75,94,18889,endgame mateIn2,https://lichess.org/fixture497#27,
+F00du,r2k1b1r/p2np3/1pq1b3/3NPp1p/P3P2R/1P1P2K1/R1P3P1/2BQ1B2 w - f6 0 19,b3b4 d7b8,1864,75,95,18926,opening mateIn3 mateIn2,https://lichess.org/fixture498#28,
+F00dv,rnb1k1r1/1p3pp1/p2p1q2/2p1Pn1N/P6P/8/1PP1PPP1/RNB1KB1R b KQq - 0 15,e8d8 f2f4 g7g5 f4g5,681,75,96,18963,middlegame mateIn4,https://lichess.org/fixture499#29,
+F00dw,rnb1k1r1/2p5/4pp2/pp1qp1p1/1PPP2n1/1K3P1P/P3Pb2/1R1Q1BNR b - - 2 20,f2e3 a2a3 c8b7 d1c2 d5e4 b3b2,1701,75,79,19000,endgame mateIn5,https://lichess.org/fixture500#30,Italian_Game Italian_Game_Classical_Variation
+F00dx,rnbqk1nr/1ppp2pN/8/4pp2/pb3B1p/1PNP2P1/P1P1PP1P/R2QKB1R b KQkq - 1 8,g7g5 h2h3,1701,75,98,499,opening short,https://lichess.org/fixture501#31,
+F00dy,r3kbn1/p2n1ppr/2pp3p/1PP1pq2/1P1N1Pb1/2NP3P/1BK1P3/R4Q1R b - - 2 19,g7g6 c5d6 a7a5 f1b1,599,75,99,19074,middlegame oneMove defensiveMove,https://lichess.org/fixture502#32,
+F00dz,rn2kbnr/p1p2pp1/bp5p/1q1pp3/1P2P3/2PB2P1/P2P1P1P/RNBQK1NR w KQkq - 0 8,d3b5 b8d7 g1e2 f7f5 b5c4 a6b7,2801,75,100,19111,endgame defensiveMove,https://lichess.org/fixture503#33,
+F00e0,rnb2q2/p2pk2r/2p1pn1p/6p1/3bQ1P1/7P/P2PPPR1/R1B1KBN1 w Q - 3 20,e4h7 e7d8,1701,75,80,500,opening quietMove advantage,https://lichess.org/fixture504#34,Italian_Game Italian_Game_Classical_Variation
+F00e1,5bnr/p4k2/5ppp/1pp5/1nprp1P1/P1K1P1P1/3QN1NP/R4B1R b - - 1 23,f6f5 a1c1 h6h5 d2c2,2721,75,81,19185,middlegame intermezzo,https://lichess.org/fixture505#35,
+F00e2,r1bqk1r1/ppn1b1pp/3pp3/2p2pPn/2P1PB2/3P1P2/PPQ1B2P/RN1K2NR b q - 1 11,a7a5 c2c1 a5a4 c1c2 c7a6 d1d2,1539,75,82,19222,endgame advantage mateIn3,https://lichess.org/fixture506#36,
+F00e3,r2qkbnr/pppbp1p1/4N3/3p1p1p/P6P/3n4/2PPPPPR/RNBQKB2 w Qkq - 1 9,c2d3 e8f7,2559,75,83,19259,opening crushing,https://lichess.org/fixture507#37,
+F00e4,r1bk2r1/R2N2bp/7n/2p1ppp1/2N1P3/1pPB1PPP/1P1P4/2B1Q1KR w - - 2 24,d3e2 d8e7 h3h4 e7f7,1376,75,84,19296,middlegame mateIn2 short,https://lichess.org/fixture508#38,Italian_Game Italian_Game_Classical_Variation
+F00e5,1r1qkbr1/p1n1pn2/Qppp2p1/2N2p2/3P2Pp/1B2P3/PPPB1P1P/RN1K3R w - - 1 22,d2c3 c7a6 a2a4 f5g4 d1e2 b8c8,2396,75,85,19333,endgame mateIn3,https://lichess.org/fixture509#39,
+F00e6,2bqk1nr/p1p1p3/1r1pn2b/R2B2Bp/5ppP/1pPPPPP1/1P2K2R/1N4N1 b k - 0 21,g8f6 d5e6,1214,75,86,19370,opening mateIn4 quietMove,https://lichess.org/fixture510#40,
+F00e7,rnbq1bnr/p2kp3/2p2p1p/2p5/pPP5/N3PPp1/3P2PP/R1B1KBNR w KQ - 0 12,e3e4 c5b4 a1a2 d8a5,2234,75,87,19407,middlegame mateIn5,https://lichess.org/fixture511#41,
+F00e8,b3kb1r/prp1p2p/3q1pp1/P7/Rnpp1N1P/3P1Pn1/4P3/2BQKBNR w Kk - 0 17,a4a2 h7h6 d3c4 d6b6 f1g2 c7c6,1051,75,88,19444,endgame short crushing,https://lichess.org/fixture512#42,Italian_Game Italian_Game_Classical_Variation
+F00e9,r1b3n1/ppppkppr/2nq4/4p1bp/1P2P3/N2R2P1/P1PP1P1P/1NB1KBR1 w - - 2 17,d3d4 a8b8,2071,75,89,19481,opening oneMove,https://lichess.org/fixture513#43,
+F00ea,r2k2nr/pp1q1p1p/n5pb/2ppp3/PP4bP/2P1PP2/R1BP4/1NBQ1KNR b - - 0 15,g4h5 f1e1 h5g4 b1a3,888,75,90,19518,middlegame defensiveMove mateIn4,https://lichess.org/fixture514#44,
+F00eb,1nb2k1r/Pp1R1p1n/p2bp3/5PNp/P1p1PB1P/7R/6P1/1N1Q1BK1 b - - 3 22,h7f6 g5e6 f8g8 d7b7 c8d7 e6g5,1908,75,91,19555,endgame quietMove,https://lichess.org/fixture515#45,
+F00ec,r1bqkb1r/ppp1pppp/7n/3p4/1P2nP2/B6P/P1PPP1P1/RN1QKBNR w KQkq - 3 6,a3c1 d8d7,726,75,92,19592,opening intermezzo oneMove,https://lichess.org/fixture516#46,Italian_Game Italian_Game_Classical_Variation
+F00ed,r1b1kbnr/pp1pppp1/1qn4p/2pB4/P5P1/7P/1PPPPP2/RNBQK1NR b KQkq - 1 5,c6d4 f2f4 d4e6 e2e4,1746,75,93,19629,middlegame advantage,https://lichess.org/fixture517#47,
+F00ee,r3kbnr/ppp1pp1p/n1bp4/6pQ/3P3P/4PP1R/PPP3P1/RNB1K1N1 b kq - 2 10,f8h6 h5f7 e8f7 g2g3 a6b8 g1e2,2766,75,94,19666,endgame crushing intermezzo,https://lichess.org/fixture518#48,
+F00ef,r4bn1/pp1qpkr1/n1p3pp/2Pp1b2/6pP/N3P3/PP1PK1P1/R1B1QB1R w - - 3 13,h1h3 d7c8,1583,75,95,19703,opening mateIn2,https://lichess.org/fixture519#49,
+F00eg,r1b1kb1r/q2p2pp/4p3/1pp2P2/pP1n1P1P/B1P3P1/P1Q1P3/RN2KBNR b KQkq - 1 13,e8d8 h4h5 f8d6 a3b2,2603,75,96,19740,middlegame mateIn3 mateIn2,https://lichess.org/fixture520#10,Italian_Game Italian_Game_Classical_Variation
+F00eh,1r1qk1nr/pQ2pp2/n1b3pb/2p1p2p/5P2/3P3N/PP2P1PP/R1B1KB1R w k - 6 19,b7a6 d8a5 b2b4 a5a2 d3d4 e5d4,1421,75,97,19777,endgame mateIn4,https://lichess.org/fixture521#11,
+F00ei,r2q1bnr/p3pk1p/5pp1/1pPp3b/PB5P/1P5N/n1PNPPP1/1R1QKB1R b K - 2 13,g8h6 c2c4,2441,75,98,19814,opening mateIn5,https://lichess.org/fixture522#12,
+F00ej,rn1qkb1r/1b2pppp/1p5n/p1pp4/2PP1PP1/N3P3/PP5P/RQB1KBNR b KQkq - 1 8,a5a4 b1h7 b7c6 h7b1,1258,75,99,19851,middlegame short,https://lichess.org/fixture523#13,
+F00ek,r1bqkb1r/2pppp2/1pn2n1p/p5p1/6P1/PP2PN1P/2PP1PB1/RNBQK2R b KQkq - 0 7,b6b5 a3a4 h8h7 f3h2 f8g7 f2f3,2278,75,100,19888,endgame oneMove defensiveMove,https://lichess.org/fixture524#14,Italian_Game Italian_Game_Classical_Variation
+F00el,2bq1b1r/rp2p2n/p1n2k2/2pB1pp1/1P3PpP/B1N1P1K1/P1PP1N2/R3Q2R b - - 1 17,c6e5 e1d1,1096,75,79,19925,opening defensiveMove,https://lichess.org/fixture525#15,
+F00em,rnn2br1/pbk4p/2p5/1B1pqpN1/1PPpP3/8/P2B1P1P/RN2K2R b - - 0 23,e5e7 h1f1 c8b6 g5e6,1096,75,81,499,middlegame quietMove advantage,https://lichess.org/fixture526#16,
+F00en,rnb1qbnr/p1pp3p/3k2p1/1p1NppN1/8/P2PPQ2/1PP2PPP/R1B1KBR1 b Q - 1 9,h7h6 f3h5 c8a6 h5d1 g8f6 d1h5,599,75,82,19999,endgame intermezzo,https://lichess.org/fixture527#17,
+F00eo,r1bqkb1r/p1pp1p1p/1p3n2/1B2p1p1/1n2PP2/P7/1PPPN1PP/RNBQK2R w KQkq - 2 7,f4g5 f6g8,2801,75,83,20036,opening advantage mateIn3,https://lichess.org/fixture528#18,Italian_Game Italian_Game_Classical_Variation
+F00ep,1nBk1b1r/2p1p1pn/3pb3/r5Qp/1B2Pp2/1P4PN/P1PP1P1P/RN2K2R w KQ - 0 13,c2c3 e6b3 g3f4 b3d5,1096,75,80,500,middlegame crushing,https://lichess.org/fixture529#19,
+F00eq,rn2k1n1/1pp2pr1/3p1q1b/pP2pb1p/4P2P/3P1Q2/P1P2PPR/RNB1KB2 w Qq - 2 14,e1e2 b8d7 h2h3 f6e6 c1g5 f5e4,2116,75,85,20110,endgame mateIn2 short,https://lichess.org/fixture530#20,
+F00er,rnbbk1nr/pB1p1ppp/2p5/4p1q1/3PP2P/N4P2/PPP1Q1PR/R1B1K1N1 w Qkq - 0 12,c2c3 h7h6,933,75,86,20147,opening mateIn3,https://lichess.org/fixture531#21,
+F00es,r3qrkb/1b3p1p/p1p1p2n/3p2P1/Pp2N1Q1/4P2P/1PPK2P1/1RB2BNR w - - 2 21,e4c5 h6g4 f1c4 h8c3,1953,75,87,20184,middlegame mateIn4 quietMove,https://lichess.org/fixture532#22,Italian_Game Italian_Game_Classical_Variation
+F00et,1nbqkb1r/1ppnpp2/r2P4/p3P1p1/P6p/5P1P/RP1PNKP1/2BQ1BR1 w k - 1 16,e2d4 h8h6 d4b5 d7e5 f3f4 f7f6,770,75,88,20221,endgame mateIn5,https://lichess.org/fixture533#23,
+F00eu,b2q1bnr/2r1pkpp/p7/1BPp2p1/PP6/B1P2PPP/1Q3P1R/2RK4 w - - 0 22,d1e1 g8h6,1790,75,89,20258,opening short crushing,https://lichess.org/fixture534#24,
+F00ev,rn3b1r/1p1k4/1ppBb2p/qN1ppPp1/4P1n1/3B3P/P1PPNP2/R3QK1R w - - 10 18,f5f6 d7d8 d6b4 c6c5,608,75,90,20295,middlegame oneMove,https://lichess.org/fixture535#25,
+F00ew,r1b1kb1r/p2p1pp1/n3pBn1/1p5p/1p1P4/2P3PP/PP2PP2/RN1K1BNR w kq - 0 10,d4d5 a6c5 f6g7 f8d6 a2a4 d6e7,1628,75,91,20332,endgame defensiveMove mateIn4,https://lichess.org/fixture536#26,Italian_Game Italian_Game_Classical_Variation
+F00ex,r3k1nr/p2bp2p/nqpp1ppb/7P/1p2P3/1P1P1PN1/P1P3PN/1RBQKB1R b Kkq - 0 14,f6f5 c1a3,2648,75,92,20369,opening quietMove,https://lichess.org/fixture537#27,
+F00ey,r1bqkb1r/2pppppp/1p6/p4BP1/8/4P1QP/PPnP1n1R/RNB2KN1 b kq - 0 11,a8a7 e3e4 f2g4 g3c7,1465,75,93,20406,middlegame intermezzo oneMove,https://lichess.org/fixture538#28,
+F00ez,rnbk1b2/pp1p1r1p/2p1p2n/6p1/3Pp1P1/5P1N/PPP1B2q/R1BQK2R b - - 4 16,h2f4 e2c4 f4g4 c4b5 g4f3 d1d2,2485,75,94,20443,endgame advantage,https://lichess.org/fixture539#29,
+F00f0,r1b2k1r/1ppn1ppp/p4q1n/2bp4/1P1Bp3/N2P1P1P/P1P1PKP1/R3QBNR w - - 1 10,f2e3 h6f5,1303,75,95,20480,opening crushing intermezzo,https://lichess.org/fixture540#30,Italian_Game Italian_Game_Classical_Variation
+F00f1,3k1bn1/prqpppp1/1p1p3B/2n4p/1PP1P3/P2P1Q2/3K1P1P/R4B1R w - - 3 22,h6e3 c5e6 b4b5 a7a5,2323,75,96,517,middlegame mateIn2,https://lichess.org/fixture541#31,
+F00f2,r1b2b1r/1p1ppk1p/1Nn3pn/pq1PBp2/2p5/1Q2PPPN/PPP2K1P/R4B1R b - - 1 17,b5b3 h3g5 f7g8 h2h4 b3b6 a2a3,1140,75,97,554,endgame mateIn3 mateIn2,https://lichess.org/fixture542#32,
+F00f3,1n1qkb2/rb1pp1pr/1pp4n/p3Pp1P/P7/3P1N2/1PP2P1P/RNBQKB1R b KQ - 0 12,b6b5 d1d2,2160,75,98,591,opening mateIn4,https://lichess.org/fixture543#33,
+F00f4,r3N2r/3ppk1p/b3qn1b/1p1P1p2/5P2/1PB1P2p/P1P3P1/RQ2KBNR b - - 1 19,f7g6 e1d2 e6e5 g1h3,978,75,99,628,middlegame mateIn5,https://lichess.org/fixture544#34,Italian_Game Italian_Game_Classical_Variation
+F00f5,rnB1qr1k/8/p3N1p1/1N1p1p1p/6n1/1PP2PPP/PB1P4/R2K3R w - - 5 23,c8b7 g6g5 e6c5 h8g8 d2d4 e8e7,1998,75,100,665,endgame short,https://lichess.org/fixture545#35,
+F00f6,r1b1kbnr/pp1ppp1p/2nq4/2p3P1/6P1/1P2P3/P1PP3P/RNBQKBNR w KQkq - 1 6,c1a3 c6d4,815,75,80,702,opening oneMove defensiveMove,https://lichess.org/fixture546#36,
+F00f7,1rb1q3/pp1p1p2/4k2r/P1B4p/2P3pP/1p2PNP1/3Q1P2/R2K1B1R b - - 0 23,b3b2 c5d6 e6f6 d6b4,1835,75,81,739,middlegame defensiveMove,https://lichess.org/fixture547#37,
+F00f8,Q2rkbn1/q3pb2/p6r/2pp1Ppp/P2P4/R1P1PP1P/1P1n1K2/1N2BBNR w - - 5 23,f2g3 e7e5 f1e2 a7b6 a4a5 b6g6,652,75,82,776,endgame quietMove advantage,https://lichess.org/fixture548#38,Italian_Game Italian_Game_Classical_Variation
+F00f9,r1bnk3/4r2n/p3pp1b/Bp1p2pp/1PPPP1P1/N4P1P/P4K2/2RQ1BNR w q - 2 23,f1e2 f6f5,1672,75,83,813,opening intermezzo,https://lichess.org/fixture549#39,
+F00fa,rnbqkbn1/pp1ppp2/7r/2p3pp/2P2P2/2N5/PP1PPKPP/R1BQ1BNR w q - 0 6,e2e4 h6c6 d2d3 d8a5,2692,75,79,850,middlegame advantage mateIn3,https://lichess.org/fixture550#40,
+F00fb,rnb1k2r/pp1pnp1p/2pb2p1/q3p3/4P2P/2N2N1R/PPPPBPP1/R1BQK3 w Qkq - 0 8,c3b5 a5a6 a2a4 a6b5 a4b5 a7a6,2692,75,85,499,endgame crushing,https://lichess.org/fixture551#41,
+F00fc,1r1qkbnr/p1p1pp1p/n2p2p1/1p3b2/2P2P1P/4P2N/PP1PB1P1/RNBQK1R1 b Qk - 0 7,f5c8 d2d3,599,75,86,924,opening mateIn2 short,https://lichess.org/fixture552#42,Italian_Game Italian_Game_Classical_Variation
+F00fd,1nbq1bnr/r2kpp2/2pp2pp/pp1P4/1P5B/N1Q2N1P/P1P1PPP1/1R2KB1R b K - 2 11,d8e8 b1b2 a5b4 f3e5,2801,75,87,961,middlegame mateIn3,https://lichess.org/fixture553#43,
+F00fe,r2qkbnr/pp2ppp1/B6p/2pPnb2/3P4/6P1/PPP1NP1P/RNBQK2R w q - 3 11,e1d2 d8b6 d4e5 b6b4 b1c3 b4c4,2692,75,80,500,endgame mateIn4 quietMove,https://lichess.org/fixture554#44,
+F00ff,rn1qkbnr/pb1pp1pp/8/1pp2p2/2N5/3PP1PB/PPP1QP1P/R1B2KN1 b kq - 1 8,b7h1 h3f5,1510,75,89,1035,opening mateIn5,https://lichess.org/fixture555#45,
+F00fg,2b3nB/rp1p4/n1p1pbk1/Ppq2ppp/1PP1P3/3B1P1N/3P2PP/1RQ1K2R w K - 1 20,h3g5 f5e4 b1a1 c5d4,2530,75,90,1072,middlegame short crushing,https://lichess.org/fixture556#46,Italian_Game Italian_Game_Classical_Variation
+F00fh,1n2r3/1p2pp2/r1ppbkp1/q1bP3P/P7/2N1PNP1/P1PK4/R2Q1B1R b - - 0 22,f6g7 g3g4 a5c7 g4g5 e8h8 d2e2,1347,75,91,1109,endgame oneMove,https://lichess.org/fixture557#47,
+F00fi,r1bqkb1r/ppp1p1pp/7n/4np2/1P1p3P/B3P3/P1PPKPP1/RN1Q1BNR w kq - 0 7,c2c3 d8d5,2367,75,92,1146,opening defensiveMove mateIn4,https://lichess.org/fixture558#48,
+F00fj,r3kbnr/ppp1pppp/2b3N1/8/1n2p2P/N7/PPPqKPP1/R1BQ1B1R w kq - 0 8,d1d2 b7b5 g2g3 a8d8,1185,75,93,1183,middlegame quietMove,https://lichess.org/fixture559#49,
+F00fk,r1b1k1nr/1ppp1p2/4nqp1/p1b1p2p/PPPP4/4P1PP/1N2KP2/R1B2BNR b - - 2 17,c7c6 f1g2 e8e7 d4e5 f6g7 e2d2,2205,75,94,1220,endgame intermezzo oneMove,https://lichess.org/fixture560#10,Italian_Game Italian_Game_Classical_Variation
+F00fl,rnbqk2r/1ppp1npp/4p3/p1b2p2/PPP4P/4PN2/3P1PP1/RNBQKB1R w KQkq - 0 10,h1g1 a8a6,1022,75,95,1257,opening advantage,https://lichess.org/fixture561#11,
+F00fm,1n1qkbr1/rpp1p1pp/p6n/5p2/2b3P1/1PNPP2P/P1PB1P2/R2QKBNR w KQ - 5 10,c3a4 c4b3 a4b6 d8d3,2042,75,96,1294,middlegame crushing intermezzo,https://lichess.org/fixture562#12,
+F00fn,1rb1qbnr/ppppk2p/5p2/n3p1pQ/1P1PP2P/B6R/P1P1KPP1/RN3BN1 b - - 6 9,d7d5 d4e5 e7d8 h5g4 c8d7 h3e3,860,75,97,1331,endgame mateIn2,https://lichess.org/fixture563#13,
+F00fo,rq4nr/1bpQ1k2/n3pp1p/pp4PR/1b1P2P1/NP6/PNP1KP2/R1B2B2 b - - 5 21,g8e7 d4d5,1880,75,98,1368,opening mateIn3 mateIn2,https://lichess.org/fixture564#14,Italian_Game Italian_Game_Classical_Variation
+F00fp,r1b1k1n1/2qp3r/n6b/ppp1p1pp/2P2Qp1/N3P2B/PP1PNP1P/1RB2K1R w q - 0 14,e3e4 c8b7 e2g3 g4h3,697,75,99,1405,middlegame mateIn4,https://lichess.org/fixture565#15,
+F00fq,r5r1/pp6/1k3np1/3ppb1B/nb1P1P2/PQP5/1B2PP1P/R3K1NR w K - 3 24,e1f1 f5e4 b2c1 g8g7 f4e5 g6g5,1717,75,100,1442,endgame mateIn5,https://lichess.org/fixture566#16,
+F00fr,1nnqk2r/2p4p/6PB/rP1bp3/1bP4P/p3Q2N/RP1N2P1/4KB1R w Kk - 1 24,e1f2 e5e4,2737,75,80,1479,opening short,https://lichess.org/fixture567#17,
+F00fs,r1b1kbn1/p4p1r/n1pq4/1p1pp1pp/1PNPP1P1/4QP1N/PBP4P/2KR1BR1 b q - 0 13,e5d4 a2a4 f8e7 c4d2,1554,75,81,1516,middlegame oneMove defensiveMove,https://lichess.org/fixture568#18,Italian_Game Italian_Game_Classical_Variation
+F00ft,r4knr/p2p2p1/bqPb1p2/1p2p2p/2p2B2/PP1Q1NPB/2P1PP1P/2R1K1NR b K - 4 15,b6b7 f3h4 d6e7 h3g4 g7g6 g1f3,2574,75,82,1553,endgame defensiveMove,https://lichess.org/fixture569#19,
+F00fu,4k1nr/1p1b1p1p/n3p1p1/r2p4/p1pP1BqP/4P1P1/2P2PBR/RN1Q1KN1 b k - 3 16,e8e7 d1d3,1392,75,83,1590,opening quietMove advantage,https://lichess.org/fixture570#20,
+F00fv,rnq1k2r/p4p1p/1pp4n/Pb1p2p1/2Pp4/1PN1B2P/1R1KPPPR/2Q2BN1 w q - 1 24,c1c2 c8f5 g2g3 d5c4,2412,75,84,1627,middlegame intermezzo,https://lichess.org/fixture571#21,
+F00fw,1nb2b1r/r1p2p1p/1p4p1/pP1k1n2/Pq1pp1PP/4PP2/1BPPB3/RN2QKNR w - - 2 16,e1g3 f5e7 c2c4 d4c3 b2c3 h8g8,1229,75,85,1664,endgame advantage mateIn3,https://lichess.org/fixture572#22,Italian_Game Italian_Game_Classical_Variation
+F00fx,r1b1kbnr/p2ppp2/1qn4p/1p4p1/2p1P2P/8/PPPPKPP1/RNBQ1BNR w kq - 0 8,e2e1 g8f6,2249,75,86,1701,opening crushing,https://lichess.org/fixture573#23,
+F00fy,r1bqkbnr/pppppppp/8/8/5P1P/2P1P3/PP1PK1P1/RNBQ1BNn w kq - 0 6,d1e1 d7d6 g1f3 c7c5,1067,75,87,1738,middlegame mateIn2 short,https://lichess.org/fixture574#24,
+F00fz,r1bqkb1r/1ppppppp/2n5/p2n2N1/P4B2/3P4/1PP1PPPP/RN1QKB1R b KQkq - 1 5,c6b4 g5h3 b7b5 h3g5 f7f6 c2c3,2087,75,79,1775,endgame mateIn3,https://lichess.org/fixture575#25,
+F00g0,rnbq1b1r/2ppp1pp/1p3p1k/8/pP1PP1n1/2P5/PB2BP1P/RN1QK1NR b KQ - 3 12,g4f2 e2b5,2087,75,89,499,opening mateIn4 quietMove,https://lichess.org/fixture576#26,Italian_Game Italian_Game_Classical_Variation
+F00g1,r1b1kbnr/pn4pp/1p1q4/2ppPp2/1PPP4/P3P2P/R2B2P1/1N1QKBNR b Kkq - 3 12,d6d7 f1e2 d7e7 h1h2,599,75,90,1849,middlegame mateIn5,https://lichess.org/fixture577#27,
+F00g2,r1b2kn1/p1ppnp2/3bQ1qr/Pp5p/4P1p1/N1PP4/1P3PPP/R3KBNR w - - 0 14,a5a6 d6g3 a3b1 g3h2 e6b3 e7d5,2801,75,91,1886,endgame short crushing,https://lichess.org/fixture578#28,
+F00g3,2bqkb1r/4p2p/p4pp1/p2p3n/P2rPP1P/1NP3P1/R7/2B1KQNR w Kk - 2 20,c3d4 c8g4,2087,75,80,500,opening oneMove,https://lichess.org/fixture579#29,
+F00g4,2br1b1r/p1p1n1p1/1pnk1p1p/4N1q1/1P3p1P/P1P1P3/1B1P2P1/RN2KB1R b KQ - 3 15,h8h7 h4h5 f4e3 f1e2,904,75,93,1960,middlegame defensiveMove mateIn4,https://lichess.org/fixture580#30,Italian_Game Italian_Game_Classical_Variation
+F00g5,rn3bnr/4kp1p/1pqpp3/p1pb2N1/PP3PP1/Q4N1P/3PP1KR/1RB2B2 b - - 3 20,a8a6 f4f5 a6a8 e2e4 d5c4 f3e1,1924,75,94,1997,endgame quietMove,https://lichess.org/fixture581#31,
+F00g6,1nb1kbn1/1p1pr3/r3p1pp/p1p1Pp2/PP2Q2P/2PP4/5PPB/RN2KBNR w - - 0 17,e4c6 a6a7,742,75,95,2034,opening intermezzo oneMove,https://lichess.org/fixture582#32,
+F00g7,3q1kNr/6rp/1pp1bp2/1B1pp3/3bPP1P/P1N5/1PPP3K/R1B3R1 b - - 5 21,g7g6 b5a6 e6d7 a6d3,1762,75,96,2071,middlegame advantage,https://lichess.org/fixture583#33,
+F00g8,rnb1qbnr/p2ppkpp/5P2/2p5/1p3Q2/NP4PP/P1PP1P2/R1B1KBNR w KQ - 0 11,f1a6 e7e5 f2f3 c8b7 a6b5 b8c6,2782,75,97,2108,endgame crushing intermezzo,https://lichess.org/fixture584#34,Italian_Game Italian_Game_Classical_Variation
+F00g9,2bqkb1r/1ppp1p2/r1n1p1pp/p3N3/3P1P2/NPn4P/P1P1P1PR/R1BQKB2 w Qk - 1 10,e2e3 e8e7,1599,75,98,2145,opening mateIn2,https://lichess.org/fixture585#35,
+F00ga,r2qkbr1/pp2pp1p/n1ppb2n/6p1/1PP3P1/1Q1P3B/PB2PP1P/RN3KNR b q - 1 8,e8d7 e2e3 d8b6 f2f3,2619,75,99,2182,middlegame mateIn3 mateIn2,https://lichess.org/fixture586#36,
+F00gb,1nb1kB1r/1p1p3p/4rpp1/p1P5/1P2p3/N1PBPN2/5PPP/R2nK2R b k - 0 17,g6g5 d3c4 d1e3 f3g1 h8g8 a1d1,1436,75,100,2219,endgame mateIn4,https://lichess.org/fixture587#37,
+F00gc,rn2kb1r/pq1bpp1p/3p2pn/P7/3p1P1P/1P5R/2PNP3/R1BQK1N1 w Qkq - 2 13,c2c3 b7h1,2456,75,80,2256,opening mateIn5,https://lichess.org/fixture588#38,Italian_Game Italian_Game_Classical_Variation
+F00gd,1nb1k1nr/1pp2pp1/r2p3p/P5q1/P3N2P/2b5/2PPPPP1/R1BQKBR1 w Qk - 0 11,e4c3 g5g2 g1h1 g2g1,1274,75,81,2293,middlegame short,https://lichess.org/fixture589#39,
+F00ge,2Q2b1r/rpp1pp2/n1k2qpp/p2p4/2NPPP2/1P1B4/P1P3PP/B1KR2NR w - - 10 23,e4e5 f6e5 c1b2 a5a4 c8b8 d5c4,2294,75,82,2330,endgame oneMove defensiveMove,https://lichess.org/fixture590#40,
+F00gf,rnbqkb1r/p3pppp/1p3n2/P1pp4/4P3/1P6/2PP1PPP/RNBQKBNR w KQkq - 0 5,c2c3 b8c6,1111,75,83,2367,opening defensiveMove,https://lichess.org/fixture591#41,
+F00gg,2b2rk1/r2p1nBp/1p1pp3/1N3Q2/p1P5/1P3pP1/P1nPP2P/2R1KBR1 w - - 1 22,e1d1 h7h6 g7b2 c2a1,2131,75,84,2404,middlegame quietMove advantage,https://lichess.org/fixture592#42,Italian_Game Italian_Game_Classical_Variation
+F00gh,1rb1k1n1/1ppn4/3bB1p1/p4p2/2Pp1N1P/PP3p2/R2PPB1P/1N1QK1R1 b - - 4 23,f3e2 a2c2 e2d1n g1g2 d7f8 f2g1,949,75,85,2441,endgame intermezzo,https://lichess.org/fixture593#43,
+F00gi,rnb4r/1pqpk1b1/p1p2p1n/2P4p/P4PP1/N4K1P/1P2P3/R1B2BNR w - - 5 18,f4f5 h8d8,1969,75,86,2478,opening advantage mateIn3,https://lichess.org/fixture594#44,
+F00gj,r2qkbnr/2pppp2/b1n3p1/pp5p/3P3P/P1P1P3/1P1KNPP1/RNBQ1B1R b kq - 0 9,f7f5 d2c2 d7d6 g2g4,786,75,87,2515,middlegame crushing,https://lichess.org/fixture595#45,
+F00gk,1r2b1nr/1pp1k1bp/5p2/p2p2B1/P2PPp1N/3P2PP/1P2BP2/2RQK1R1 b - - 2 18,e7d6 c1c6 b7c6 g1h1 b8b6 d1b3,1806,75,88,2552,endgame mateIn2 short,https://lichess.org/fixture596#46,Italian_Game Italian_Game_Classical_Variation
+F00gl,1rb1kbn1/ppp1q1pr/P1N4p/n2p4/1P2Pp2/1QPP1P2/N2B2PP/R3KB1R b KQ - 2 15,e7f6 c6d4,624,75,89,2589,opening mateIn3,https://lichess.org/fixture597#47,
+F00gm,r1bqkbnr/n1ppp1pp/5p2/pp2P3/5P2/N2P3N/PPP3PP/R1BQKB1R w KQkq - 0 7,d1e2 g7g6 e5f6 c8a6,1644,75,90,2626,middlegame mateIn4 quietMove,https://lichess.org/fixture598#48,
+F00gn,rnb1kb1r/pp1ppppp/2p2n2/8/1q5P/1PN2P1R/P1PPP1P1/R1BQKBN1 b Qkq - 4 5,b4a3 c3a4 f6e4 h4h5 a3a4 c1b2,2664,75,91,2663,endgame mateIn5,https://lichess.org/fixture599#49,
+F00go,2b3nr/rppk2b1/5p2/p2Pq1p1/2P3Pp/1P5P/P3NP2/RKB3nR w - - 8 24,a2a4 g1e2,1481,75,79,2700,opening short crushing,https://lichess.org/fixture600#10,Italian_Game Italian_Game_Classical_Variation
+F00gp,2b2Qn1/2p4N/r1kPppp1/pp6/6PP/1P6/P1PP1P2/RNB2KR1 w - - 0 18,d2d3 c6d5 f8f6 g8e7,1481,75,93,499,middlegame oneMove,https://lichess.org/fixture601#11,
+F00gq,r2q1k1r/p1p1bp1p/1p3n2/3pp3/P5bp/1P1PPP1P/2P1B1P1/RNB2KNR b - - 3 15,g4e6 f1f2 f6g4 f2f1 f8g7 e3e4,599,75,94,2774,endgame defensiveMove mateIn4,https://lichess.org/fixture602#12,
+F00gr,rn2k1nr/p3p2p/3q1ppb/1Ppp4/3P1Qb1/1PNBP2N/2P2PPP/R1B1K2R w KQ - 1 13,b5b6 c5d4,2801,75,95,2811,opening quietMove,https://lichess.org/fixture603#13,
+F00gs,1nbbk1n1/2p5/2qp1pp1/rp2p2R/p1P1P3/1Q1P1pP1/PPK5/RNBB4 w - - 0 19,h5h4 c8h3 c1g5 h3f1,1481,75,80,500,middlegame intermezzo oneMove,https://lichess.org/fixture604#14,Italian_Game Italian_Game_Classical_Variation
+F00gt,2b1kbn1/1pqp1p1r/1Pp4p/4p2p/1nP1P3/PQ1P2P1/1B1K1P2/RN3BNR w - - 2 14,f1h3 e8d8 h3g2 d7d6 b2d4 c7b8,2501,75,97,2885,endgame advantage,https://lichess.org/fixture605#15,
+F00gu,1r3bnr/ppk1p3/n4ppp/3p1P2/2pP2QP/q6N/PPP1P1B1/1RB1K1R1 w - - 0 18,b2b4 h8h7,1318,75,98,2922,opening crushing intermezzo,https://lichess.org/fixture606#16,
+F00gv,4kr2/2p1qpbp/r1np4/pp1NpbP1/2P1PPP1/3P3B/PP6/R1B2KNR b - - 0 20,a6a8 d5e3 c6d8 g5g6,2338,75,99,2959,middlegame mateIn2,https://lichess.org/fixture607#17,
+F00gw,rnbq1k2/pp3ppr/2ppN2n/R6p/1bP3PP/3p4/1P1BPP2/1N1QKBR1 b - - 1 13,f8e7 a5a7 d8f8 b1c3 b4a3 c3b1,1156,75,100,2996,endgame mateIn3 mateIn2,https://lichess.org/fixture608#18,Italian_Game Italian_Game_Classical_Variation
+F00gx,3qkbnr/3r1p2/1R1pB1p1/1Np1p2p/1pP4P/1Q4P1/P2PbP1R/R1B1K1N1 b Qk - 3 20,d8g5 e6f7,2176,75,80,3033,opening mateIn4,https://lichess.org/fixture609#19,
+F00gy,r1bq1bnr/pppp1k2/2n2p2/4p1pp/3PPB2/7P/PPP2PP1/RN1QKBNR b KQ - 0 7,f8e7 a2a4 d7d5 d1d2,993,75,81,3070,middlegame mateIn5,https://lichess.org/fixture610#20,
+F00gz,r2q1bnr/ppp1pkpp/4bp2/P1np4/6PP/N7/1PPPPP2/R1BQKBNR b KQ - 0 7,h7h5 f2f3 e6c8 a3b5 d8d7 c2c3,2013,75,82,3107,endgame short,https://lichess.org/fixture611#21,
+F00h0,r2qkbnr/pppnp1pp/3pbp2/8/1PP5/3P2PN/P2KPP1P/RNBQ1B1R b kq - 0 6,d7b6 d2e3,831,75,83,3144,opening oneMove defensiveMove,https://lichess.org/fixture612#22,Italian_Game Italian_Game_Classical_Variation
+F00h1,rn3k2/pp1b4/2q2pPn/1N1B2b1/P1pP1r2/2P4P/NP2P3/RQ2K1BR b KQ - 3 20,f4f5 b1e4 h6f7 a1b1,1851,75,84,3181,middlegame defensiveMove,https://lichess.org/fixture613#23,
+F00h2,rnb2bnr/1p1kp1p1/p1pp4/2q2p1P/P7/R2PPP2/1PPQ3P/1NB1KBNR b K - 1 10,g8h6 e1e2 a8a7 f1h3 c5d5 e2f2,668,75,85,3218,endgame quietMove advantage,https://lichess.org/fixture614#24,
+F00h3,r1b1k1nr/pppp4/n5pp/2b1pp1q/1PP1PP2/2NP4/4Q1PP/R1BK1BNR b kq - 1 12,e8f7 a1a2,1688,75,86,3255,opening intermezzo,https://lichess.org/fixture615#25,
+F00h4,r1b1k1nr/1pppbpp1/n1q1pP1p/p7/4P3/1PPB4/PB1PK1PP/RN1Q2NR b kq - 2 11,a8a7 a2a3 a6c5 d1c1,2708,75,87,3292,middlegame advantage mateIn3,https://lichess.org/fixture616#26,Italian_Game Italian_Game_Classical_Variation
+F00h5,1nbq1b1r/1pppp1p1/3rk2n/p4p1p/P7/N1P2PPP/RP1PP2R/2BQKBN1 w - - 3 9,f3f4 d6b6 b2b4 h6f7 a2a1 b6b4,1526,75,88,3329,endgame crushing,https://lichess.org/fixture617#27,
+F00h6,r2qn2r/1bpp1kpp/1pn5/p2N1p2/P4b1P/R2p4/1PP1P1PR/2BQKBN1 w - - 0 15,d1d2 f7g6,2546,75,89,3366,opening mateIn2 short,https://lichess.org/fixture618#28,
+F00h7,rnbq1b2/pppkppp1/1Q1p1n2/7r/7B/2PP3p/PP2PP2/RN2KBNR b KQ - 3 10,d8e8 f2f3 b8c6 f1g2,1363,75,90,3403,middlegame mateIn3,https://lichess.org/fixture619#29,
+F00h8,r2qkbnr/pp1b1pp1/n1ppp2p/8/Q1NP4/P1P5/1P1KPPPP/RNB2B1R b kq - 4 9,d7c8 a4a5 a6b4 g2g3 d8b6 c3b4,2383,75,91,3440,endgame mateIn4 quietMove,https://lichess.org/fixture620#30,Italian_Game Italian_Game_Classical_Variation
+F00h9,r2q1b2/p1p1kpr1/1p1pp2n/1Q3P1p/Pn4bN/2PPP1P1/RP5R/1NB1KB2 b - - 0 18,c7c5 b5b4,1200,75,92,3477,opening mateIn5,https://lichess.org/fixture621#31,
+F00ha,1rb1kbn1/pp1pp2r/n1B3pp/2p2p2/7P/N3PPq1/PRPP4/2BQ1KNR b - - 1 14,g3g4 c6a4 g4a4 d2d4,2221,75,93,3514,middlegame short crushing,https://lichess.org/fixture622#32,
+F00hb,3qkb2/rb2p2r/pn3p1n/1Ppp2p1/3P1QP1/5P2/PPK1P2P/RNB2BNR w - - 0 16,d4c5 a6b5 e2e3 e7e6 c2d3 b5b4,1038,75,94,3551,endgame oneMove,https://lichess.org/fixture623#33,
+F00hc,rnbqkb1r/1ppp2pp/4p3/p4p1n/PQ3P2/2P4N/1P1PP1PP/RNB1KB1R w KQkq - 0 8,h3g1 d8h4,2058,75,95,3588,opening defensiveMove mateIn4,https://lichess.org/fixture624#34,Italian_Game Italian_Game_Classical_Variation
+F00hd,rnbqkbnr/p1p1pp2/1p1p2p1/7p/2P2NQ1/N3P3/PP1P1PPP/R1B1KB1R b KQkq - 1 7,h5g4 g2g3 h8h5 a1b1,875,75,79,3625,middlegame quietMove,https://lichess.org/fixture625#35,
+F00he,rnbqkb1r/1ppp1p1p/4p3/P5p1/2PP1Pn1/8/P3P1PP/RNBQKBNR w KQkq - 0 6,c4c5 b7b6 h2h3 e8e7 d1b3 b8c6,875,75,97,499,endgame intermezzo oneMove,https://lichess.org/fixture626#36,
+F00hf,rnb1k2r/pp1p1p1p/2p1p2n/4P1p1/1b4P1/3q1P2/PPPB2RP/RN1K1B2 b kq - 0 12,d3f5 g2e2,599,75,98,3699,opening advantage,https://lichess.org/fixture627#37,
+F00hg,rn2kbnr/p2qppp1/p1p1b3/7p/P2p4/1P2PP2/2PPNKPP/R1BQ3R b kq - 1 10,e6c4 g2g3 d7h3 d1e1,2801,75,99,3736,middlegame crushing intermezzo,https://lichess.org/fixture628#38,Italian_Game Italian_Game_Classical_Variation
+F00hh,2b2b1r/r5pp/pp2k3/n2RNp1P/N1pQ1P2/1P2B2B/P1P1PK2/R7 b - - 0 24,c4c3 h5h6 c8b7 a1g1 f8d6 f2e1,875,75,80,500,endgame mateIn2,https://lichess.org/fixture629#39,
+F00hi,rnbqkbnr/1p1p4/2p1pp2/p3Q1pp/2N5/1PPPPP2/P5PP/R1BK1BNR b kq - 0 11,b8a6 e5f5,1895,75,80,3810,opening mateIn3 mateIn2,https://lichess.org/fixture630#40,
+F00hj,rn2kbnr/p1ppq2p/bp3pp1/4p2P/2P1P3/P7/1P1PBPP1/RNBQK1NR w KQkq - 3 7,b1c3 d7d6 h5g6 b6b5,713,75,81,3847,middlegame mateIn4,https://lichess.org/fixture631#41,
+F00hk,1rbq1knr/ppb5/n4ppp/1Np1pp2/P3P2N/8/1P1P1KPP/R1B2BR1 b - - 1 16,c7a5 d2d3 d8d3 b2b4 d3b1 a1a3,1733,75,82,3884,endgame mateIn5,https://lichess.org/fixture632#42,Italian_Game Italian_Game_Classical_Variation
+F00hl,r1b1kb1r/pppp1p1p/2n5/1P2q3/4N1np/PB1PPp2/1BP3R1/R2QK1N1 w Qq - 2 18,g2f2 f8g7,2753,75,83,3921,opening short,https://lichess.org/fixture633#43,
+F00hm,r1bqkb1r/ppnppppp/2p4n/8/2N5/4PPP1/PPPP3P/R1BQKBNR b KQkq - 2 5,a7a5 g1h3 c7e6 a2a4,1570,75,84,3958,middlegame oneMove defensiveMove,https://lichess.org/fixture634#44,
+F00hn,rn1qk1n1/1bp1bp1r/p2pp3/1p2Q2p/BPP3PP/B3P3/P2P1P1R/RN1K2N1 b q - 1 19,d6e5 a3b2 e8f8 b1c3 b5a4 d2d4,2590,75,85,3995,endgame defensiveMove,https://lichess.org/fixture635#45,
+F00ho,3k2nr/1rpqp1bp/p1bp1p2/1p4pP/2P5/P3nPP1/1B1PPR2/RN2KBN1 b - - 1 18,a6a5 g1h3,1408,75,86,4032,opening quietMove advantage,https://lichess.org/fixture636#46,Italian_Game Italian_Game_Classical_Variation
+F00hp,r3kbnr/ppp2ppp/n2p4/4pb2/3P3q/PP6/1BPNPPPP/R2QKBNR w KQkq - 4 6,d4e5 f5h3 c2c3 c7c6,2428,75,87,4069,middlegame intermezzo,https://lichess.org/fixture637#47,
+F00hq,r1bqk1nr/p1ppb3/1p3p1p/1B2p2P/1P3Pp1/B3P3/P1PPN1P1/RN1QK2R b KQkq - 0 11,e8f7 e2d4 a7a5 d1e2 e5e4 e1g1,1245,75,88,4106,endgame advantage mateIn3,https://lichess.org/fixture638#48,
+F00hr,1r1k4/1b2bp1p/1pnN4/p1ppp2Q/PP2P3/R2B4/1BPP1Pr1/4K3 b - - 0 24,g2g3 e1e2,2265,75,89,4143,opening crushing,https://lichess.org/fixture639#49,
+F00hs,2r1k1nr/pppb4/2nb4/3ppPpp/P2P1P1P/1P6/4B3/RNB1K1NR w Kk - 0 19,e1f1 c6d8 c1e3 d7b5,1082,75,90,4180,middlegame mateIn2 short,https://lichess.org/fixture640#10,Italian_Game Italian_Game_Classical_Variation
+F00ht,rnbq1r2/2ppbk2/4pnpp/pp3Q2/3P1pP1/N1P1P2P/PP2BP2/R1B1K1NR b KQ - 6 14,g6g5 f5f4 b5b4 e1f1 h6h5 f4h2,2103,75,91,4217,endgame mateIn3,https://lichess.org/fixture641#11,
+F00hu,r1b1kr2/2pp1ppp/n3p1n1/PP5q/4PPP1/b1PP4/R1QKB2P/1NB4R b q - 2 14,h5h2 d2e1,920,75,92,4254,opening mateIn4 quietMove,https://lichess.org/fixture642#12,
+F00hv,rn2k1nr/ppqbpp1p/7b/2pp2p1/1P2P2P/Q1P5/P2P1PP1/RNB1KBNR w KQkq - 5 7,c1b2 c7g3 b4c5 g3d3,1940,75,93,4291,middlegame mateIn5,https://lichess.org/fixture643#13,
+F00hw,rn1qkbnr/3pp1pp/bp6/2p2pNP/P7/1P6/3PPPP1/RNBQKBR1 w Qk - 0 12,g5e6 a6b5 h5h6 b5e2 d1e2 a8a4,757,75,94,4328,endgame short crushing,https://lichess.org/fixture644#14,Italian_Game Italian_Game_Classical_Variation
+F00hx,2b1k1r1/rppq2pp/p4n2/n2ppPB1/1b6/R1PP3B/1PQ1PP1P/1N3KNR w - - 2 15,g5h6 e8f8,1777,75,95,4365,opening oneMove,https://lichess.org/fixture645#15,
+F00hy,rn2k2r/p1p1n2p/3pqpp1/3bN1b1/1P2P2P/P1K2Q1R/1P1PBPP1/RNB5 w kq - 3 18,b2b3 e6d7 g2g4 d5g8,2797,75,96,4402,middlegame defensiveMove mateIn4,https://lichess.org/fixture646#16,
+F00hz,1nb1k2r/1p1ppp1p/r1q2n1b/pPp3p1/P1PPQ3/7P/4PPP1/RNB1KBNR w KQk - 1 10,g2g3 c6e6 e4f4 f6g8 f4d6 c5d4,1615,75,97,4439,endgame quietMove,https://lichess.org/fixture647#17,
+F00i0,r1b1kbnr/1pqpp2p/2p5/p4pp1/1B2P1P1/1P1P4/P1P2P1P/RN1QKBNR b KQkq - 0 8,a5a4 g1f3,2635,75,98,4476,opening intermezzo oneMove,https://lichess.org/fixture648#18,Italian_Game Italian_Game_Classical_Variation
+F00i1,r3k1nr/2pbp1bp/1p3p2/1P3qP1/p2nPPPN/N1BP3R/P1P5/2KR1B2 b k - 0 21,d7b5 c3d2 d4e6 h4g6,1452,75,99,4513,middlegame advantage,https://lichess.org/fixture649#19,
+F00i2,r1bnkb1r/ppp2ppp/4qn2/3P4/1P4P1/3NPp2/P2P3P/1RBQKBNR b Kkq - 0 11,f3f2 e1f2 f6g8 d1a4 e8e7 d3f4,2472,75,79,4550,endgame crushing intermezzo,https://lichess.org/fixture650#20,
+F00i3,r1bqkbnr/2pppppp/p7/n7/1pK5/P3P3/1PPP1PPP/RNBQ1BNR w kq - 2 6,c4d5 e7e6,2472,75,80,499,opening mateIn2,https://lichess.org/fixture651#21,
+F00i4,r1bqk2r/ppppnpp1/2n1p2p/2b5/1P2PP2/2P5/PB1PQ1PP/RN2KBNR w KQkq - 3 7,h2h4 c5f2 e1d1 c6b8,599,75,81,4624,middlegame mateIn3 mateIn2,https://lichess.org/fixture652#22,Italian_Game Italian_Game_Classical_Variation
+F00i5,r2qk1r1/1bnNp2p/p6B/P2n4/1pBPP2p/8/1PP1NP1P/5R1K b - - 0 22,h4h3 d7f8 e8f7 f2f4 a8b8 c4b3,2801,75,82,4661,endgame mateIn4,https://lichess.org/fixture653#23,
+F00i6,r1b1q1r1/Np1pb2n/2pk4/4p2p/1n2PPp1/BPN5/P1PP2B1/R2QK2R w - - 0 20,a1b1 e7h4,2472,75,80,500,opening mateIn5,https://lichess.org/fixture654#24,
+F00i7,r1bqkbnr/p1ppp1pp/1pn5/P4p2/3P1PPP/8/1PP1P3/RNBQKBNR b KQkq - 0 6,c6e5 a1a3 g7g6 d4e5,1290,75,84,4735,middlegame short,https://lichess.org/fixture655#25,
+F00i8,r1q1kbr1/ppp3p1/5p1p/2nppbN1/1P4P1/B4Pn1/P1QPP1BR/RN2K3 w q - 0 20,g5e4 d5d4 c2c3 e8e7 h2h1 b7b6,2310,75,85,4772,endgame oneMove defensiveMove,https://lichess.org/fixture656#26,Italian_Game Italian_Game_Classical_Variation
+F00i9,r2q1bn1/n1pk2p1/b2p1p1r/pp1Pp3/PP2P1p1/7N/R1P1KPBP/1N1Q2R1 b - - 2 15,a6c8 g1e1,1127,75,86,4809,opening defensiveMove,https://lichess.org/fixture657#27,
+F00ia,rq1nkbr1/3bpN2/1pp2ppp/p6R/PP1pPPPK/3P1N2/2PQ4/R4B2 b q - 1 20,b8b7 a1d1 d7f5 d2c3,2147,75,87,4846,middlegame quietMove advantage,https://lichess.org/fixture658#28,
+F00ib,rn2k1n1/2q3br/1pp2p1p/pB1p1bp1/4PpPP/P1PQN3/RP1P4/2B1K1NR w Kq - 1 16,b5c4 c7d6 g1f3 h7h8 e4f5 a8a6,964,75,88,4883,endgame intermezzo,https://lichess.org/fixture659#29,
+F00ic,r1bqkb2/ppp3r1/3pp1N1/nN3p2/2P5/1PBPP1P1/P3QP2/1R2KBR1 w q - 3 21,g1g2 d8g5,1985,75,89,4920,opening advantage mateIn3,https://lichess.org/fixture660#30,Italian_Game Italian_Game_Classical_Variation
+F00id,r1bqkbnr/n2p1ppp/8/1pp1P3/p7/P4NK1/1PPPP1PP/RNB1QBR1 w kq - 0 11,d2d3 d8e7 e1b4 a7c6,802,75,90,4957,middlegame crushing,https://lichess.org/fixture661#31,
+F00ie,rn1bk1nr/pp1b1p2/7p/1N1p2p1/1p1PP1Pq/5N1P/P1Q2P2/R1B1KB1R w KQkq - 3 14,c2d1 e8e7 d1d3 f7f6 h1h2 h4h3,1822,75,91,4994,endgame mateIn2 short,https://lichess.org/fixture662#32,
+F00if,1nbqkbr1/r1pppp1p/1p6/p2n2pP/3P4/2N1PNP1/PPP2P2/R1BQKB1R b KQ - 0 8,g8g6 c3a4,639,75,92,5031,opening mateIn3,https://lichess.org/fixture663#33,
+F00ig,r1bqkbnr/p1pp4/Q3p1pB/1p3p1p/2PP4/P5P1/1P1KPP1P/RN3BNR b kq - 1 10,h5h4 f1g2 e8e7 a6a7,1659,75,93,5068,middlegame mateIn4 quietMove,https://lichess.org/fixture664#34,Italian_Game Italian_Game_Classical_Variation
+F00ih,1rnq1r2/p1ppkpb1/bp6/5p1p/2P1p1P1/NP2P2P/PB2K1R1/R1Q2B2 w - - 0 22,c1c3 d7d6 b3b4 g7f6 a1e1 f6c3,2679,75,94,5105,endgame mateIn5,https://lichess.org/fixture665#35,
+F00ii,rnb1kqnr/1ppp1p1p/8/p1b1p1p1/B1N5/3PPP2/PPP3PP/R1BQK1NR b KQkq - 0 8,h7h5 c4a3,1497,75,95,5142,opening short crushing,https://lichess.org/fixture666#36,
+F00ij,r1bqkb1r/1ppppp2/p1n2n2/6pp/2PB4/2QPP2P/PP1NKPP1/R4BNR b kq - 1 11,c6a7 d4b6 f6g8 c3b3,2517,75,96,5179,middlegame oneMove,https://lichess.org/fixture667#37,
+F00ik,r1bk3b/ppp1qp2/2n1r3/1P1nN1pp/5pP1/2P5/PB4RP/N3KB1R b K - 1 22,e7b4 e1d1 c6d4 b2a3 b7b6 d1e1,1334,75,97,5216,endgame defensiveMove mateIn4,https://lichess.org/fixture668#38,Italian_Game Italian_Game_Classical_Variation
+F00il,rnb3nr/Pp1p1k1p/2p3p1/4pp1B/2P1P2Q/4q3/1b1N1PPP/2B1K1NR w - - 3 18,e1d1 e3e1,2354,75,98,5253,opening quietMove,https://lichess.org/fixture669#39,
+F00im,rnq1kbnr/1Qp1pp1p/3p2p1/p4b2/2P2P2/5N2/PP1PP1PP/RNB1KB1R w KQkq - 0 8,b7e4 d6d5 b2b3 f5e6,1172,75,99,5290,middlegame intermezzo oneMove,https://lichess.org/fixture670#40,
+F00in,r1bNkbr1/1q1p3p/np4p1/p4p2/n1P3P1/3P1N2/P1P2P1P/R1B1KB1R b KQq - 1 18,f8h6 d8c6 h6g7 c1f4 a6c7 f3h4,2192,75,100,5327,endgame advantage,https://lichess.org/fixture671#41,
+F00io,2r2b1r/pbpkn2p/QP2p1p1/3p1pP1/RP1P4/1PB4P/4PP2/1N2KBNR b K - 0 16,d7d8 f1g2,1009,75,80,5364,opening crushing intermezzo,https://lichess.org/fixture672#42,Italian_Game Italian_Game_Classical_Variation
+F00ip,rnbk1bn1/pp1pp3/5p1r/1Np5/P4Pp1/3PP1Pp/1PP1B2P/R1BQK2R b KQ - 1 12,f6f5 a1b1 h6h7 b2b4,2029,75,81,5401,middlegame mateIn2,https://lichess.org/fixture673#43,
+F00iq,r1bqkb2/p2ppp2/nr6/1Bp4p/1PPP4/P4Q2/R4nPP/1NB1K2R w Kq - 3 15,b5a4 c5b4 f3e4 b6f6 e1e2 d8b6,846,75,82,5438,endgame mateIn3 mateIn2,https://lichess.org/fixture674#44,
+F00ir,r4B1r/p2bnkNp/5p2/1P1ppP1q/B1p3PP/3nP2R/P1PPK3/RN6 w - - 1 21,g7e6 a8d8,1867,75,79,5475,opening mateIn4,https://lichess.org/fixture675#45,
+F00is,rn3b1r/pp2p2p/1q1nkpp1/2pp4/3P2PR/BQ2PPP1/2P5/RN2KBN1 b - - 1 16,b8c6 g4g5 e6f7 g1h3,1867,75,84,499,middlegame mateIn5,https://lichess.org/fixture676#46,Italian_Game Italian_Game_Classical_Variation
+F00it,2bqk2r/prpp2Bp/nP2p2b/5pp1/1P6/4P1n1/2PPBPPP/RNQ1K1NR b KQ - 0 15,b7b8 d2d3 g5g4 e1d1 d8h4 c1d2,599,75,85,5549,endgame short,https://lichess.org/fixture677#47,
+F00iu,rq2kbr1/pn2p2p/1p3p2/1b1pB1pP/PNPP1PP1/1p4n1/3QP1K1/2R3NR b q - 3 23,b5c4 e5b8,2801,75,86,5586,opening oneMove defensiveMove,https://lichess.org/fixture678#48,
+F00iv,2bqkb1r/3npp1p/1pp2n1p/3p1Q2/3P4/rPP3P1/P3PP1P/R3KBNR b KQ - 1 11,h8g8 f5c2 d8c7 h2h4,1867,75,80,500,middlegame defensiveMove,https://lichess.org/fixture679#49,
+F00iw,rQ2Bbnr/pb3pp1/n4k1p/P1pp4/4p1PK/BqP1PP1P/3P4/RN4NR b - - 8 21,c5c4 a3b4 f8e7 e8c6 f6g6 b4e7,684,75,88,5660,endgame quietMove advantage,https://lichess.org/fixture680#10,Italian_Game Italian_Game_Classical_Variation
+F00ix,r1bqkbnr/1pppppp1/p1n4p/8/1PP5/8/P2PPPPP/RNBQKBNR w KQk - 6 6,g1h3 f7f6,1704,75,89,5697,opening intermezzo,https://lichess.org/fixture681#11,
+F00iy,rnb1k1r1/2pp1p1p/p3q2n/2bPp3/7P/1PP2PpN/1B1KP3/RN1Q1B1R b q - 1 19,c5f2 d2d3 e6e7 d3d2,2724,75,90,5734,middlegame advantage mateIn3,https://lichess.org/fixture682#12,
+F00iz,rnbk1b1r/3p1pp1/p2n4/Pp2pP1p/1p6/1q1QP2P/2P3PN/RN2KB1R b - - 2 19,d8e8 f1e2 b8c6 h2f3 e8d8 e1d1,1541,75,91,5771,endgame crushing,https://lichess.org/fixture683#13,
+F00j0,2r4r/p2kp1b1/nq1p2pn/1Pp2p1P/2P2P1P/N3P3/P1BP4/1RBK2NR w - - 1 23,c2e4 b6b5,2561,75,92,5808,opening mateIn2 short,https://lichess.org/fixture684#14,Italian_Game Italian_Game_Classical_Variation
+F00j1,rn2kb1r/p3ppnp/b1pp4/1pqB4/1P1P2p1/P1P1P1PP/3Q1P2/RNB1K1NR b KQkq - 3 14,e8d7 c3c4 f7f5 h3g4,1379,75,93,5845,middlegame mateIn3,https://lichess.org/fixture685#15,
+F00j2,r2qk1n1/p4pbN/np2p3/P5p1/b1NP3p/1Pp4P/2PP1PP1/1RBQK1R1 b q - 0 18,a8b8 a5b6 a6c7 e1f1 b8b7 d4d5,2399,75,94,5882,endgame mateIn4 quietMove,https://lichess.org/fixture686#16,
+F00j3,rnbqk1nr/2ppb3/5p2/N1P3pp/1p3p1P/8/PP1PPNP1/R1BQKBR1 w Qkq - 0 11,d2d3 d7d6,1216,75,95,5919,opening mateIn5,https://lichess.org/fixture687#17,
+F00j4,2bq1b1r/1Bp1pppR/p3k3/5n2/Pp2pPP1/8/1PPPQ2P/1NB2KNR b - - 1 15,g7g6 c2c3 d8d4 a4a5,2236,75,96,5956,middlegame short crushing,https://lichess.org/fixture688#18,Italian_Game Italian_Game_Classical_Variation
+F00j5,r1bk1bnr/3pp3/1pp4p/5Qp1/1p2p1n1/B7/P2P1PPP/R1K2BNR b - - 3 19,e7e5 f5e6 d7e6 c1d1 b4a3 f2f3,1054,75,97,5993,endgame oneMove,https://lichess.org/fixture689#19,
+F00j6,rnbq1bnr/pp1ppk1p/2p2p2/8/1B1PPp1P/N7/PPP3P1/R2QKBNR w KQ - 4 8,c2c4 e7e5,2074,75,98,6030,opening defensiveMove mateIn4,https://lichess.org/fixture690#20,
+F00j7,rnb1k1n1/1ppp1pp1/p2b3r/4p1N1/7p/1QP4P/PP1PPqP1/RNBK1BR1 w q - 3 10,b3a3 f2f6 g5e4 d6a3,891,75,99,6067,middlegame quietMove,https://lichess.org/fixture691#21,
+F00j8,rnb1kbnr/1p3p2/6pp/p1p1p3/P3p3/N2B2q1/1PPP1P1P/R1BQ1KNR w kq - 0 10,a3b5 b8c6 b5c3 c6d8 g1e2 g3h2,1911,75,100,6104,endgame intermezzo oneMove,https://lichess.org/fixture692#22,Italian_Game Italian_Game_Classical_Variation
+F00j9,4rk1r/pp3ppp/1n1N2n1/B1p1pb2/2B1P2P/7R/PPP2QP1/R1K3N1 b - - 3 18,f5d7 f2e3,728,75,80,6141,opening advantage,https://lichess.org/fixture693#23,
+F00ja,rnb2bkr/pp2n1pp/q2pp3/2B2p2/2P5/N2P2P1/PP1QPP1P/R3KBNR b KQ - 0 11,b7b6 d2c3 a6a3 a1d1,1749,75,81,6178,middlegame crushing intermezzo,https://lichess.org/fixture694#24,
+F00jb,3qk2r/r1pp1pp1/np1bpn2/4P2p/p3b3/N1PP1PPN/PP1BK2P/1R1Q1B1R w - - 2 14,d2h6 d8e7 e2d2 e7d8 d1c1 f6g8,2769,75,82,6215,endgame mateIn2,https://lichess.org/fixture695#25,
+F00jc,r1bqkbnr/pp1nppp1/7p/1Ppp4/P7/5P1P/2PPP1P1/RNBQKBNR b KQkq - 0 5,b7b6 h3h4,1586,75,83,6252,opening mateIn3 mateIn2,https://lichess.org/fixture696#26,Italian_Game Italian_Game_Classical_Variation
+F00jd,r2q1b1r/1p1knpp1/2p1p1N1/P1Pp1n2/N3P2p/5P1P/PB1PbKP1/R1Q2B1R w - - 1 17,a5a6 h8g8 c1c3 e7g6,2606,75,84,6289,middlegame mateIn4,https://lichess.org/fixture697#27,
+F00je,1nb1k1n1/r2p1p2/2pr2pb/qp2P2p/pP4P1/2NQPP1P/P1P4R/B1R1KBN1 b - - 0 17,a7a6 d3d2 a6a8 e5d6 h6f4 h2g2,1423,75,85,6326,endgame mateIn5,https://lichess.org/fixture698#28,
+F00jf,rn1qkb1r/1pp1pppp/5n2/p2p4/1PN5/6PB/P1PPPP1P/R1BQK1NR w KQkq - 0 6,c4e3 f6g8,2443,75,86,6363,opening short,https://lichess.org/fixture699#29,
+F00jg,r2qkb1r/2p1p1pp/1p3p1n/p2p2Q1/Pn2PP2/3P3b/1PPNN1PP/1RB1KB1R b Kkq - 5 9,a8a7 g2g4 e8f7 f1h3,1261,75,79,6400,middlegame oneMove defensiveMove,https://lichess.org/fixture700#30,Italian_Game Italian_Game_Classical_Variation
+F00jh,1n3bn1/r2pp1pr/p4pk1/8/1PQPbPPp/1P5P/P2B1N1R/R4K2 w - - 0 21,c4c6 d7d6 h2h1 a7d7 c6c4 e4c2,1261,75,88,499,endgame defensiveMove,https://lichess.org/fixture701#31,
+F00ji,r1Qq1bnr/p3k1pp/1ppp1p2/2n1p3/3P1B2/N1P4P/PP2PPP1/R3KBNR b KQ - 1 10,e5d4 f4h2,599,75,89,6474,opening quietMove advantage,https://lichess.org/fixture702#32,
+F00jj,r2qk1n1/3n1p1r/2p5/pp1pp1p1/4P1bP/bP1PQ3/P1P1NP2/RNBK1BR1 w q - 0 15,e3f4 d8c8 c2c4 g5f4,2801,75,90,6511,middlegame intermezzo,https://lichess.org/fixture703#33,
+F00jk,rnb1kbnr/pppp1ppp/4p3/8/Bq1PP3/P5P1/1PPN1P1P/R1BQK1NR b KQkq - 6 7,f8c5 c2c4 g8h6 d1b3 c5d6 f2f3,1261,75,80,500,endgame advantage mateIn3,https://lichess.org/fixture704#34,Italian_Game Italian_Game_Classical_Variation
+F00jl,r1q1kb1r/1b1n1ppp/1Bp1p3/p2p4/P4N1P/1P1P4/2P1PPPn/2RQKB1R b kq - 2 15,f8b4 d1d2,2281,75,92,6585,opening crushing,https://lichess.org/fixture705#35,
+F00jm,rn2kbnr/1pp1pp2/p3b2p/3p2p1/P2P1PPP/2q5/1PP1PB2/1R1QKBNR w kq - 0 12,b2c3 g5h4 b1b2 h8h7,1098,75,93,6622,middlegame mateIn2 short,https://lichess.org/fixture706#36,
+F00jn,1r1qkr2/pbppb3/4pp1p/1p1N1P1p/2QP4/7n/PPP1P1PP/R3KBNR w KQ - 4 17,c4c3 e6f5 c3a5 h3f2 a5a3 b7a8,2118,75,94,6659,endgame mateIn3,https://lichess.org/fixture707#37,
+F00jo,rn3rkb/3p1p2/b1p1p1PB/3q3B/1PNPn2p/p5PP/PQ2N3/R3K1R1 b Q - 9 21,d5g5 e1d1,936,75,95,6696,opening mateIn4 quietMove,https://lichess.org/fixture708#38,Italian_Game Italian_Game_Classical_Variation
+F00jp,rn3bnr/1bpqp1p1/p1p2k1p/Pp3P2/2P3KP/3P4/1P2P3/RNB2QNR b - - 0 18,d7e8 g4f3 b5b4 e2e3,1956,75,96,6733,middlegame mateIn5,https://lichess.org/fixture709#39,
+F00jq,r1bq2nr/1pppkpbp/p3p3/5np1/2P5/P2NP2P/1P1P1PP1/RNBQKBR1 b Q - 0 9,f5d6 e1e2 a8a7 d1b3 c7c5 f2f4,773,75,97,6770,endgame short crushing,https://lichess.org/fixture710#40,
+F00jr,r3kb1r/N1pb4/p1n1p1p1/3pq3/1P1P1pP1/3K1PnB/P1P1P1QR/R7 w kq - 4 20,g2f1 e5h5,1793,75,98,6807,opening oneMove,https://lichess.org/fixture711#41,
+F00js,1rbqkbnr/1p1ppp2/p1p3p1/6Bp/1PP3nP/2QP1N2/P2NPPP1/R3KBR1 w Qk - 0 11,e1c1 d7d6 c3e5 d8c7,610,75,99,6844,middlegame defensiveMove mateIn4,https://lichess.org/fixture712#42,Italian_Game Italian_Game_Classical_Variation
+F00jt,rnb1kb1r/4qppp/1p1p3n/p1p3BP/P2P4/5P2/1PP1P1P1/1N1QKBNR b kq - 1 11,b6b5 h1h4 h6g8 d4d5 c8h3 g5f4,1631,75,100,6881,endgame quietMove,https://lichess.org/fixture713#43,
+F00ju,r1q1kbnr/p1ppppp1/8/1p6/1P5p/3P1P2/P2BP1PP/RN1QKB1R w KQq - 2 12,e2e3 e8d8,2651,75,80,6918,opening intermezzo oneMove,https://lichess.org/fixture714#44,
+F00jv,3rq1n1/pp1n1pk1/2p5/PP1Q2pr/R2p3p/3PP1PP/2P1BP2/2BNK1NR b K - 2 21,a7a6 d5d7 g8e7 f2f3,1468,75,81,6955,middlegame advantage,https://lichess.org/fixture715#45,
+F00jw,r1bqkbnr/2pppp1p/n5p1/pp6/3P2P1/8/PPP1PP1P/RNBQKBNR w KQkq - 1 5,b2b3 a5a4 h2h3 g6g5 h3h4 g5h4,2488,75,82,6992,endgame crushing intermezzo,https://lichess.org/fixture716#46,Italian_Game Italian_Game_Classical_Variation
+F00jx,2b2b1r/1rqnpkp1/1N5n/p1pp1p1P/p6P/3PBP1B/1PP1PQ2/1R3KNR w - - 0 16,b1c1 e7e6,1305,75,83,7029,opening mateIn2,https://lichess.org/fixture717#47,
+F00jy,1r1qkbnr/1p5p/3Bpp2/p1pPn3/1P1PbNp1/N1K2PP1/P1Q1P2P/R4B1R b - - 3 15,e8d7 f4h5 b7b6 d6e5,2325,75,84,7066,middlegame mateIn3 mateIn2,https://lichess.org/fixture718#48,
+F00jz,r1b2bnr/2pp4/ppn1k3/5pBp/P2p3q/1P3PP1/2P1P2R/RN1QKBN1 w Q - 2 17,c2c4 f8d6 a1a2 d6b4 d1d2 a8b8,1143,75,85,7103,endgame mateIn4,https://lichess.org/fixture719#49,
+F00k0,rnb1kb1r/ppp1qpp1/5n2/3ppP1p/8/2N4P/PPPPP1P1/R1BQKBNR w KQkq - 0 7,d2d4 c8d7,2163,75,86,7140,opening mateIn5,https://lichess.org/fixture720#10,Italian_Game Italian_Game_Classical_Variation
+F00k1,1nb1k2r/rp3ppp/3b1q2/p1ppp2P/3PPPn1/6P1/PPP3B1/RNBQK1NR b k - 0 12,b8c6 d1e2 f6e7 f4f5,980,75,87,7177,middlegame short,https://lichess.org/fixture721#11,
+F00k2,4kbnr/4r1p1/n1pp3p/pp2p3/PP2Q1P1/R1K4b/2P3RN/1NB2B2 w k - 1 21,e4h7 c6c5 b4c5 d6c5 g2g3 e8d7,2000,75,88,7214,endgame oneMove defensiveMove,https://lichess.org/fixture722#12,
+F00k3,rnb1kb1r/3q4/p3p3/1p1P1p1p/PP3P1p/1QPR4/1N1PK1Pn/1RB2BN1 w kq - 0 19,e2e1 d7h7,818,75,89,7251,opening defensiveMove,https://lichess.org/fixture723#13,
+F00k4,rnbqk1nr/pp1p2bp/6p1/B1pP1p2/P2P1P2/6P1/1P2P2P/R2QKBNR b KQ - 0 11,g8h6 a5b4 d8h4 a1a3,1838,75,90,7288,middlegame quietMove advantage,https://lichess.org/fixture724#14,Italian_Game Italian_Game_Classical_Variation
+F00k5,3qkbnr/1Qp2p2/4p2p/1r2n1p1/4P1b1/BpN2PP1/P1PP2KP/RN3R2 b k - 0 19,f7f6 b7c8 e5d7 h2h4 b5a5 c8a6,655,75,79,7325,endgame intermezzo,https://lichess.org/fixture725#15,
+F00k6,1n2kb1r/1pp1n1q1/3p2pp/2P1p1pP/1p2b3/3P1P1R/1Q2P3/2B1KBN1 b k - 0 22,g5g4 f3f4,655,75,92,499,opening advantage mateIn3,https://lichess.org/fixture726#16,
+F00k7,r3k3/p7/n2b1ppQ/1pppPP2/P2P4/2qb4/1P1B1PBr/R3K2R b KQq - 1 18,h2g2 h6h2 c3d2 e1d2,599,75,93,7399,middlegame crushing,https://lichess.org/fixture727#17,
+F00k8,rn1q1bnr/3k1p1p/3pp3/ppp3p1/1P5N/P1PP2Pb/4PP2/RNBQKB1R b KQ - 0 10,a5a4 h4g6 f8h6 d1d2 d7e8 d2f4,2801,75,94,7436,endgame mateIn2 short,https://lichess.org/fixture728#18,Italian_Game Italian_Game_Classical_Variation
+F00k9,r3kb1r/p1p3p1/5p1n/2BPpbNp/P2P4/1p1R2P1/1P1NPP1P/3QKB1R b Kk - 1 16,e5e4 d2c4,655,75,80,500,opening mateIn3,https://lichess.org/fixture729#19,
+F00ka,rnbqkB2/2pp1p1r/5b1Q/Pp2p1p1/4PN1p/1PPBP2P/3P2P1/RN3KR1 b - - 3 19,d8e7 h6h7 e8f8 h7g7,1675,75,96,7510,middlegame mateIn4 quietMove,https://lichess.org/fixture730#20,
+F00kb,rnNk1b1r/p2pqp1p/1p2p1p1/2p2n2/1PP5/1R5P/P2PPPPR/2BQKBN1 b - - 2 12,e7g5 c8b6 g5e3 d1c2 e3h6 g2g4,2695,75,97,7547,endgame mateIn5,https://lichess.org/fixture731#21,
+F00kc,r3kb1r/2qn1p1n/p1pp2p1/1p5P/2P1p1p1/2N2N2/PP1QbPBR/R1B1K3 b Qkq - 0 23,e4e3 g2h3,1513,75,98,7584,opening short crushing,https://lichess.org/fixture732#22,Italian_Game Italian_Game_Classical_Variation
+F00kd,r1bqkb2/2p1p3/1p1p1ppn/p3n2Q/1N2Pr2/1P1PKNP1/P1P4P/R1B2B1R b q - 1 20,e5f7 e3d2 f7h8 f3h4,2533,75,99,7621,middlegame oneMove,https://lichess.org/fixture733#23,
+F00ke,rn3bn1/p1qb2k1/3pp3/2p2pPr/1PP3P1/p1N1P2p/P2P3P/1RBK1B1R w - - 1 22,c3e2 g8f6 h1g1 d7c6 e2f4 g7h7,1350,75,100,7658,endgame defensiveMove mateIn4,https://lichess.org/fixture734#24,
+F00kf,r1b2k1b/2nq3p/1p3B1n/p2p4/Qp1P3P/P1P1PKP1/4P3/4RBNR b - - 3 22,b6b5 a4a5,2370,75,80,7695,opening quietMove,https://lichess.org/fixture735#25,
+F00kg,2k1r2r/p1qpn2p/1pP1ppNb/RP4p1/6P1/5n1P/1PPQPP2/1NBK1BR1 b - - 2 16,d7c6 d2d8 c7d8 b1d2,1187,75,81,7732,middlegame intermezzo oneMove,https://lichess.org/fixture736#26,Italian_Game Italian_Game_Classical_Variation
+F00kh,rnbq1b1r/pp1kp2p/2pp3n/1B2Pp2/5Pp1/N6P/PPPP2P1/R1BQK1NR b KQ - 0 8,d7e6 b5c6 b8d7 g2g3 d7c5 a1b1,2207,75,82,7769,endgame advantage,https://lichess.org/fixture737#27,
+F00ki,2bqk2r/r3pp2/np3n1b/p1p3pp/1PPp3P/N2P2P1/PB2PP2/R2QKBNR b k - 0 12,f6h7 a3c2,1025,75,83,7806,opening crushing intermezzo,https://lichess.org/fixture738#28,
+F00kj,1nbqk2r/r3p3/B2p3b/4P1pp/2p2Pp1/PP1Q2KN/3P3P/RNBn4 w k - 3 22,a6c4 h5h4 g3g2 a7a5,2045,75,84,7843,middlegame mateIn2,https://lichess.org/fixture739#29,
+F00kk,rnb1k1nr/2pp4/pp5p/P1b1N3/4p1P1/N2RP2q/1PPP1P1P/2BQKB1R w Kkq - 3 12,e5f7 b8c6 f7e5 c8b7 e5f3 h6h5,862,75,85,7880,endgame mateIn3 mateIn2,https://lichess.org/fixture740#30,Italian_Game Italian_Game_Classical_Variation
+F00kl,rnbq1knr/p1ppb1pp/5p2/1p5Q/PP1p4/4P3/1BP2PPP/RN2KBNR w KQ - 0 7,h5g5 e7c5,1882,75,86,7917,opening mateIn4,https://lichess.org/fixture741#31,
+F00km,1n2k2r/N6p/1pp1pp1b/P4n2/1ppq1p1N/7B/2P1P2P/1R1QK1R1 b - - 0 21,d4d6 h3f5 e6e5 g1g8,700,75,87,7954,middlegame mateIn5,https://lichess.org/fixture742#32,
+F00kn,2rq1b2/1ppkp1nr/2np4/p3Q1p1/5p1p/NPNPP1PR/PBP1KP2/R4B2 w - - 3 21,a3c4 g7e8 c3b1 c6b8 e5a5 d7c6,1720,75,88,7991,endgame short,https://lichess.org/fixture743#33,
+F00ko,2bk2qr/2r1p3/ppnp1b1n/1Bp3pP/1B2Pp2/1P6/PQPPNPP1/2KR3R w - - 9 20,f2f3 g8f8,2740,75,89,8028,opening oneMove defensiveMove,https://lichess.org/fixture744#34,Italian_Game Italian_Game_Classical_Variation
+F00kp,r3k1nr/p2nq2p/1p2b3/1BpNpPp1/4P2P/5P2/PRPP3R/2BQK1N1 b kq - 0 13,e7g7 a2a3 e6f7 h2h3,1557,75,90,8065,middlegame defensiveMove,https://lichess.org/fixture745#35,
+F00kq,1r1q1bnr/1pp1pkp1/p4p1p/4P1P1/4nKb1/2P5/PP1P2BP/RNB1Q1NR b - - 2 14,g4e2 g2f1 f7e8 g5g6 e2d3 e1e4,2577,75,91,8102,endgame quietMove advantage,https://lichess.org/fixture746#36,
+F00kr,rn1k2nr/1pp3b1/p1q5/3PNPpp/2p2P2/P1Q1B3/1P2K1PP/RN3B1R b - - 0 21,g5f4 g2g3,1395,75,92,8139,opening intermezzo,https://lichess.org/fixture747#37,
+F00ks,1rbqkbnr/1pp1pp2/6p1/p6p/3pP1PP/1P2R2N/P1PPBP2/RNBn1K1Q b k - 1 13,f7f6 g4g5 d8d7 f1g1,2415,75,93,8176,middlegame advantage mateIn3,https://lichess.org/fixture748#38,Italian_Game Italian_Game_Classical_Variation
+F00kt,1rbqkbnr/2pppp2/p6p/1p1P2p1/n5PP/1PP2N2/P3PP2/RNBQKB1R w KQk - 0 10,c1a3 a4c5 a3c1 f7f6 e1d2 c5d3,1232,75,94,8213,endgame crushing,https://lichess.org/fixture749#39,
+F00ku,2bq1bnr/rppkpppp/3p4/8/pPB1P1n1/2N4N/P1PPK1PP/1RB2Q1R w - - 3 11,c4f7 d8e8,2252,75,79,8250,opening mateIn2 short,https://lichess.org/fixture750#40,
+F00kv,rnB1kb1r/2ppqppp/8/pN2pP2/1p6/1P4P1/P1PP3P/R1nQK1NR w KQkq - 2 13,e1f2 h7h5 b5d6 c7d6,2252,75,96,499,middlegame mateIn3,https://lichess.org/fixture751#41,
+F00kw,r3k1r1/1bp1pn1p/Np6/p2p2p1/P2P2p1/2P4P/1B1NPP1b/R2K1BR1 b q - 5 21,e8d7 g1g4 g8f8 g4e4 a8a7 e4f4,599,75,97,8324,endgame mateIn4 quietMove,https://lichess.org/fixture752#42,Italian_Game Italian_Game_Classical_Variation
+F00kx,rnbqkbnr/pp3ppp/3pp3/8/3p4/2N1PP2/PPP1K1PP/R1BQ1BNR b kq - 0 5,a7a5 a1b1,2801,75,98,8361,opening mateIn5,https://lichess.org/fixture753#43,
+F00ky,1rb4r/p2k2b1/1p1pnn2/4pBpp/pPP1P1Pq/5P2/1R1PQ2P/2BK2NR w - - 1 20,b4b5 h4f2 d1c2 f6d5,2252,75,80,500,middlegame short crushing,https://lichess.org/fixture754#44,
+F00kz,r1b2r2/ppp2pBp/n4nk1/3P2Nq/P5P1/b2pR2B/1P2PP1P/3QK1NR w K - 0 17,g7h8 c8e6 d1d3 f6e4 e1d1 a3d6,1069,75,100,8435,endgame oneMove,https://lichess.org/fixture755#45,
+F00l0,1nbq2nr/rppppk1p/p6b/4p1P1/5P2/2P1PQ2/PP1P2P1/RNB1KB1R w KQ - 2 9,h1g1 b7b5,2089,75,80,8472,opening defensiveMove mateIn4,https://lichess.org/fixture756#46,Italian_Game Italian_Game_Classical_Variation
+F00l1,2b2b1r/r2q2pp/1pnp1pkn/3P4/2P1p1P1/PP3Q1P/1B1KPPB1/RN4NR b - - 3 23,d7g4 f3f4 b6b5 b2f6,907,75,81,8509,middlegame quietMove,https://lichess.org/fixture757#47,
+F00l2,rn2k1n1/p1pp2pr/1pb2p2/7p/1BPpP2P/N2P1K2/P3Q1P1/R4B1R b q - 3 16,a7a5 a1b1 h7h8 e2e3 e8d8 b1d1,1927,75,82,8546,endgame intermezzo oneMove,https://lichess.org/fixture758#48,
+F00l3,r2k2r1/p1p1n1b1/1p1p2p1/4Pq2/Pn2NPPp/BPP2N1P/4RK2/1R3B2 b - - 1 19,b4c6 e4g3,744,75,83,8583,opening advantage,https://lichess.org/fixture759#49,
+F00l4,1n1r4/p1Np1k1p/Npq1pp2/P2n2pP/2PP4/1Q6/RP2PPP1/2B1KBb1 b - - 1 21,c6c5 c7d5 e6d5 f2f3,1764,75,84,8620,middlegame crushing intermezzo,https://lichess.org/fixture760#10,Italian_Game Italian_Game_Classical_Variation
+F00l5,rnb1kb1r/p2p1p1p/6pn/1p2p3/1PPPP1PP/4KN1R/P2B1P1q/R2Q1B2 b kq - 0 13,g6g5 a1c1 h6f5 e3d3 h7h6 d1c2,2784,75,85,8657,endgame mateIn2,https://lichess.org/fixture761#11,
+F00l6,1nb1k1nr/r2pb2p/4P3/pqp2p2/P1N3Pp/1P5B/3PP2R/R1BQK1N1 w Qk - 1 18,d1c2 a7b7,1602,75,86,8694,opening mateIn3 mateIn2,https://lichess.org/fixture762#12,
+F00l7,rnb1kbnr/pp2ppp1/8/1Ppp3p/2P2P2/q4N2/P2PPKPP/RNBQ1B1R b kq - 2 6,a3a6 e2e4 e7e5 f2e3,2622,75,87,8731,middlegame mateIn4,https://lichess.org/fixture763#13,
+F00l8,r2nkbr1/p3p3/4B3/4n1pp/1P1PPp1P/1P5P/P7/RNBK2NR w q - 0 24,g1e2 a8c8 c1a3 f8g7 a3b2 c8c1,1439,75,88,8768,endgame mateIn5,https://lichess.org/fixture764#14,Italian_Game Italian_Game_Classical_Variation
+F00l9,rn2kbr1/1pq2p1p/2ppP1pn/p3p3/P3P1B1/3P4/RPP3PP/1NBQK1NR b Kq - 0 10,f7e6 d3d4,2459,75,89,8805,opening short,https://lichess.org/fixture765#15,
+F00la,r1b1kbn1/pp2ppp1/2p5/3N3r/Pn1P1P1p/R3P3/qPP3PP/2B1KBNR b Kq - 5 13,g7g5 a3d3 a7a5 d3a3,1277,75,90,8842,middlegame oneMove defensiveMove,https://lichess.org/fixture766#16,
+F00lb,1r1qk1n1/3p1ppr/b3p2p/1p6/p1P2Q1P/bPn2PP1/4P2R/RNB1KBN1 b Q - 2 16,d8c7 c4c5 c7c6 f4g5 b5b4 a1a2,2297,75,91,8879,endgame defensiveMove,https://lichess.org/fixture767#17,
+F00lc,rn1q1bn1/1ppkpp2/1B1p4/p5pr/2P3Pp/PP1P4/4PPbP/RN1QKBNR b KQ - 0 11,h5h7 f2f3,1114,75,92,8916,opening quietMove advantage,https://lichess.org/fixture768#18,Italian_Game Italian_Game_Classical_Variation
+F00ld,1r1qkbnr/2p2pp1/n3p3/p6B/p4P2/RPN2b1P/2PP2P1/2BQK1NR b K - 0 14,f8d6 f4f5 f3b7 d1e2,2134,75,93,8953,middlegame intermezzo,https://lichess.org/fixture769#19,
+F00le,2bqk2r/Bp2np2/r3p3/3p2pp/6P1/2p2P2/P3P2P/RN1K1BNR b k - 1 15,e8f8 d1c1 e7g8 h2h3 d5d4 h1h2,951,75,94,8990,endgame advantage mateIn3,https://lichess.org/fixture770#20,
+F00lf,r4b1r/pq1kp3/1p3Q2/3pp2n/P2n1pb1/2PK1N2/BP1N3P/R1B4R w - - 5 22,f6f5 d7c6,1971,75,95,9027,opening crushing,https://lichess.org/fixture771#21,
+F00lg,1nbqkb1r/r1p1p2p/1P1p3n/5pp1/p7/P2P1P1P/1PK1P1P1/RNBQ1BNR b k - 0 9,h6g4 b2b4 h8g8 d1d2,789,75,96,9064,middlegame mateIn2 short,https://lichess.org/fixture772#22,Italian_Game Italian_Game_Classical_Variation
+F00lh,r1bqkb1r/1pp1p2p/p1np1np1/5p2/P4P2/1PPPP3/6PP/RNBQKB1R w KQkq - 0 11,a1a2 h7h6 d3d4 c6d4 c3c4 d4e6,1809,75,97,9101,endgame mateIn3,https://lichess.org/fixture773#23,
+F00li,r3kr2/pb1p1p2/BppqP2b/6P1/1Pn1PB1p/1P3N2/P4PPR/RNQ1K3 w Qq - 1 22,b1a3 d6e7,626,75,98,9138,opening mateIn4 quietMove,https://lichess.org/fixture774#24,
+F00lj,1rbqk1nr/p3p2p/Q5p1/1ppp1P2/5P1b/2PP2P1/PP2K1R1/RNB2BN1 w k - 0 15,e2d1 d8a5 b2b3 b8a8,1646,75,79,9175,middlegame mateIn5,https://lichess.org/fixture775#25,
+F00lk,rnb2kr1/1p3pbp/1q3np1/1pppp3/P2P1P1P/B1P4N/4P3/RN1QKB1R w Q - 1 15,d1c1 c8g4 a3b2 f6e4 c3c4 b6c6,1646,75,100,499,endgame short crushing,https://lichess.org/fixture776#26,Italian_Game Italian_Game_Classical_Variation
+F00ll,2rk3r/pb2n1p1/2pp1q1p/4pp2/Pn2P3/3R1PPP/P1PPQKR1/2B2B2 b - - 0 23,f6g6 d3b3,599,75,80,9249,opening oneMove,https://lichess.org/fixture777#27,
+F00lm,r4qnr/pppk2b1/n2p1p1p/5Pp1/1PPPp1B1/P5PP/R3PK2/1NBQ2NR w - - 0 17,c1f4 f8b8 a2a1 d7c8,2801,75,81,9286,middlegame defensiveMove mateIn4,https://lichess.org/fixture778#28,
+F00ln,rnbq1bnr/pp1p1p1p/3kp1p1/2p5/3P2P1/P3PP1B/1PP4P/RNBKQ1NR b - - 0 10,c5c4 f3f4 f7f6 e1b4 d6c7 h3f1,1646,75,80,500,endgame quietMove,https://lichess.org/fixture779#29,
+F00lo,rnb1kbnr/p1p1pppp/1p6/6q1/6P1/N2pP2N/PP1K1P1P/1RBQ1B1R b kq - 1 8,b6b5 d1a4,2666,75,83,9360,opening intermezzo oneMove,https://lichess.org/fixture780#30,Italian_Game Italian_Game_Classical_Variation
+F00lp,r1bqkb1r/1pnppppp/8/p1pn4/2P2P1P/P7/RP1PP1P1/1NBQKBNR b kq - 1 7,c7e6 d2d4 h7h6 b1c3,1484,75,84,9397,middlegame advantage,https://lichess.org/fixture781#31,
+F00lq,rnr3nb/p4pk1/P1pq3p/4p3/2p1p1P1/1QP2P1N/1P5P/R1B1KBR1 w Q - 0 22,a1b1 g8f6 b3b4 d6d4 b4b6 f6d7,2504,75,85,9434,endgame crushing intermezzo,https://lichess.org/fixture782#32,
+F00lr,rnbqk1nr/2ppppb1/1p4p1/p6p/1PPP4/8/P2NPPPP/R1BQKBNR w KQkq - 1 6,d2e4 c8a6,1321,75,86,9471,opening mateIn2,https://lichess.org/fixture783#33,
+F00ls,r2qk1nr/1pp1pp1p/2n3pb/pB1p1b1P/8/4PP2/PPPP2P1/RNBQK1NR w KQk - 1 9,g2g3 e8f8 b5f1 c6b8,2341,75,87,9508,middlegame mateIn3 mateIn2,https://lichess.org/fixture784#34,Italian_Game Italian_Game_Classical_Variation
+F00lt,rn3k1r/1pp2ppp/1n1b2q1/p7/P2pPNb1/1PNBB3/2P2PPP/1R2K2R b K - 0 17,b6c8 e1d2 c8a7 d3b5 a7c8 d2c1,1159,75,88,9545,endgame mateIn4,https://lichess.org/fixture785#35,
+F00lu,1n3bnr/1p1k4/3r1pp1/p1pp1q2/3Np1bP/PPP2P2/3PP1B1/RNBK2R1 b - - 2 16,e4f3 c1b2,2179,75,89,9582,opening mateIn5,https://lichess.org/fixture786#36,
+F00lv,5b1r/r1pkpppp/pp1q1Bnn/2Pp4/bP2P3/5N1P/P2PBPP1/RNQ2RK1 b - - 4 13,g6h4 c1e1 d7e8 e1d1,996,75,90,9619,middlegame short,https://lichess.org/fixture787#37,
+F00lw,r1b3nr/ppnk3p/6p1/1qpppp1P/QPP5/6PB/PB2PP1R/bN4NK w - - 8 18,a4c2 g8e7 b1d2 h8d8 d2e4 b5a5,2016,75,91,9656,endgame oneMove defensiveMove,https://lichess.org/fixture788#38,Italian_Game Italian_Game_Classical_Variation
+F00lx,r3kbnr/pq2ppp1/np2bB1p/1Npp4/1P5P/3P2P1/P1P1PP2/R2QKBNR b KQkq - 1 9,b7d7 h4h5,833,75,92,9693,opening defensiveMove,https://lichess.org/fixture789#39,
+F00ly,rnbqkb1r/pp1ppp1p/5np1/2p1B3/4P3/NP1P2PP/P1PQ1P2/R3KBNR w KQkq - 9 10,e5d4 a7a6 a1d1 e7e5,1853,75,93,9730,middlegame quietMove advantage,https://lichess.org/fixture790#40,
+F00lz,r1bqkb1r/p1pp1ppp/2n4n/1p2p3/8/1QP4P/PP1PPPP1/RNB1KBNR w KQkq - 0 5,b3d5 h8g8 d5e6 f7e6 d2d4 d7d5,671,75,94,9767,endgame intermezzo,https://lichess.org/fixture791#41,
+F00m0,rn1qkbr1/pppbpppp/8/3p4/2P2n2/N3P2P/PP1PBPPR/R1BQK1N1 w Qq - 1 8,g1f3 a7a5,1691,75,95,9804,opening advantage mateIn3,https://lichess.org/fixture792#42,Italian_Game Italian_Game_Classical_Variation
+F00m1,rnbqkb1r/pppppp2/8/6N1/1P2PnpP/8/P1PP1P2/R1BQKBNR b KQq - 0 9,f4h3 f1c4 f7f5 g5f7,2711,75,96,9841,middlegame crushing,https://lichess.org/fixture793#43,
+F00m2,rnb2k2/2ppqpr1/1p4p1/p2np1Bp/1P1b2PP/P1NPPN2/2P2P1R/1R1QKB2 w - - 0 20,c3a4 f8g8 f1h3 h5g4 b1b2 g8f8,1528,75,97,9878,endgame mateIn2 short,https://lichess.org/fixture794#44,
+F00m3,1n2kbnr/r1pqp1pp/p3b3/1p1p1p2/1P1P3P/PN3PP1/2P1P3/R1BQKBNR w KQk - 3 10,c2c3 a6a5,2548,75,98,9915,opening mateIn3,https://lichess.org/fixture795#45,
+F00m4,2r1kbnr/1N2p2p/p4p2/P2Pn1p1/6PP/1Pp2P1B/4bK2/1RB3N1 b k - 1 22,e8d7 c1f4 c8c5 f4h2,1366,75,99,9952,middlegame mateIn4 quietMove,https://lichess.org/fixture796#46,Italian_Game Italian_Game_Classical_Variation
+F00m5,3k1b1r/rppB1qQ1/5pnp/pN1pp3/4P3/P5PP/1PPP1P1R/R1B2KN1 b - - 4 15,d8e7 g1f3 h8g8 h2g2 d5d4 f3e1,2386,75,100,9989,endgame mateIn5,https://lichess.org/fixture797#47,
+F00m6,rn2kbnr/5ppp/2pp1q2/pp2p3/2QP4/1PN1P1Pb/P1P2P1P/R1B1KB1R b KQkq - 0 8,d6d5 f1e2,1203,75,80,10026,opening short crushing,https://lichess.org/fixture798#48,
+F00m7,r1b1kb1r/pppqppp1/5n1p/2npP3/2P5/5P1P/PPQP2P1/RNB1KBNR w KQkq - 1 7,b2b3 c5e6 g1e2 h8g8,2223,75,81,10063,middlegame oneMove,https://lichess.org/fixture799#49,
+F00m8,1nbk2r1/rppp4/p4p2/4ppP1/P7/bPPP4/2QBKPn1/RN4N1 w - - 0 20,e2d1 g2h4 f2f4 b7b6 d1e1 a3f8,1041,75,79,10100,endgame defensiveMove mateIn4,https://lichess.org/fixture800#10,Italian_Game Italian_Game_Classical_Variation
+F00m9,1rbqk3/ppnR4/3Pp1pr/4NpPp/7P/b1N5/PPPKPP2/R1BQ1B2 b - - 0 20,a7a6 d7c7,1041,75,83,499,opening quietMove,https://lichess.org/fixture801#11,
+F00ma,r1bqkbn1/ppppp1pr/8/3N3p/1nP2p1P/1P6/P2PPPP1/1RBQKBNR w Kq - 1 9,c1a3 c7c5 f2f3 d8b6,599,75,84,10174,middlegame intermezzo oneMove,https://lichess.org/fixture802#12,
+F00mb,r3kbnr/pp2pp2/n1p4p/1q1p2pQ/3PPB2/N1P2N1b/PP3PP1/R2K1B1R b kq - 0 12,h3e6 a1c1 b7b6 f3g1 b5e2 d1e2,2801,75,85,10211,endgame advantage,https://lichess.org/fixture803#13,
+F00mc,r2qkbnr/p1p1pppp/2n4B/1p1p4/2PP2b1/P7/1P2PPPP/RN1QKBNR w KQkq - 0 6,f2f4 d5c4,1041,75,80,500,opening crushing intermezzo,https://lichess.org/fixture804#14,Italian_Game Italian_Game_Classical_Variation
+F00md,r1bqkb1r/2p2p1p/2npp1pn/pp4N1/N3P1Q1/6P1/PPPP1P1P/R1B1KB1R w KQkq - 0 8,c2c3 c6b8 g4d1 f7f5,2061,75,87,10285,middlegame mateIn2,https://lichess.org/fixture805#15,
+F00me,r1bqkb2/pppp1p1R/2n5/3np1r1/2P1PPP1/3P4/PPQ1K3/RNB2BN1 b q - 0 10,e5f4 b1d2 g5g4 e4d5 g4g6 f1g2,878,75,88,10322,endgame mateIn3 mateIn2,https://lichess.org/fixture806#16,
+F00mf,r1bq1bnr/p1p1pQp1/1pP5/5kpp/P4P2/5B2/1P1PP2P/RNB1K1NR b KQ - 2 11,g8f6 f4g5,1898,75,89,10359,opening mateIn4,https://lichess.org/fixture807#17,
+F00mg,rnq1kbnr/p3pp1p/1p1pb1p1/2p3NP/2P5/6P1/PP1PPP2/RNBQKB1R w KQkq - 2 7,b1c3 c8d8 d1c2 a7a6,715,75,90,10396,middlegame mateIn5,https://lichess.org/fixture808#18,Italian_Game Italian_Game_Classical_Variation
+F00mh,1rb1k3/1p3ppr/1NNbpn2/pq1p3p/8/3P1P2/PB2P1P1/R1Q1KBR1 b Q - 7 20,d6e7 c1h6 d5d4 e1d1 h7h6 g2g4,1735,75,91,10433,endgame short,https://lichess.org/fixture809#19,
+F00mi,5b1r/3nk1p1/rp1qbp2/p1p2pNp/P2p1P2/3P2P1/1PP1PK1P/1RBQ1BR1 b - - 0 21,a6a8 g1h1,2755,75,92,10470,opening oneMove defensiveMove,https://lichess.org/fixture810#20,
+F00mj,r1b2k1r/2p4p/n3p3/pp4N1/P3P2q/1npPP1P1/7P/1KRB3R b - - 0 19,h4h5 g5f7 h5f7 b1c2,1573,75,93,10507,middlegame defensiveMove,https://lichess.org/fixture811#21,
+F00mk,1qbk1b2/4p1pr/Ppn1p3/p6p/P2pn3/2P2PpB/NB2P2P/RQ1K3R w - - 2 23,b2a3 e4d6 c3c4 g3h2 h1e1 d4d3,2593,75,94,10544,endgame quietMove advantage,https://lichess.org/fixture812#22,Italian_Game Italian_Game_Classical_Variation
+F00ml,rq2kbnr/pp2pp1p/2p5/3p2p1/6b1/PP1P1P2/3PPNPP/R1BQKB1R w KQkq - 0 10,h1g1 e8d8,1410,75,95,10581,opening intermezzo,https://lichess.org/fixture813#23,
+F00mm,r1b1kbnr/pp4p1/n1pp3p/1P2Bp2/P3p3/2NP1q1N/R1P1PPP1/3QKB1R w Kkq - 3 13,e5g7 c8d7 h3g1 a8d8,2430,75,96,10618,middlegame advantage mateIn3,https://lichess.org/fixture814#24,
+F00mn,2rqkbn1/p1ppppp1/2n5/1p5r/1QPP3p/P3P1P1/RP3P1P/1NB1KbN1 b - - 0 14,c6d4 e3e4 f7f5 b4a4 g8f6 a4a5,1248,75,97,10655,endgame crushing,https://lichess.org/fixture815#25,
+F00mo,rnbq1rk1/2p1pp2/3p3n/pp1Pb1pp/P3PPP1/7P/RPPN4/2BQKBNR b K - 0 13,g8h8 d2c4,2268,75,98,10692,opening mateIn2 short,https://lichess.org/fixture816#26,Italian_Game Italian_Game_Classical_Variation
+F00mp,rq3b1r/pb1p1nkp/1p3p1p/P1p5/4pP1P/N3R3/RPPPP1B1/2BQ1KN1 b - - 3 23,b6a5 c2c3 h8g8 d1b3,1085,75,99,10729,middlegame mateIn3,https://lichess.org/fixture817#27,
+F00mq,1nbqkb1r/r2pnpp1/p1p5/4B2p/Pp1P2P1/3QP2N/1PP2P1P/RN2KB1R b KQk - 3 11,a6a5 g4h5 d8c7 a1a2 e7d5 h1g1,2105,75,100,10766,endgame mateIn4 quietMove,https://lichess.org/fixture818#28,
+F00mr,r1bqkbn1/ppppp2r/n5p1/5p1p/P7/1P6/1BPPPPPP/RN1QKBNR w KQq - 2 6,b2f6 h7h6,923,75,80,10803,opening mateIn5,https://lichess.org/fixture819#29,
+F00ms,r1bqkbnr/3pppp1/1p5p/2p1n3/p1P4P/1P3N2/P1QPPPP1/RNB1KB1R w Qkq - 1 8,f3g1 d7d6 d2d3 e5d3,1943,75,81,10840,middlegame short crushing,https://lichess.org/fixture820#30,Italian_Game Italian_Game_Classical_Variation
+F00mt,2b1kb1r/1r1pq1pp/5p1n/2n1p3/p1P3PP/3PPB2/R4P2/1NB2KNR b k - 0 17,a4a3 a2d2 e8f7 d2a2 c5d3 f3g2,760,75,82,10877,endgame oneMove,https://lichess.org/fixture821#31,
+F00mu,r2qkb1r/p1p1pnpp/n2pb3/1p3p2/2P2PP1/1P6/PB1PP1BP/RN1QK1NR w KQkq - 3 9,g2h3 d8b8,1780,75,83,10914,opening defensiveMove mateIn4,https://lichess.org/fixture822#32,
+F00mv,r1bqkb1r/ppppppp1/7n/7p/1n3P2/1P4KP/P1PPP1P1/RNBQ1BNR b kq - 2 5,h5h4 g3h2 b4d3 a2a4,2800,75,84,10951,middlegame quietMove,https://lichess.org/fixture823#33,
+F00mw,r1q1kb1r/ppp1nppp/n7/3ppb1P/R7/P1N2N2/1PPPPPP1/R1BQKB2 b Qkq - 10 9,f5g4 g2g3 g4f5 f1g2 b7b5 g2h3,1617,75,85,10988,endgame intermezzo oneMove,https://lichess.org/fixture824#34,Italian_Game Italian_Game_Classical_Variation
+F00mx,1rbq1k2/2pp1pr1/2n2np1/pN2p3/1bP1P2P/PQ1P1P2/1P4P1/RKB2BNR b - - 1 17,b4d2 h4h5,2637,75,79,11025,opening advantage,https://lichess.org/fixture825#35,
+F00my,2r1k1nr/pp1b4/n3q3/1Pp2p1p/2pp3b/P2P2PN/1BP1PKBP/3Q3R b k - 1 18,c8d8 g2b7 d8a8 d3c4,2637,75,87,499,middlegame crushing intermezzo,https://lichess.org/fixture826#36,
+F00mz,r2qkb1r/1bppp1p1/2n4n/pp3p1p/5P2/2NP4/PPPQP1PP/R1B1KBNR b KQkq - 7 10,e7e6 c3a4 d7d5 d2c3 b7a6 c3d4,599,75,88,11099,endgame mateIn2,https://lichess.org/fixture827#37,
+F00n0,r1bqkb1r/p1pppppp/n6n/8/pP1P4/6P1/2P1PP1P/RNBQKBNR w KQkq - 0 5,b1a3 h6f5,2801,75,89,11136,opening mateIn3 mateIn2,https://lichess.org/fixture828#38,Italian_Game Italian_Game_Classical_Variation
+F00n1,rn4nr/pp1kpp1p/2q4P/1P1p3R/2Npb3/2P1PP2/P3N1P1/R1B1QBK1 b - - 0 16,g8f6 h5h1 d4c3 a2a4,2637,75,80,500,middlegame mateIn4,https://lichess.org/fixture829#39,
+F00n2,2b1kb1r/rp1p2p1/4p1n1/Q1p2p1p/1nP1P3/P1N4R/1P3PP1/R1BB1KN1 b - - 2 17,h8h7 a5d8 e8d8 e4e5 d7d6 d1f3,1455,75,91,11210,endgame mateIn5,https://lichess.org/fixture830#40,
+F00n3,rnb2bnr/1pppkppp/p4q2/4p3/P1P5/5P1N/1P1PP1PP/RNBQKB1R w KQ - 1 5,d1b3 b7b5,2475,75,92,11247,opening short,https://lichess.org/fixture831#41,
+F00n4,2bk1bn1/r1p1p1pQ/B2p1p2/1N1P1q1p/p1P3P1/4Pr1P/1P1BK3/R5NR b - - 2 21,f5d5 g4g5 a7a6 h7g8,1292,75,93,11284,middlegame oneMove defensiveMove,https://lichess.org/fixture832#42,Italian_Game Italian_Game_Classical_Variation
+F00n5,rnbq1k1r/pp2p1bp/3p3n/5Pp1/1Pp1P2Q/2P5/P2P1PBP/RNB1K1NR w KQ - 1 9,c1a3 d8e8 g2f1 h8g8 f1g2 e8a4,2312,75,94,11321,endgame defensiveMove,https://lichess.org/fixture833#43,
+F00n6,r1q3nr/3b2b1/6k1/1p1QPp1p/1n4Pp/Pp1pP3/1BP4R/R3KBN1 b Q g3 0 22,g7f6 d5c6,1130,75,95,11358,opening quietMove advantage,https://lichess.org/fixture834#44,
+F00n7,rqb2bnr/1p2pk1p/1nPp4/p3Qpp1/2P2P2/P3P3/1P2N1PP/RNBK1B1R w - - 0 14,b2b4 g8f6 e2g1 b8a7,2150,75,96,11395,middlegame intermezzo,https://lichess.org/fixture835#45,
+F00n8,r1b2b1r/1pn2k2/1q1p3p/p1pPppp1/5PP1/BPP5/4PNQP/RN2KB1R w Q - 4 22,a3c1 e5f4 f2e4 f7g6 c3c4 b6a7,967,75,97,11432,endgame advantage mateIn3,https://lichess.org/fixture836#46,Italian_Game Italian_Game_Classical_Variation
+F00n9,r4k2/1bp3pr/p5qp/1P1Bp3/1P6/2N2K1n/1BPP2PP/1RR5 w - - 1 23,g2g4 a8d8,1987,75,98,11469,opening crushing,https://lichess.org/fixture837#47,
+F00na,r1bqkb2/4p3/p1pp2rn/1p2Pp2/3P2pP/1PPBP1P1/P2QK3/RNB3NR w - f6 0 16,d3c4 d8a5 d2d3 g6e6,805,75,99,11506,middlegame mateIn2 short,https://lichess.org/fixture838#48,
+F00nb,rB1qkb1r/pb1pp1p1/2p5/1p3p1p/2PP3P/2N3P1/PPQ1P2R/R2nKBN1 w Qkq - 1 11,b8e5 b5b4 h2f2 d8b6 e5d6 h8h6,1825,75,100,11543,endgame mateIn3,https://lichess.org/fixture839#49,
+F00nc,1r1q2nr/2bk3p/bpN5/p1pppp2/P5pP/R1PP1PP1/1P1NP2R/3QKBB1 w - - 3 18,c6a5 g4f3,642,75,80,11580,opening mateIn4 quietMove,https://lichess.org/fixture840#10,Italian_Game Italian_Game_Classical_Variation
+F00nd,3r1bnr/pbk5/1q2p2p/1Ppp4/1n3ppP/P1NPPP2/1P1K1NP1/R1BQ1B1R b - - 5 19,g4g3 a1a2 f8e7 a3a4,1662,75,81,11617,middlegame mateIn5,https://lichess.org/fixture841#11,
+F00ne,r2qk1nr/2p1ppb1/1p1p2pp/1P6/1n2P3/1BPP1P1b/RP5P/2BQK1NR b Kkq - 0 14,b4d5 d1e2 d5f4 c1e3 g7f8 e1d2,2682,75,82,11654,endgame short crushing,https://lichess.org/fixture842#12,
+F00nf,1n5r/1rk1nppp/ppp1b3/3P4/1P1B1pPP/2NP3B/RPP5/1N1Q1KR1 b - - 0 21,h8g8 d5e6,1499,75,83,11691,opening oneMove,https://lichess.org/fixture843#13,
+F00ng,1rb1kbnr/2pp1ppp/2n1p3/1p6/p3Pq2/P1P4N/RP1PQPPP/1NB1KB1R w Kk - 0 9,g2g3 b8b6 e1d1 g8h6,2519,75,84,11728,middlegame defensiveMove mateIn4,https://lichess.org/fixture844#14,Italian_Game Italian_Game_Classical_Variation
+F00nh,2bqkbnr/nrp1pp1p/1p1p2p1/p7/1P1P1P2/P1P4N/3QPKPP/RNB2B1R w k - 0 11,f2f3 b6b5 f3g3 f8h6 d2e1 a5b4,1337,75,85,11765,endgame quietMove,https://lichess.org/fixture845#15,
+F00ni,r1b1kbnr/pppqp1pp/2np4/1P6/5p1P/6PB/P1PPPP2/RNBQK1NR w KQkq - 0 6,a2a3 f4g3,2357,75,86,11802,opening intermezzo oneMove,https://lichess.org/fixture846#16,
+F00nj,2b3nr/p1p1pp1Q/1r1qkb2/np1p2p1/3P2PP/N3P3/PPP2P1R/R1B2KNB b - - 6 15,b6b8 h7f7 e6f7 e3e4,1174,75,87,11839,middlegame advantage,https://lichess.org/fixture847#17,
+F00nk,1n4nr/rb2k1bp/1p1p1p2/pBPQp3/1P2P1p1/q5NP/2P2PP1/RNBK2R1 w - - 2 23,b5a6 e7d7 b4a5 b6a5 h3h4 a3d3,2194,75,88,11876,endgame crushing intermezzo,https://lichess.org/fixture848#18,Italian_Game Italian_Game_Classical_Variation
+F00nl,2qr1bnr/1pp2kp1/n2pp1bp/p1P2p2/P1B1P1P1/1P3K2/2QP1P1P/RNB3NR w - - 6 15,h2h4 f7f6,1012,75,89,11913,opening mateIn2,https://lichess.org/fixture849#19,
+F00nm,rn1qkbnr/1pp1pp1p/8/p2p2N1/6b1/6P1/PPPPPP1P/RNBQKBR1 w Qkq - 1 5,a2a3 f8h6 g5h7 d8c8,2032,75,79,11950,middlegame mateIn3 mateIn2,https://lichess.org/fixture850#20,
+F00nn,rnbk1b2/Qp2p2r/p2p1nP1/1q3p1p/4PK1P/P6N/1P1p2P1/RNB2BR1 b - - 5 20,f8g7 f1b5 d2d1r e4f5 f6d5 f4g5,2032,75,91,499,endgame mateIn4,https://lichess.org/fixture851#21,
+F00no,rnb2r2/pp1kbp1p/3q3n/2ppp1p1/2BPPPP1/PPP4P/Q7/RNB2KNR w - - 1 19,c4d3 g5f4,599,75,92,12024,opening mateIn5,https://lichess.org/fixture852#22,Italian_Game Italian_Game_Classical_Variation
+F00np,2bqk2r/r2np2p/2p2np1/ppp2p2/5b1Q/PPP1PP1P/3P2PR/R1BK1BN1 b k - 0 15,f6g8 h4h5 g6h5 a1b1,2801,75,93,12061,middlegame short,https://lichess.org/fixture853#23,
+F00nq,2r1kb1r/1pq1pp2/p2p4/1Pp1B1pp/Q1P5/N2PPNPb/n4P2/2R1KB1R b Kk - 3 16,a6b5 e5g7 e7e6 g7e5 c8d8 e5g7,2032,75,80,500,endgame oneMove defensiveMove,https://lichess.org/fixture854#24,
+F00nr,4k2r/p4ppp/2prPPQ1/2bq4/1p1p4/nBP4P/1P1P2PR/R1BK2N1 b - - 2 23,d6d8 e6e7,849,75,95,12135,opening defensiveMove,https://lichess.org/fixture855#25,
+F00ns,r2b2nr/p2nk1p1/b1pppp2/1q6/1PP1P1PB/3P3N/4QP1P/RNK2B1R w - - 0 18,h3g1 b5a4 h4f6 e7e8,1869,75,96,12172,middlegame quietMove advantage,https://lichess.org/fixture856#26,Italian_Game Italian_Game_Classical_Variation
+F00nt,rnbq2nr/3k1p2/3bp1pp/pppP4/5N2/N7/PPP1PPPP/R2QKB1R b KQ - 1 10,e6d5 a3c4 d8c7 e2e4 d6e7 f4e6,687,75,97,12209,endgame intermezzo,https://lichess.org/fixture857#27,
+F00nu,r1bk1Br1/p2pqp1p/n5p1/2p5/3Pp1B1/P2Q2P1/1p2PP1P/RN2K1NR w KQ - 0 17,e2e3 a8b8,1707,75,98,12246,opening advantage mateIn3,https://lichess.org/fixture858#28,
+F00nv,rkbq1b1r/p2p1ppp/1pn5/2p2n2/P2P2P1/2B1P3/5PBP/RN1Q1KNR w - - 5 18,d4c5 f8c5 c3d2 d8f6,2727,75,99,12283,middlegame crushing,https://lichess.org/fixture859#29,
+F00nw,r4bnr/5k1p/b1P3p1/p2pp1B1/2P1Np2/qP3P1P/4Q1P1/R3KBNR b K - 3 23,f8g7 e2c2 a8c8 e4g3 c8b8 c4c5,1544,75,100,12320,endgame mateIn2 short,https://lichess.org/fixture860#30,Italian_Game Italian_Game_Classical_Variation
+F00nx,r2qk2r/p1p1p3/np2bppb/4n3/3P1Q2/NB6/PPPB1PPP/3RK1NR b Kkq - 3 15,d8c8 d4e5,2564,75,80,12357,opening mateIn3,https://lichess.org/fixture861#31,
+F00ny,r1bqkb1r/pppppp1p/n5p1/3n4/1P6/N6P/P1PPPPPN/R1BQKB1R b KQkq - 6 5,f7f5 a1b1 d5f4 b1b3,1381,75,81,12394,middlegame mateIn4 quietMove,https://lichess.org/fixture862#32,
+F00nz,rnbqkb1r/pp2pp2/3p1npp/2p5/8/N1P1PPPB/PPQP3R/R1B1K1N1 b Qkq - 0 9,f6h5 g3g4 h5f6 h2e2 c5c4 c2g6,2401,75,82,12431,endgame mateIn5,https://lichess.org/fixture863#33,
+F00o0,1r1qkbnr/pbp1pppp/n2p4/1p6/1P6/2P1PN1P/P2P1PP1/RNBQKB1R b KQk - 0 7,b8a8 f1c4,1219,75,83,12468,opening short crushing,https://lichess.org/fixture864#34,Italian_Game Italian_Game_Classical_Variation
+F00o1,rnb2bnr/1pq1pkpp/p1pp4/8/Q4pP1/2P4P/PP1PPP1R/RNB1KBN1 w Q - 0 8,e1d1 c8e6 d1c2 c7a5,2239,75,84,12505,middlegame oneMove,https://lichess.org/fixture865#35,
+F00o2,rnbqkbnr/2p1pppp/p7/1N1p2Q1/7P/1P2PNP1/P1PP1P2/R1B1KB1R b KQkq - 0 9,c8g4 b5c7 d8c7 g5h6 g4c8 c1a3,1056,75,85,12542,endgame defensiveMove mateIn4,https://lichess.org/fixture866#36,
+F00o3,r3kqnr/pp2b2p/1Ppp4/4ppp1/2P1PP2/PR1P3b/2nB2PP/2NQKBR1 w - - 2 19,e1f2 e8f7,2076,75,86,12579,opening quietMove,https://lichess.org/fixture867#37,
+F00o4,1nbk1bnr/1pp1p1pp/B3qp1Q/p2p4/4P3/PPP4P/3P1PP1/RNB1K1NR w KQ - 1 10,g2g3 d8d7 e4e5 c7c6,894,75,87,12616,middlegame intermezzo oneMove,https://lichess.org/fixture868#38,Italian_Game Italian_Game_Classical_Variation
+F00o5,rn1qkb1r/ppp1pppp/6bn/3p4/1B4P1/1P5B/P1PPPP1P/RN1QK1NR b KQkq - 6 5,b7b6 c2c3 g6d3 f2f3 d8d7 e2d3,1914,75,88,12653,endgame advantage,https://lichess.org/fixture869#39,
+F00o6,r2q2r1/1bp1k1p1/1n6/1p3PPp/2P1p3/P4P1Q/RP1PK3/1NB3N1 b - - 0 21,b7c8 h3g3,731,75,89,12690,opening crushing intermezzo,https://lichess.org/fixture870#40,
+F00o7,r1bqkb1r/1pppp2p/p1n2p2/6p1/P1P4N/BP4n1/3PPP1P/RN1QKBR1 b Qkq - 1 8,a8b8 d2d4 b7b6 h4f3,1751,75,90,12727,middlegame mateIn2,https://lichess.org/fixture871#41,
+F00o8,1n2kbnr/2q1p1p1/1p2bQ1p/rpppN3/4PP2/3P3P/PPP2KP1/R1B2B1R w - - 3 17,f6e6 c7a7 g2g3 g7g5 e6e7 e8e7,2771,75,91,12764,endgame mateIn3 mateIn2,https://lichess.org/fixture872#42,Italian_Game Italian_Game_Classical_Variation
+F00o9,2bq1b1r/rppnkp1p/6pn/p2pp3/PP6/2QBPN2/2PP1PPP/RNB1K2R b KQ - 0 10,d8e8 c3b2,1589,75,92,12801,opening mateIn4,https://lichess.org/fixture873#43,
+F00oa,2bq1bn1/2p3pr/1pnk1p1p/4p3/p1PPPP2/7P/1P1BK2P/RN4NR w - - 0 19,f4f5 c6e7 d2e3 c7c5,2609,75,93,12838,middlegame mateIn5,https://lichess.org/fixture874#44,
+F00ob,r1b4r/pp1kbp2/5npp/1qppP1N1/8/R1N1P1P1/1PPQKP1P/2B2B1R w - - 3 16,c3b5 d7d8 d2d1 h6g5 b5d4 c5d4,1426,75,79,12875,endgame short,https://lichess.org/fixture875#45,
+F00oc,rn1qkbnr/p2p1ppp/1p2p1N1/2p5/2b5/8/PPPPPPPP/R1BQKB1R w KQkq - 0 6,h1g1 c4e2,1426,75,95,499,opening oneMove defensiveMove,https://lichess.org/fixture876#46,Italian_Game Italian_Game_Classical_Variation
+F00od,rnbqkb1r/ppp1p2p/8/3p1pp1/P5n1/1PP2N2/R2PPPPP/1NBQKB1R w Kkq - 0 6,g2g3 g4e3 c1b2 h7h6,599,75,96,12949,middlegame defensiveMove,https://lichess.org/fixture877#47,
+F00oe,r1bq4/2pn2k1/5pp1/pp1pN2p/P2P1PP1/1PNK4/2P1P2P/R1Q4R b - - 0 23,d7c5 d3d2 h5g4 e2e4 d8g8 d4c5,2801,75,97,12986,endgame quietMove advantage,https://lichess.org/fixture878#48,
+F00of,r3kb1r/pp1npp2/7n/q2p2pp/3NPPbP/2Q5/PPP3P1/1RBNKB1R b Kkq - 0 13,d7b6 e4e5,1426,75,80,500,opening intermezzo,https://lichess.org/fixture879#49,
+F00og,2r2knr/pb4p1/1p3Bq1/bPnpp2p/2pP1p2/P3PP2/2PN1KBP/R3QN1R b - - 1 24,f8f7 a1d1 a5d2 a3a4,2446,75,99,13060,middlegame advantage mateIn3,https://lichess.org/fixture880#10,Italian_Game Italian_Game_Classical_Variation
+F00oh,rn1q1bnr/p1p1pb2/2k2p2/7p/PPpPp1pP/4P1P1/1B1K1P2/1RQ2BNR w - - 0 20,g1f3 c6b7 f1e2 h8h7 c1c4 b8d7,1263,75,100,13097,endgame crushing,https://lichess.org/fixture881#11,
+F00oi,1r1qkb1r/2p1p1p1/n2pbn1p/ppB2p2/P4N2/1PPP1P2/3RPKPP/1N2QB1R w - - 0 14,c5b4 e6c4,2283,75,80,13134,opening mateIn2 short,https://lichess.org/fixture882#12,
+F00oj,rnbqkb1r/2ppp1p1/pp3p2/7p/3PP1Q1/PPP5/3N1PPP/Rn2KB1R b KQkq - 1 9,e7e5 e1d1 c8b7 g4g7,1101,75,81,13171,middlegame mateIn3,https://lichess.org/fixture883#13,
+F00ok,1rn1k1nr/p3qpb1/4b3/1p1pBPpp/P1p1p1P1/RP1PN2B/2PKP2P/3Q2NR w - - 6 22,e3d5 c4c3 d2c1 h5g4 h3f1 b5b4,2121,75,82,13208,endgame mateIn4 quietMove,https://lichess.org/fixture884#14,Italian_Game Italian_Game_Classical_Variation
+F00ol,1nbr1b2/r1qp3p/pp2ppkn/1P1p2N1/P1P1P1P1/3P1K2/2Q2P1P/1RB2B1R w - - 3 19,b1b2 b8c6,938,75,83,13245,opening mateIn5,https://lichess.org/fixture885#15,
+F00om,rn1q1bnr/1bpppkp1/1p4p1/p4p2/P2PPB2/1P3P2/2P4P/RN1QKBNR w KQ - 0 10,d1c1 b7c8 h2h3 c8b7,1958,75,84,13282,middlegame short crushing,https://lichess.org/fixture886#16,
+F00on,rnbqkbnr/p1pppp1p/1p6/7Q/3PP1p1/N6P/PPPK1PP1/R1B2BNR b kq - 1 6,a7a5 f2f4 c8b7 h5c5 f8g7 f1c4,776,75,85,13319,endgame oneMove,https://lichess.org/fixture887#17,
+F00oo,rnb1kb1r/q2p1pp1/1p5n/p1p1p1Bp/7P/1P1P1NP1/P1PNPPBR/R2QK3 w Qq - 5 14,a2a3 a7c7,1796,75,86,13356,opening defensiveMove mateIn4,https://lichess.org/fixture888#18,Italian_Game Italian_Game_Classical_Variation
+F00op,rnbq1bnr/1ppkp2p/p4p2/6B1/1P1p2P1/3P1N2/P1P1PP1P/RN1QKBR1 w Q - 1 9,g1g2 d7e8 g5h4 b8d7,613,75,87,13393,middlegame quietMove,https://lichess.org/fixture889#19,
+F00oq,r1bq1bnr/1ppkpp2/p2p3p/6P1/6Pn/NPP5/PB1PP2P/RQ1K1B1R b - - 0 10,h4f5 b3b4 d7e8 b1f5 h6g5 a3b5,1633,75,88,13430,endgame intermezzo oneMove,https://lichess.org/fixture890#20,
+F00or,2b1kb1r/r2nqppp/ppnpp3/8/1PpPP2P/2P1B3/P1Q2PP1/RN2KBNR b KQk - 4 12,a6a5 c2d3,2653,75,89,13467,opening advantage,https://lichess.org/fixture891#21,
+F00os,r3kbnr/ppq2pp1/4p2p/2npP3/8/1P1B2PN/P1PP1P2/R1BQKR2 b Qkq - 0 11,c5e4 d3c4 g8f6 f2f3,1471,75,90,13504,middlegame crushing intermezzo,https://lichess.org/fixture892#22,Italian_Game Italian_Game_Classical_Variation
+F00ot,r1bqk2r/1ppp3p/P3pp1n/8/2n1P2p/B2P4/P2NBPP1/2RQK1NR b Kkq - 2 15,b7b6 h1h4 h8f8 g2g3 h6g8 g1f3,2491,75,91,13541,endgame mateIn2,https://lichess.org/fixture893#23,
+F00ou,rn1k2nr/p3bp1p/8/NpPpp1p1/5P2/4P3/PPPK4/1R1QBbqR b - - 1 20,d5d4 h1g1,1308,75,92,13578,opening mateIn3 mateIn2,https://lichess.org/fixture894#24,
+F00ov,rnbqkbnr/ppp2p2/6pp/2Ppp3/1P6/6P1/P2PPP1P/RNBQKBNR b KQkq - 0 6,g6g5 d1c2 c8f5 f1h3,2328,75,93,13615,middlegame mateIn4,https://lichess.org/fixture895#25,
+F00ow,r3k1r1/pb3N1p/n1p2np1/RP1p4/3q2p1/1P2B3/2P2P1P/1N2KBR1 w q - 0 21,b5b6 h7h6 e3f4 d4b4 b1c3 b4c4,1145,75,94,13652,endgame mateIn5,https://lichess.org/fixture896#26,Italian_Game Italian_Game_Classical_Variation
+F00ox,2rq2n1/p1pkp2r/2npbppb/1p3P1p/P3P2P/2NB4/1PPP1KP1/R1B1Q1NR w - - 1 15,f2e2 a7a6,2165,75,95,13689,opening short,https://lichess.org/fixture897#27,
+F00oy,rnb1kb1r/pp1p1pp1/1q5n/1p2p2p/P7/B2P4/2P1PPPP/RN1QKBNR w KQkq - 0 7,e2e4 a7a6 c2c3 b6d4,983,75,96,13726,middlegame oneMove defensiveMove,https://lichess.org/fixture898#28,
+F00oz,r3k1r1/5pp1/p1n5/1Nppp2p/3P1P1b/P1K2b2/1PPQ1P1P/R1BR4 w - - 0 21,b2b4 h4e7 d2e1 e8d8 a1a2 c6b8,2003,75,97,13763,endgame defensiveMove,https://lichess.org/fixture899#29,
+F00p0,1nb2b1r/r2kp1p1/1pq4n/p1Pp1p2/1P5N/B1P1PP1P/P3B1P1/RNQ1K2R w - - 9 20,e2d3 c6b5,820,75,79,13800,opening quietMove advantage,https://lichess.org/fixture900#30,Italian_Game Italian_Game_Classical_Variation
+F00p1,rnbqkb1r/1ppp1ppp/p3p3/8/P7/1RP2N2/2PPPPPP/2BQKB1R b Kkq - 1 6,f8d6 f3g1 d6a3 e2e4,820,75,99,499,middlegame intermezzo,https://lichess.org/fixture901#31,
+F00p2,4k1nr/p7/nr1pbB1b/1p2p1Np/1P1p1P1P/2P3P1/q3P3/R1Q2RKB w - - 2 23,f1f3 a2e2 f4e5 e2e1 f3f1 e1c3,599,75,100,13874,endgame advantage mateIn3,https://lichess.org/fixture902#32,
+F00p3,rq2kbnr/2p1pb1p/2P3p1/pp6/1P1P1NpP/N1n3PR/3P1P2/R1B1K3 w k - 3 21,f4e2 c3d5,2801,75,80,13911,opening crushing,https://lichess.org/fixture903#33,
+F00p4,rnb2bn1/p1pkq1pr/4pp1p/Pp1p4/1B3PP1/1PP1P3/2NP3P/R2QKBNR b KQ - 2 11,d7d8 g1f3 e7e8 f1g2,820,75,80,500,middlegame mateIn2 short,https://lichess.org/fixture904#34,Italian_Game Italian_Game_Classical_Variation
+F00p5,r1b1kb1r/p2npp1p/n1qp4/2p3p1/2P5/3PPPQN/P5PP/RNB1KBR1 b Qkq - 1 12,c6e4 f3e4 e7e6 f1e2 a6b4 c1a3,1840,75,82,13985,endgame mateIn3,https://lichess.org/fixture905#35,
+F00p6,1nbq2nr/rp1p1ppp/4pk2/P5N1/3p2P1/4P3/PbPB1P1P/RN2KB1R w KQ - 2 11,f1h3 b8a6,658,75,83,14022,opening mateIn4 quietMove,https://lichess.org/fixture906#36,
+F00p7,b1rqkbr1/3pp3/1pp3p1/5p2/p1P3NP/P7/3PP1P1/1Nn1KB1R w - - 0 22,d2d4 e7e6 g2g3 d8c7,1678,75,84,14059,middlegame mateIn5,https://lichess.org/fixture907#37,
+F00p8,1n5r/1p1b1k1p/2pp1n2/3Pppp1/1b4P1/1R3N2/1P1PPPBP/1NBQK2R w K - 1 16,f3g5 f7e7 g5e6 b4a5 f2f3 f6g4,2698,75,85,14096,endgame short crushing,https://lichess.org/fixture908#38,Italian_Game Italian_Game_Classical_Variation
+F00p9,rnqk1bn1/2p5/p5p1/1b1ppN1p/2BPP1P1/Q1P2P2/RP5P/1NBK3R b - - 0 19,c8e6 a3b4,1515,75,86,14133,opening oneMove,https://lichess.org/fixture909#39,
+F00pa,rnbqkbr1/p3pppp/p1pp3n/8/7Q/4P2N/PPPP1PPP/RNB1KR2 w Qq - 0 8,h4g5 f7f6 g5f5 h6f7,2535,75,87,14170,middlegame defensiveMove mateIn4,https://lichess.org/fixture910#40,
+F00pb,rn3br1/1p2kp1p/4bq2/p1PpQ1pn/1BP5/P7/1P2PPPP/RN1K1BNR b - - 2 15,g8h8 g2g4 f6g6 f2f4 a8a7 b2b3,1353,75,88,14207,endgame quietMove,https://lichess.org/fixture911#41,
+F00pc,r1bq2n1/p2pk2r/1pnb2pB/1Bp1p3/1PPPP2P/5p2/P2K1PP1/RN4R1 w - - 0 15,g2g4 g8f6,2373,75,89,14244,opening intermezzo oneMove,https://lichess.org/fixture912#42,Italian_Game Italian_Game_Classical_Variation
+F00pd,r1bqkbr1/pppppN1p/1B3np1/8/7P/2KP4/PPP1PPP1/RN1Q1BR1 b q - 4 12,g6g5 b1d2 e7e5 d2e4,1190,75,90,14281,middlegame advantage,https://lichess.org/fixture913#43,
+F00pe,1nbqkb1r/4n1pp/1p2p3/rppp1p2/2PP1P2/P5P1/RP2PK1P/1NB2BNR b k - 3 10,c8d7 d4c5 h8g8 c5c6 d5d4 h2h3,2210,75,91,14318,endgame crushing intermezzo,https://lichess.org/fixture914#44,
+F00pf,rn5r/p2bk1pp/3b1p2/1pp1p1N1/2PBP2P/5n2/P2PK3/RN1Q1BR1 w - - 0 20,c4b5 h7h6,1027,75,92,14355,opening mateIn2,https://lichess.org/fixture915#45,
+F00pg,rnbqk1nr/1pppb1pp/p7/4pp2/6P1/BP5N/P1PPPP1P/RN1QKB1R w KQkq - 0 5,a3c1 e7f8 b1a3 g8e7,2047,75,93,14392,middlegame mateIn3 mateIn2,https://lichess.org/fixture916#46,Italian_Game Italian_Game_Classical_Variation
+F00ph,1nb1kb1r/rp1pp1pp/p1P2p2/8/PB2q1P1/6nN/2PPBP1P/RNQ1K2R w KQk - 4 18,h1f1 e4f4 c6c7 g3h5 e2a6 d7d5,865,75,94,14429,endgame mateIn4,https://lichess.org/fixture917#47,
+F00pi,rnb1kbr1/1p1ppp2/2pq2pn/p6p/2P5/1PNPP1PB/PB3P1P/R2QK1NR b q - 0 10,d6c5 c3d5,1885,75,95,14466,opening mateIn5,https://lichess.org/fixture918#48,
+F00pj,r1bqkb2/1pp3pr/n1P1p3/pN4Pp/P6P/RPP3P1/3P2B1/2B1QKR1 b q - 3 21,a6b8 g5g6 a8a6 b5d4,702,75,96,14503,middlegame short,https://lichess.org/fixture919#49,
+F00pk,r1b2k2/1ppp2pQ/p1n2n2/2N3N1/PPPp1pp1/4qR2/4PP1P/4KB1R w K - 0 23,h7h8 f6g8 f3g3 f8e8 h8h6 f4g3,1722,75,97,14540,endgame oneMove defensiveMove,https://lichess.org/fixture920#10,Italian_Game Italian_Game_Classical_Variation
+F00pl,r2qkbnr/ppp1pp1p/n5p1/3p4/8/1PN4b/PBPPPPPP/R1Q1KBNR b KQkq - 5 5,h7h5 g2g4,2742,75,98,14577,opening defensiveMove,https://lichess.org/fixture921#11,
+F00pm,2b2Nnr/3kp3/pr4pb/2pp2P1/1B1P1p2/PP1P3N/1R3P1P/Q3KBR1 b - - 2 24,d7d8 g1h1 c8g4 d4c5,1560,75,99,14614,middlegame quietMove advantage,https://lichess.org/fixture922#12,
+F00pn,rn1q2r1/N1pbb1kp/4pn2/1PPp4/8/P5pP/R2PP3/2BK1BNR w - - 3 24,e2e3 g8e8 f1g2 b8c6 a7c6 f6e4,2580,75,100,14651,endgame intermezzo,https://lichess.org/fixture923#13,
+F00po,r1bqkbnr/p2pp1p1/n7/1pp5/1P3p1p/NR2PN2/P1PP1PPP/2BQKB1R b Kkq - 1 9,e8f7 e3e4,1397,75,80,14688,opening advantage mateIn3,https://lichess.org/fixture924#14,Italian_Game Italian_Game_Classical_Variation
+F00pp,rn2kbn1/pbq3p1/4pp1r/1PpQ3p/3P4/2P3PB/1P1KPP1P/RNB3NR w q - 1 12,b2b4 c7g3 a1a6 b8c6,2417,75,79,14725,middlegame crushing,https://lichess.org/fixture925#15,
+F00pq,1nbqkb1r/3pppp1/r1Bp4/p3P2p/P5nP/5N2/1P1P1PP1/1RBnK2R b Kk - 1 13,a6a8 h1f1 d6d5 f1g1 a8a7 e1e2,2417,75,82,499,endgame mateIn2 short,https://lichess.org/fixture926#16,
+F00pr,1r2kbnr/p1p1pp2/n1b3p1/3q1P1p/1PP4P/1Q1PP1P1/1P6/1RB1KBNR b Kk - 0 15,b8d8 c4c5,599,75,83,14799,opening mateIn3,https://lichess.org/fixture927#17,
+F00ps,2r1kbr1/p2pnp1p/b2qQ1pn/1p3P2/2p3P1/P1P4B/RP1B3P/1N1K2NR b - - 0 21,c8a8 e6d5 d6h2 d1c1,2801,75,84,14836,middlegame mateIn4 quietMove,https://lichess.org/fixture928#18,Italian_Game Italian_Game_Classical_Variation
+F00pt,rnb1kb1r/1ppq3p/3pPp1n/p5p1/1P6/B1P4N/P2PP1PP/RNQK1B1R b kq - 1 9,a8a6 c3c4 c7c5 a3b2 b8c6 g2g3,2417,75,80,500,endgame mateIn5,https://lichess.org/fixture929#19,
+F00pu,rn1q1b2/3k3r/ppn1p1p1/1Npp1pPp/P2PQ3/4BN1B/1PP1PP1P/R3K2R b - - 2 18,c5c4 e3f4,1235,75,86,14910,opening short crushing,https://lichess.org/fixture930#20,
+F00pv,rn1qkb1r/1b3pp1/ppppp2B/8/6P1/N1PP3P/PP3PB1/R1QK2nR w - - 1 17,g2e4 h8h7 c1g5 g1h3,2255,75,87,14947,middlegame oneMove,https://lichess.org/fixture931#21,
+F00pw,rnbq2nr/p3p2p/1Nkp2p1/1pP2pN1/7P/2b5/PPPQPPP1/R1B1KB1R b KQ - 6 11,h7h6 b2b3 e7e6 e2e4 h6h5 h1h2,1072,75,88,14984,endgame defensiveMove mateIn4,https://lichess.org/fixture932#22,Italian_Game Italian_Game_Classical_Variation
+F00px,r4b1r/p3kppp/npp3qn/3p4/1P2PP2/N1PB3P/P2P3P/R1B1KR2 w - - 0 16,b4b5 e7d8,2092,75,89,15021,opening quietMove,https://lichess.org/fixture933#23,
+F00py,rnq2b1r/1b1ppk1p/p1p2ppn/3N2B1/2P1P2N/Pp1P2P1/1P3P1P/R2QKB1R w KQ - 5 14,e4e5 f7e8 d1g4 c8d8,909,75,90,15058,middlegame intermezzo oneMove,https://lichess.org/fixture934#24,
+F00pz,r1q1kbnr/p2pp3/b1n4p/1pp1Npp1/P1P3P1/3PP2P/1P3P2/RNBQKB1R w KQkq - 0 11,e1d2 c6e5 g4f5 e5g6 d1e1 c8d8,1929,75,91,15095,endgame advantage,https://lichess.org/fixture935#25,
+F00q0,r1bqk1nr/p1pp1pp1/2n1pb1p/1p6/1P1P2P1/3KP2N/P1P2P1P/RNBQ1B1R b kq - 0 7,h8h7 c1a3,747,75,92,15132,opening crushing intermezzo,https://lichess.org/fixture936#26,Italian_Game Italian_Game_Classical_Variation
+F00q1,r2k1bn1/2p1pp2/1p3rp1/2p5/PpBN4/Bb3q2/2RP3P/1N2K3 b - - 3 24,b3c4 d4b5 c4b5 h2h3,1767,75,93,15169,middlegame mateIn2,https://lichess.org/fixture937#27,
+F00q2,r2qkbnr/pb2pppp/n7/2pp4/1pP2P2/4P2N/PPQPK1PP/RNB2B1R w kq - 2 8,e2f2 d8d7 h1g1 d7h3 f1e2 b4b3,2787,75,94,15206,endgame mateIn3 mateIn2,https://lichess.org/fixture938#28,
+F00q3,1nbq1bnr/1pppp1pp/5k2/3P1p2/5r1P/1PP3P1/P2BPP2/RN1QKBNR b KQ - 0 9,f4f3 f1h3,1604,75,95,15243,opening mateIn4,https://lichess.org/fixture939#29,
+F00q4,rn3rk1/2bp4/p2npq1p/1N3Pp1/2pP1P2/1P2PQ1B/R1P1N2P/2BK3R b - - 2 21,f6d8 h3g2 d6e8 f3g3,2624,75,96,15280,middlegame mateIn5,https://lichess.org/fixture940#30,Italian_Game Italian_Game_Classical_Variation
+F00q5,3qkr2/rb1pp2p/npp2b2/6p1/p3p1P1/PPPPKPP1/1N5Q/R1B2BNR b - - 1 18,e7e6 h2g2 f8h8 g1e2 d7d5 g2f2,1442,75,97,15317,endgame short,https://lichess.org/fixture941#31,
+F00q6,rnb4r/p3kppp/2p1pnR1/1N6/P1Pb1PP1/1P1p1N2/3PP3/R2QKB2 b Q - 3 17,h8g8 f3d4,2462,75,98,15354,opening oneMove defensiveMove,https://lichess.org/fixture942#32,
+F00q7,2bq1bnr/r1pppk1p/np3p2/p2P2p1/2P2P1P/1P4P1/P2KPN2/RNBQ1B1R b - - 1 10,f7e8 h1h2 c7c6 a2a4,1279,75,99,15391,middlegame defensiveMove,https://lichess.org/fixture943#33,
+F00q8,rn3b1r/p2k1qpp/1B1p4/2p1Rp2/2P1p3/NKnP2PB/PP2PP2/RQ4N1 b - - 3 24,c3d1 h3g4 f7g8 g4h3 d1c3 f2f3,2299,75,100,15428,endgame quietMove advantage,https://lichess.org/fixture944#34,Italian_Game Italian_Game_Classical_Variation
+F00q9,r1b3r1/p1q1bkpp/n2ppn2/P1p2p2/1P2B1P1/3P4/2PNPP1P/RNBQK2R b KQ - 0 11,f6e8 a1a4,1117,75,80,15465,opening intermezzo,https://lichess.org/fixture945#35,
+F00qa,r1b1k1nr/2bp4/pp2p2p/PBQ1NppN/5P2/1P5P/nBPP2P1/1R1K3R b - - 2 24,b6c5 b2d4 c5c4 b5c6,2137,75,81,15502,middlegame advantage mateIn3,https://lichess.org/fixture946#36,
+F00qb,rnb2bnr/3qp1pp/1Q1p4/1p3p1k/2p5/N1PPPP2/PP1BB1PP/R3K1NR b KQ - 4 11,b8c6 f3f4 h5g6 e2g4 c4d3 b6c6,954,75,82,15539,endgame crushing,https://lichess.org/fixture947#37,
+F00qc,r1bq1bnr/pp1p4/2pk3p/2n3p1/P1PPpP2/N6P/1PQKPP2/2B2BNR w - - 2 16,h3h4 h6h5,1974,75,83,15576,opening mateIn2 short,https://lichess.org/fixture948#38,Italian_Game Italian_Game_Classical_Variation
+F00qd,rnq1kr2/pppb1n1p/3p3b/4pP2/2NPPPp1/7P/PPP1Q3/1RB1KBNR w Kq - 0 12,c4b6 f7g5 h1h2 d7f5,791,75,84,15613,middlegame mateIn3,https://lichess.org/fixture949#39,
+F00qe,rnbqkbnr/2pp1p2/4p3/pp5p/4P1pP/6PR/PPPPKP2/R1BQ1BN1 w kq - 0 9,d1e1 f8g7 c2c4 g8f6 e1d1 c8b7,1811,75,79,15650,endgame mateIn4 quietMove,https://lichess.org/fixture950#40,
+F00qf,1rbqkb2/r2pnp2/p7/P1p5/B4p2/2p1P1p1/1P1PK3/RNB3N1 b - - 2 22,d8b6 e2d1,1811,75,86,499,opening mateIn5,https://lichess.org/fixture951#41,
+F00qg,Nn3b1r/pk3ppp/3q4/6P1/3pPp1P/P2PQ3/1P1PbK2/R1B2B1R w - - 1 21,b2b4 d6f6 e4e5 a7a6,599,75,87,15724,middlegame short crushing,https://lichess.org/fixture952#42,Italian_Game Italian_Game_Classical_Variation
+F00qh,2b1k1nr/1p2qp2/2p1p2p/r1bp2p1/1n4P1/PQ1PPP1P/1P2B3/R1BK1NNR w k - 2 18,b3c3 a5a6 c3h8 e7d6 a3a4 e8e7,2801,75,88,15761,endgame oneMove,https://lichess.org/fixture953#43,
+F00qi,1nbqkbnr/r1ppp1pp/p7/1p3p2/P2P1B2/8/1PP1PPPP/RN1QKBNR w KQk - 0 5,g2g3 g7g6,1811,75,80,500,opening defensiveMove mateIn4,https://lichess.org/fixture954#44,
+F00qj,rn1qk1nr/ppp2ppp/8/3pp3/1bPP2bP/NP6/P2BPPP1/R2QKBNR b KQkq - 0 6,d8f6 d1c1 e8f8 h1h2,629,75,90,15835,middlegame quietMove,https://lichess.org/fixture955#45,
+F00qk,r1bqk2r/p1pnppb1/7p/1p6/6np/P1P5/RPQPPPP1/1NBK1B1R b kq - 1 11,h6h5 d2d4 h8f8 c3c4 b5c4 c1h6,1649,75,91,15872,endgame intermezzo oneMove,https://lichess.org/fixture956#46,Italian_Game Italian_Game_Classical_Variation
+F00ql,r1bqkbnr/1p1npppp/p7/2pp4/4P2P/3P1QP1/PPP2P2/RNB1KBNR b KQkq - 0 7,b7b5 b1d2,2669,75,92,15909,opening advantage,https://lichess.org/fixture957#47,
+F00qm,1rb2b2/p1qppk1r/np3p2/1Bp1N2p/P2n2pP/R2PP3/2P3PR/1NB2KQ1 b - - 7 21,f7g8 a3a1 b8b7 e5c6,1486,75,93,15946,middlegame crushing intermezzo,https://lichess.org/fixture958#48,
+F00qn,1n1qkb2/5p1r/r1p1pn2/3p1b1p/3Q3p/1P2PP2/P2P2PR/RNB1KBN1 w Q - 1 15,d4c5 e6e5 c5a3 d8c8 f1b5 f8c5,2506,75,94,15983,endgame mateIn2,https://lichess.org/fixture959#49,
+F00qo,rnbqkbnr/p3p2p/2p5/1p1p1pp1/3P4/4P1PP/PPP1KP2/RNBQ1BNR w kq - 0 6,e2d3 g8h6,1324,75,95,16020,opening mateIn3 mateIn2,https://lichess.org/fixture960#10,Italian_Game Italian_Game_Classical_Variation
+F00qp,r3kbn1/1p2pr2/p3Pp1p/n3P3/2pQ1pP1/8/PP1PN2P/RNB1K2R w KQ - 6 20,d4c5 f7h7 e2f4 c4c3,2344,75,96,16057,middlegame mateIn4,https://lichess.org/fixture961#11,
+F00qq,rnb1qbnr/p2kpp1p/1pp3p1/P2pP3/1PP2P2/8/3P2PP/RNBQKBNR b KQ - 0 10,h7h5 d1b3 d5d4 f1e2 b8a6 f4f5,1161,75,97,16094,endgame mateIn5,https://lichess.org/fixture962#12,
+F00qr,rn4nr/pppbkpqp/2P3p1/3pp3/N2b2PP/PP2N2R/R2PPP2/2BQKB2 b - - 0 15,d7c8 f1g2,2181,75,98,16131,opening short,https://lichess.org/fixture963#13,
+F00qs,1nb1kb1r/r5p1/3pp2p/ppp2p2/PqP3n1/B2QPP2/3PB1PP/RN1K2NR w k - 0 13,d3b3 a7b7 d1c1 b7f7,999,75,99,16168,middlegame oneMove defensiveMove,https://lichess.org/fixture964#14,Italian_Game Italian_Game_Classical_Variation
+F00qt,rn1qb1nr/ppp2k2/6pp/3ppp2/P1P1PP1P/B2B3N/R2P2P1/1N1QK2R w K - 5 13,d1b3 d8g5 e1d1 e5f4 c4d5 g5d8,2019,75,100,16205,endgame defensiveMove,https://lichess.org/fixture965#15,
+F00qu,rkbq3r/p2n2p1/1pp1p2n/1N1p1p1p/2P1PP1P/3P2bB/PP2K2R/R1BQ2N1 b - - 5 18,c6b5 d1e1,836,75,80,16242,opening quietMove advantage,https://lichess.org/fixture966#16,
+F00qv,r1b1kNn1/p2n4/1PQ2p2/3pp3/2p3Pr/8/PP1PPP1q/RNBK1B1R w q - 0 17,d1c2 h4h5 f8h7 e8f7,1856,75,81,16279,middlegame intermezzo,https://lichess.org/fixture967#17,
+F00qw,1n3bn1/3rp1kr/1p1p1p1p/p7/2p1P1b1/R1P1N1R1/3PN2P/2BQKB2 w - - 6 23,e3c4 e7e5 g3g1 b8a6 c4b6 d7b7,673,75,82,16316,endgame advantage mateIn3,https://lichess.org/fixture968#18,Italian_Game Italian_Game_Classical_Variation
+F00qx,1r1nkr2/p1nb1p2/1p1P2p1/1qp1p2p/P1P2P2/1R4KP/1PQP2P1/2B1NBNR w - - 3 23,c2b1 b5a5,1693,75,83,16353,opening crushing,https://lichess.org/fixture969#19,
+F00qy,rnb1kb1r/pp1qp1pp/3p3n/2p2p2/1P1P1P2/8/P1P1PKPP/RNBQ1BNR w kq - 2 6,f2f3 h8g8 c2c4 d7b5,2713,75,84,16390,middlegame mateIn2 short,https://lichess.org/fixture970#20,
+F00qz,r3k2r/1p4p1/1N2p2p/p1b3qb/P3PP1P/1n2N3/RP1P2P1/4KBR1 w kq - 1 23,e3f5 h5f3 f1d3 g5f4 a2a1 f4d6,1531,75,85,16427,endgame mateIn3,https://lichess.org/fixture971#21,
+F00r0,r2qkb1r/2p1pppp/p1n2n2/1pP5/PP1p2bP/R4PP1/3PP1BR/1NBQK1N1 w kq - 1 14,g1h3 b5a4,2551,75,86,16464,opening mateIn4 quietMove,https://lichess.org/fixture972#22,Italian_Game Italian_Game_Classical_Variation
+F00r1,1n3b1Q/1b2p1p1/rqppk1B1/p5p1/2NPP3/p1P4P/1P4P1/RKBn3R b - - 2 21,b7a8 h1e1 b6c7 b2b4,1368,75,87,16501,middlegame mateIn5,https://lichess.org/fixture973#23,
+F00r2,rn3bn1/6kr/3p1ppp/p1P3q1/P2PNpP1/N1P1P2P/1K6/R1BBQ2R b - - 4 21,d6c5 b2b1 g5e5 d1c2 e5c7 d4d5,2388,75,88,16538,endgame short crushing,https://lichess.org/fixture974#24,
+F00r3,1n1bk1nr/1p6/Q2ppp1p/2pP4/4P3/2P1B1Pb/PP2BP1P/RN2K1R1 w Q - 3 23,a2a3 b7b5,1206,75,79,16575,opening oneMove,https://lichess.org/fixture975#25,
+F00r4,rn1qkbnr/pb1pp2p/1pp2p2/7P/7R/2PK1Pp1/PP1PP1P1/RNB1QBN1 b kq - 1 9,f8h6 g1h3 b7c8 h4e4,1206,75,90,499,middlegame defensiveMove mateIn4,https://lichess.org/fixture976#26,Italian_Game Italian_Game_Classical_Variation
+F00r5,r1bqkbnr/2npp3/5p2/ppp3pp/2PP3P/2B2N2/PPQ1PPP1/RN2KBR1 w Qkq - 0 9,c3b4 d7d5 e2e3 b5c4 c2f5 c8a6,599,75,91,16649,endgame quietMove,https://lichess.org/fixture977#27,
+F00r6,3rk1nB/ppq1p2p/3p4/P1P2ppb/RPNK1n2/1Q6/2P1P1PP/5BNR w - - 1 18,b3c3 f4d3,2801,75,92,16686,opening intermezzo oneMove,https://lichess.org/fixture978#28,
+F00r7,r2qkb1r/p1p1pppp/np2b2n/1P1p4/4PP1P/N4KP1/P1PP2B1/R1BQ2NR b kq - 4 10,d8b8 b5a6 h6g4 d1e1,1206,75,80,500,middlegame advantage,https://lichess.org/fixture979#29,
+F00r8,r1b1kbr1/1p1pppp1/p1n2n1p/2p3P1/2P2P2/3q3B/PP1PP2P/1RBQK1NR b Kq - 0 10,d3b1 g5g6 a8a7 e2e3 f6d5 d1f3,2226,75,94,16760,endgame crushing intermezzo,https://lichess.org/fixture980#30,Italian_Game Italian_Game_Classical_Variation
+F00r9,r1bqk1nr/pppp1pp1/n3p2p/4N3/6P1/b6P/PPPPPP2/RNBQKBR1 b Qkq - 0 5,f7f5 g4f5,1043,75,95,16797,opening mateIn2,https://lichess.org/fixture981#31,
+F00ra,r2q3r/ppp4p/n2kb3/3pppbp/QPPB2n1/P2PP1PB/5P2/RN1K2NR w - - 1 20,c4c5 a6c5 d4c3 e6c8,2063,75,96,16834,middlegame mateIn3 mateIn2,https://lichess.org/fixture982#32,
+F00rb,rn2k1nr/4ppbp/1p6/p1pp1qp1/3P2b1/1P5P/P1P1PP2/RNBQKBNR w Qkq - 0 10,d1d3 f5f2 e1f2 c5d4 e2e4 b8a6,881,75,97,16871,endgame mateIn4,https://lichess.org/fixture983#33,
+F00rc,rn4nr/1p1k3p/pBbNpp2/8/P1p1P1P1/7p/1PPQNK2/R6R w - - 0 24,b6c7 a6a5,1901,75,98,16908,opening mateIn5,https://lichess.org/fixture984#34,Italian_Game Italian_Game_Classical_Variation
+F00rd,r1bqkbnr/p1ppp1pp/8/2n2P2/1p6/5N2/PPPPKPPP/RNBQ1B1R w kq - 0 6,c2c4 g8f6 a2a3 c5b7,718,75,99,16945,middlegame short,https://lichess.org/fixture985#35,
+F00re,rqb3r1/p2p1k1p/n3p1p1/1ppn1Pb1/1P1P1PP1/N6N/P1P4P/R1B1KB1R w KQ - 0 15,f1g2 g8h8 a3b1 h7h5 h1f1 h5h4,1738,75,100,16982,endgame oneMove defensiveMove,https://lichess.org/fixture986#36,
+F00rf,1n2k1nr/r2q2p1/p1p4p/1pP1Pp2/b1p3PP/B1N4N/3QPPB1/R3K2R w KQk - 0 20,e1f1 e8d8,2758,75,80,17019,opening defensiveMove,https://lichess.org/fixture987#37,
+F00rg,r2q1bnr/p1p1pk2/3p2pp/1p3p1P/2PnbP1R/3PP1N1/PP1KB1P1/RNBQ4 w - - 4 14,d3e4 a8b8 d1h1 e7e6,1575,75,81,17056,middlegame quietMove advantage,https://lichess.org/fixture988#38,Italian_Game Italian_Game_Classical_Variation
+F00rh,rnbq1b2/p1p2ppr/6kp/Q1n1P3/1P6/2pP1P1N/6PP/RNB1KR2 b Q - 0 20,c8e6 a5a7 d8d4 a7a8 c5d7 b4b5,2595,75,82,17093,endgame intermezzo,https://lichess.org/fixture989#39,
+F00ri,rq2k1nr/p1p1p2p/n4pp1/1p3b2/5b2/1P1P2PN/PBPQPP1P/RN3K1R b kq - 4 12,b8b6 e2e3,1413,75,83,17130,opening advantage mateIn3,https://lichess.org/fixture990#40,
+F00rj,1rbk2n1/pppp2p1/n2b4/2P1pp1p/B4PPP/1P2P3/P7/RNB1K1NR w KQ - 1 15,a4b5 e5f4 c5c6 a6b4,2433,75,84,17167,middlegame crushing,https://lichess.org/fixture991#41,
+F00rk,rnb1qbnr/pppp1p1p/4p1p1/6B1/7P/1PkPQP2/P1P1P1P1/R3KBNR w KQ - 0 9,h1h3 f8h6 a1c1 g8e7 e3f2 h6g5,1250,75,85,17204,endgame mateIn2 short,https://lichess.org/fixture992#42,Italian_Game Italian_Game_Classical_Variation
+F00rl,1rbQk1nr/p1pp1p1p/1pn5/2b1p3/6PP/1P6/P2PPP2/RNBK1BNR b - - 0 13,e8d8 b3b4,2270,75,86,17241,opening mateIn3,https://lichess.org/fixture993#43,
+F00rm,r1b1kb1r/p2pp1pp/1q3n2/1pp2P2/1n1P4/2NB3N/PPP2PPP/R1BQK2R b KQkq - 0 8,a7a6 d3e4 b6b7 e1g1,1088,75,87,17278,middlegame mateIn4 quietMove,https://lichess.org/fixture994#44,
+F00rn,rnq1k1nr/3p4/3b1ppp/p3p3/Pp4bP/2PPP1PN/RP1B1PR1/3QKB2 w - - 1 23,c3b4 e8e7 d1a1 e7f7 f2f4 f6f5,2108,75,88,17315,endgame mateIn5,https://lichess.org/fixture995#45,
+F00ro,1nb1k1nr/rp1p1p1p/p5pb/2p1p3/2q3P1/BP2P2B/P1PP1P1P/RNQ1K1NR w KQk - 9 11,e1d1 c4d3,925,75,89,17352,opening short crushing,https://lichess.org/fixture996#46,Italian_Game Italian_Game_Classical_Variation
+F00rp,r3kb2/2qbp3/8/pppp1p2/P1P5/N2PPp1r/1P3KPP/R1B2BNR w q - 0 18,a3b5 d7e6 b5d4 e6d7,1945,75,90,17389,middlegame oneMove,https://lichess.org/fixture997#47,
+F00rq,r1bqk3/p3np2/n2p1b2/1ppP4/2B2p1p/1N1QPP1P/P1P3P1/R3K1NR w KQq - 3 19,b3d2 c8g4 d3e4 f6d4 a1b1 d4c3,763,75,91,17426,endgame defensiveMove mateIn4,https://lichess.org/fixture998#48,
+F00rr,6nr/2p1pkb1/rp2B1pp/2PP3N/3P1q2/N7/1P3P1P/2B1K2R b - - 2 21,f7e8 h5g3,1783,75,92,17463,opening quietMove,https://lichess.org/fixture999#49,

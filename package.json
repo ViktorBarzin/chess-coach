@@ -24,7 +24,8 @@
 		"db:studio": "drizzle-kit studio",
 		"intent": "bun node_modules/@tanstack/intent/dist/cli.mjs",
 		"fake-chesscom": "bun scripts/fake-chesscom.ts",
-		"fake-engine": "bun scripts/fake-engine.ts"
+		"fake-engine": "bun scripts/fake-engine.ts",
+		"seed:training": "bun scripts/seed-training.ts"
 	},
 	"dependencies": {
 		"@aws-sdk/client-s3": "^3.1171.0",

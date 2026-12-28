@@ -2,17 +2,28 @@
  * The e2e stack, run by Playwright's webServer with Bun: a migrated throwaway
  * database (TEST_DATABASE_URL), the mock Authentik, the fake chess.com on
  * E2E_CHESSCOM_PORT (scripts/fake-chesscom.ts, the generated players in
- * test/fixtures/chesscom), the built server on E2E_PORT, the built jobs
+ * test/fixtures/chesscom), the built server behind an HTTPS front on
+ * E2E_PORT, the built jobs
  * entrypoint and the fake engine (scripts/fake-engine.ts), all on the same
  * database, and a control API on E2E_CONTROL_PORT that the specs (which run
  * under Node) use to drive the mock and read the database.
+ *
+ * The app is served over HTTPS, as in production, with a self-signed
+ * certificate made at start: `@viktorbarzin/auth` sets every sign-in cookie
+ * Secure, and WebKit drops Secure cookies on plain http even on 127.0.0.1,
+ * so the iPhone Safari project could not sign in over http.
  */
-import { resolve } from "node:path";
+import { mkdtempSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 import { startMockAuthentik } from "@viktorbarzin/auth/testing";
 import { migratedTestDatabase } from "@viktorbarzin/pg/testing";
+import { drizzle } from "drizzle-orm/bun-sql";
 
 import { makeGame } from "../scripts/make-chesscom-fixtures";
 import { app } from "../src/app.config";
+import * as schema from "../src/server/db/schema.server";
+import { importPuzzles } from "../src/server/puzzles.server";
 
 const APP_DIR = resolve(import.meta.dir, "..");
 const adminUrl = process.env.TEST_DATABASE_URL;
@@ -21,7 +32,9 @@ if (!adminUrl)
 const port = Number(process.env.E2E_PORT);
 const controlPort = Number(process.env.E2E_CONTROL_PORT);
 const chesscomPort = Number(process.env.E2E_CHESSCOM_PORT);
-const origin = `http://127.0.0.1:${port}`;
+const origin = `https://127.0.0.1:${port}`;
+/** The built server's own plain-http port, reached only through the front. */
+const appPort = freePort();
 const chesscomUrl = `http://127.0.0.1:${chesscomPort}`;
 /** Per job; slow enough that a 40-Game Backfill is visibly in progress. */
 const engineMs = process.env.E2E_ENGINE_MS ?? "200";
@@ -61,7 +74,7 @@ const server = Bun.spawn(
 			...inherited,
 			NODE_ENV: "test",
 			HOST: "127.0.0.1",
-			PORT: String(port),
+			PORT: String(appPort),
 			METRICS_PORT: "0",
 			PUBLIC_ORIGINS: origin,
 			DATABASE_URL: database.url,
@@ -86,6 +99,9 @@ const workerEnv = {
 	METRICS_PORT: "0",
 	DATABASE_URL: database.url,
 	CHESSCOM_BASE_URL: chesscomUrl,
+	// The jobs pod imports puzzles when the table is empty; here that is the
+	// hand-made fixture, never the 1 GB lichess download.
+	PUZZLES_URL: `file://${resolve(APP_DIR, "e2e/fixtures/puzzles.csv")}`,
 };
 const jobs = Bun.spawn(
 	[process.execPath, resolve(APP_DIR, ".output/entrypoints/jobs.js")],
@@ -101,6 +117,81 @@ const engine = Bun.spawn(
 	},
 );
 const children = { fakeChesscom, server, jobs, engine };
+
+function freePort(): number {
+	const probe = Bun.serve({
+		hostname: "127.0.0.1",
+		port: 0,
+		fetch: () => new Response(),
+	});
+	const free = probe.port;
+	probe.stop(true);
+	if (free === undefined) throw new Error("no free port");
+	return free;
+}
+
+/** A self-signed certificate for 127.0.0.1, valid for a day. */
+function selfSignedCert(): { cert: string; key: string } {
+	const dir = mkdtempSync(join(tmpdir(), "chess-coach-e2e-tls-"));
+	const made = Bun.spawnSync([
+		"openssl",
+		"req",
+		"-x509",
+		"-newkey",
+		"ec",
+		"-pkeyopt",
+		"ec_paramgen_curve:prime256v1",
+		"-nodes",
+		"-days",
+		"1",
+		"-subj",
+		"/CN=127.0.0.1",
+		"-addext",
+		"subjectAltName=IP:127.0.0.1",
+		"-keyout",
+		join(dir, "key.pem"),
+		"-out",
+		join(dir, "cert.pem"),
+	]);
+	if (!made.success) throw new Error(`openssl failed: ${made.stderr}`);
+	return {
+		cert: readFileSync(join(dir, "cert.pem"), "utf8"),
+		key: readFileSync(join(dir, "key.pem"), "utf8"),
+	};
+}
+
+/**
+ * The HTTPS front on E2E_PORT: each request goes to the built server as it
+ * came, and its answer comes back untouched (no decompression, no redirect
+ * following, streams such as SSE kept open).
+ */
+const front = Bun.serve({
+	hostname: "127.0.0.1",
+	port,
+	tls: selfSignedCert(),
+	idleTimeout: 0,
+	async fetch(request) {
+		const url = new URL(request.url);
+		const headers = new Headers(request.headers);
+		headers.set("x-forwarded-proto", "https");
+		headers.set("x-forwarded-host", url.host);
+		try {
+			return await fetch(
+				`http://127.0.0.1:${appPort}${url.pathname}${url.search}`,
+				{
+					method: request.method,
+					headers,
+					body: request.body,
+					redirect: "manual",
+					decompress: false,
+					signal: request.signal,
+				},
+			);
+		} catch (err) {
+			return new Response(`front: ${err}`, { status: 502 });
+		}
+	},
+});
 
 async function waitFor(url: string): Promise<void> {
 	for (let i = 0; i < 100; i++) {
@@ -190,6 +281,43 @@ const control = Bun.serve({
 			}
 			return Response.json({ username, count });
 		}
+		if (pathname === "/import-puzzles") {
+			// A lichess puzzle CSV (e2e/fixtures/puzzles.csv), through the real import.
+			const file = resolve(APP_DIR, String(body.file));
+			const db = drizzle({ client: database.client, schema }) as never;
+			return Response.json(await importPuzzles(db, Bun.file(file).stream()));
+		}
+		if (pathname === "/set-setting") {
+			// A setting log entry, as the Settings and Focus pages write one.
+			const db = drizzle({ client: database.client, schema });
+			await db.insert(schema.logEntry).values({
+				id: crypto.randomUUID(),
+				playerId: String(body.playerId),
+				kind: "setting",
+				madeAt: new Date(),
+				deviceId: "e2e",
+				payload: { key: String(body.key), value: body.value ?? null },
+			});
+			return Response.json({ ok: true });
+		}
+		if (pathname === "/engine") {
+			// Hold the fake engine still, so no Game finishes Analysis until resumed.
+			engine.kill(body.paused ? "SIGSTOP" : "SIGCONT");
+			return Response.json({ paused: Boolean(body.paused) });
+		}
+		if (pathname === "/mistake") {
+			// A Mistake as a Drill shows it, with the engine's line from the position.
+			const rows = await database.client`
+				select m.fen, m.colour, m.played, m.best, g.url,
+				  coalesce(p.pv, '{}') as pv
+				from mistake m
+				join game g on g.id = m.game_id
+				left join position_eval p on p.game_id = m.game_id and p.ply = m.ply
+				where m.game_id = ${String(body.gameId)} and m.ply = ${Number(body.ply)}`;
+			const row = rows[0];
+			if (!row) return new Response("no such Mistake", { status: 404 });
+			return Response.json(row);
+		}
 		if (pathname === "/ratings") {
 			// A username's rating after each imported Game, oldest first.
 			const username = String(body.username).toLowerCase();
@@ -217,6 +345,7 @@ async function stop() {
 	]);
 	for (const child of all) child.kill(9);
 	await control.stop(true);
+	await front.stop(true);
 	await mock.stop();
 	await database.drop();
 	process.exit(0);

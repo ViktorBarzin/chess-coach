@@ -1,0 +1,319 @@
+/**
+ * Today's Session on the device (plan 002, "Session"). The plan is derived
+ * from the TrainingView, never stored: `buildSession` runs here on every
+ * change, keeping the items already shown in place, so a refetch (new
+ * Mistakes from the Backfill, an Answer from another tab) inserts new Drills
+ * after the current one (`firstrun.mistakes-join`) and skips Drills answered
+ * elsewhere, with no reload. Answers live on the server, so leaving and
+ * coming back the same day resumes (`session.resume`).
+ */
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { track } from "@viktorbarzin/telemetry/browser";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { app } from "#/app.config";
+import type { PlayableDrill } from "#/client/drill-player";
+import { useCurrentMe } from "#/components/app-shell";
+import { deviceId } from "#/components/device";
+import { useRealtimeOn } from "#/components/realtime-context";
+import { parseDrillId } from "#/domain/drill-id";
+import { buildSession, localDay, sessionInput } from "#/domain/session";
+import type {
+	AnswerFact,
+	AnswerPayload,
+	SessionItem,
+	SessionPlan,
+} from "#/domain/training-types";
+import { queryKeys } from "#/lib/query-keys";
+import type { MistakeDrillView, TrainingView } from "#/lib/views";
+import {
+	getMistakeDrills,
+	getTraining,
+	submitAnswer,
+} from "#/server/training.functions";
+import {
+	answerFact,
+	type ItemKey,
+	itemAt,
+	mergeAnswers,
+	nextOpen,
+} from "./session-state";
+
+/** Boards fetched ahead of the current item. */
+const PREFETCH = 10;
+
+/** The day boundary follows the device's current time zone (`session.daily`). */
+export function deviceTimeZone(): string {
+	return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+}
+
+export function useTraining() {
+	const realtime = useRealtimeOn();
+	return useQuery({
+		queryKey: queryKeys.training,
+		queryFn: () => getTraining(),
+		refetchInterval: realtime ? false : app.pollMs,
+	});
+}
+
+function plan(
+	view: TrainingView,
+	seed: string,
+	answers: readonly AnswerFact[],
+	more: number,
+	previous: SessionPlan | null,
+	current: ItemKey | null,
+): SessionPlan {
+	const day = localDay(new Date(), deviceTimeZone());
+	return buildSession(
+		sessionInput(view, day, {
+			seed,
+			more,
+			answers,
+			previous: previous?.day === day.date ? previous.items : undefined,
+			currentId: current?.drillId ?? null,
+		}),
+	);
+}
+
+/** Today's plan without any Session state, for the home page's count. */
+export function useTodaysPlan(): SessionPlan | null {
+	const me = useCurrentMe();
+	const training = useTraining();
+	const view = training.data;
+	return useMemo(
+		() => (view ? plan(view, me.playerId, view.answers, 0, null, null) : null),
+		[view, me.playerId],
+	);
+}
+
+const MORE_KEY = "chess-coach.session-more";
+
+/** `session.more` asks of today, kept on the device so a return keeps them. */
+function useMore(): [number, () => void] {
+	const [more, setMore] = useState(0);
+	useEffect(() => {
+		const stored = readMore();
+		if (stored > 0) setMore(stored);
+	}, []);
+	const askMore = useCallback(() => {
+		setMore((m) => {
+			const next = m + 1;
+			window.localStorage.setItem(
+				MORE_KEY,
+				JSON.stringify({ day: todayDate(), more: next }),
+			);
+			return next;
+		});
+	}, []);
+	return [more, askMore];
+}
+
+function todayDate(): string {
+	return localDay(new Date(), deviceTimeZone()).date;
+}
+
+function readMore(): number {
+	try {
+		const raw = window.localStorage.getItem(MORE_KEY);
+		if (!raw) return 0;
+		const parsed = JSON.parse(raw) as { day?: string; more?: number };
+		return parsed.day === todayDate() && typeof parsed.more === "number"
+			? parsed.more
+			: 0;
+	} catch {
+		// A value another version wrote; today starts with no extra asks.
+		return 0;
+	}
+}
+
+export interface CurrentDrill {
+	key: ItemKey;
+	item: SessionItem;
+	/** Null while its board loads. */
+	drill: PlayableDrill | null;
+}
+
+export function useTrainingSession() {
+	const me = useCurrentMe();
+	const training = useTraining();
+	const view = training.data;
+	const [local, setLocal] = useState<AnswerFact[]>([]);
+	const [more, askMore] = useMore();
+	const [playing, setPlaying] = useState(false);
+	const [current, setCurrent] = useState<ItemKey | null>(null);
+	const [sessionPlan, setPlan] = useState<SessionPlan | null>(null);
+	/** Items answered in this tab, by `drillId/reason`. */
+	const answeredHere = useRef(new Set<string>());
+	const currentRef = useRef(current);
+	currentRef.current = current;
+
+	const answers = useMemo(
+		() => (view ? mergeAnswers(view.answers, local) : []),
+		[view, local],
+	);
+
+	useEffect(() => {
+		if (!view) return;
+		setPlan((previous) =>
+			plan(view, me.playerId, answers, more, previous, currentRef.current),
+		);
+	}, [view, answers, more, me.playerId]);
+
+	// Pick the item to play, and skip one another tab answered meanwhile.
+	useEffect(() => {
+		if (!playing || !sessionPlan) return;
+		if (current === null) {
+			const first = nextOpen(sessionPlan.items, null);
+			if (first) setCurrent(first);
+			return;
+		}
+		const item = itemAt(sessionPlan.items, current);
+		const mine = answeredHere.current.has(
+			`${current.drillId}/${current.reason}`,
+		);
+		if (!item || (item.answered && !mine))
+			setCurrent(nextOpen(sessionPlan.items, current));
+	}, [playing, sessionPlan, current]);
+
+	// Boards of the Mistake Drills coming up that the view did not carry.
+	const [fetched, setFetched] = useState<Map<string, MistakeDrillView>>(
+		() => new Map(),
+	);
+	const boards = useMemo(() => {
+		const all = new Map(fetched);
+		for (const m of view?.mistakes ?? []) all.set(m.id, m);
+		return all;
+	}, [view, fetched]);
+	const missing = useMemo(() => {
+		if (!sessionPlan) return [];
+		const items = sessionPlan.items;
+		const at = current
+			? items.findIndex(
+					(i) => i.drillId === current.drillId && i.reason === current.reason,
+				)
+			: -1;
+		const ahead = items
+			.slice(Math.max(at, 0))
+			.filter((i) => !i.answered || (current && i.drillId === current.drillId))
+			.slice(0, PREFETCH + 1)
+			.map((i) => i.drillId)
+			.filter((id) => id.startsWith("m:") && !boards.has(id));
+		return [...new Set(ahead)].sort();
+	}, [sessionPlan, current, boards]);
+	const prefetch = useQuery({
+		queryKey: [...queryKeys.training, "mistake-drills", missing],
+		queryFn: () => getMistakeDrills({ data: { ids: missing } }),
+		enabled: missing.length > 0,
+	});
+	useEffect(() => {
+		const got = prefetch.data;
+		if (!got || got.length === 0) return;
+		setFetched((old) => {
+			const next = new Map(old);
+			for (const m of got) next.set(m.id, m);
+			return next;
+		});
+	}, [prefetch.data]);
+
+	const submit = useMutation({
+		mutationFn: (entry: {
+			id: string;
+			madeAt: string;
+			deviceId: string;
+			payload: AnswerPayload;
+		}) => submitAnswer({ data: entry }),
+		retry: 3,
+	});
+
+	const finishedSent = useRef(new Set<string>());
+	useEffect(() => {
+		if (!sessionPlan?.done || local.length === 0) return;
+		const key = `${sessionPlan.day}/${more}`;
+		if (finishedSent.current.has(key)) return;
+		finishedSent.current.add(key);
+		track("session.finished", {
+			day: sessionPlan.day,
+			drills: sessionPlan.items.length,
+			estimated_seconds: sessionPlan.estimatedSeconds,
+			more,
+		});
+	}, [sessionPlan, local.length, more]);
+
+	const onAnswer = useCallback(
+		(key: ItemKey, answer: AnswerPayload) => {
+			answeredHere.current.add(`${key.drillId}/${key.reason}`);
+			const id = crypto.randomUUID();
+			const madeAt = new Date().toISOString();
+			// At once, so the retry item and the progress move before the round trip.
+			setLocal((l) => [...l, answerFact(answer, id, madeAt)]);
+			submit.mutate({
+				id,
+				madeAt,
+				deviceId: deviceId(window.localStorage),
+				payload: answer,
+			});
+			track("answer.given", {
+				drill_kind: parseDrillId(answer.drillId)?.kind ?? "unknown",
+				reason: key.reason,
+				solved: answer.solved,
+				grade: answer.grade,
+				rule: answer.rule,
+				ms: answer.ms,
+				timed_out: answer.timedOut === true,
+			});
+		},
+		[submit.mutate],
+	);
+
+	const onNext = useCallback(() => {
+		setCurrent((key) =>
+			sessionPlan ? nextOpen(sessionPlan.items, key) : null,
+		);
+	}, [sessionPlan]);
+
+	const start = useCallback(() => setPlaying(true), []);
+	const askForMore = useCallback(() => {
+		setPlaying(true);
+		setCurrent(null);
+		askMore();
+	}, [askMore]);
+
+	const item =
+		current && sessionPlan ? itemAt(sessionPlan.items, current) : null;
+	const currentDrill: CurrentDrill | null =
+		current && item
+			? { key: current, item, drill: playable(current.drillId, view, boards) }
+			: null;
+
+	return {
+		training,
+		view,
+		plan: sessionPlan,
+		playing,
+		current: currentDrill,
+		start,
+		onAnswer,
+		onNext,
+		askForMore,
+		saveFailed: submit.isError,
+	};
+}
+
+function playable(
+	id: string,
+	view: TrainingView | undefined,
+	boards: ReadonlyMap<string, MistakeDrillView>,
+): PlayableDrill | null {
+	const source = parseDrillId(id);
+	if (!source || !view) return null;
+	if (source.kind === "mistake") {
+		const mistake = boards.get(id);
+		return mistake ? { kind: "mistake", id, mistake } : null;
+	}
+	if (source.kind === "puzzle") {
+		const puzzle = view.puzzles.find((p) => p.id === source.puzzleId);
+		return puzzle ? { kind: "puzzle", id, puzzle } : null;
+	}
+	// Opening Drills are played by spec 003's board.
+	return null;
+}

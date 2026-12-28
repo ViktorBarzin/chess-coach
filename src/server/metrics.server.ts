@@ -1,8 +1,8 @@
 /**
  * The app's own Prometheus metrics, on the process registry that
  * @viktorbarzin/metrics serves on METRICS_PORT. They measure the outcomes
- * `outcome.chesscom-polite` and `outcome.new-game-30min` (plan 001, Test
- * strategy).
+ * `outcome.chesscom-polite`, `outcome.new-game-30min` (plan 001, Test
+ * strategy) and `outcome.reminder-on-time` (plan 002).
  */
 import { getRegistry } from "@viktorbarzin/metrics";
 import { Counter, Histogram, type Registry } from "prom-client";
@@ -39,6 +39,23 @@ export const analysisLag: Histogram = registered(
 			name: "chess_coach_analysis_lag_seconds",
 			help: "Seconds from a new Game's end to its Mistakes being ready.",
 			buckets: [60, 120, 300, 600, 900, 1200, 1800, 2700, 3600, 7200, 21600],
+			registers: [registry],
+		}),
+);
+
+/**
+ * Seconds from the minute a Player chose to the moment the reminders job
+ * sent their reminder (`outcome.reminder-on-time`: 99% within 300 s). It
+ * times the send; the push service's own delivery delay is not seen here.
+ */
+export const reminderSendDelay: Histogram = registered(
+	registry,
+	"chess_coach_reminder_send_delay_seconds",
+	() =>
+		new Histogram({
+			name: "chess_coach_reminder_send_delay_seconds",
+			help: "Seconds from a Player's reminder time to the reminder being sent.",
+			buckets: [5, 15, 30, 60, 90, 120, 180, 240, 300],
 			registers: [registry],
 		}),
 );

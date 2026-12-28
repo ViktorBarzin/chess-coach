@@ -271,7 +271,13 @@ describe.skipIf(!testDatabaseUrl)("derive", () => {
 			to: playerId,
 			event: {
 				type: "invalidate",
-				keys: [["backfill"], ["weakness"], ["mistakes"], ["progress"]],
+				keys: [
+					["backfill"],
+					["weakness"],
+					["mistakes"],
+					["progress"],
+					["training"],
+				],
 				source: null,
 			},
 		});

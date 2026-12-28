@@ -30,6 +30,7 @@ import {
 	positionEval,
 } from "#/server/db/schema.server";
 import type { Db, Tx } from "#/server/db.server";
+import { addMistakeDrills } from "#/server/drills.server";
 import { enqueueMovesAnalysis } from "#/server/engine-queue.server";
 import type { JobDeps } from "#/server/jobs/queues.server";
 import { analysisLag } from "#/server/metrics.server";
@@ -37,12 +38,17 @@ import { realtime } from "#/server/realtime.server";
 
 const log = getLogger("chess-coach.derive");
 
-/** The views derive changes: Backfill progress, Weakness Areas, Mistakes, Progress. */
+/**
+ * The views derive changes: Backfill progress, Weakness Areas, Mistakes,
+ * Progress, and the Session's Drills, so new Mistake Drills join an open
+ * Session without a reload (`firstrun.mistakes-join`).
+ */
 const INVALIDATE = [
 	queryKeys.backfill,
 	queryKeys.weakness,
 	queryKeys.mistakes,
 	queryKeys.progress,
+	queryKeys.training,
 ];
 
 export interface DeriveResult {
@@ -198,6 +204,9 @@ async function deriveGame(
 				});
 		}
 
+		// A Player who linked a Game whose Mistakes were ready already gets
+		// their Drills here, since markReady never sees those Mistakes again.
+		await addMistakeDrills(tx, gameId, deps.now());
 		await tx
 			.update(analysis)
 			.set({ derivedAt: deps.now() })
@@ -227,8 +236,9 @@ function legalMoves(fen: string): string[] {
 
 /**
  * Step (b): a Mistake is ready for training (`mistake.feeds-training`) once
- * every legal move of its position has a move_eval row. Returns how many
- * became ready.
+ * every legal move of its position has a move_eval row, and becomes a
+ * Mistake Drill of each Player who links its side (`drill.from-mistake`) in
+ * the same transaction. Returns how many became ready.
  */
 async function markReady(deps: JobDeps): Promise<number> {
 	const candidates = await deps.db
@@ -276,6 +286,7 @@ async function markReady(deps: JobDeps): Promise<number> {
 				.update(mistake)
 				.set({ ready: true })
 				.where(and(eq(mistake.gameId, gameId), inArray(mistake.ply, done)));
+			await addMistakeDrills(tx, gameId, deps.now());
 			await publish(
 				tx,
 				(await linkers(tx, gameId)).map((l) => l.playerId),

@@ -4,12 +4,15 @@ import { app } from "#/app.config";
 import { Page, useCurrentMe } from "#/components/app-shell";
 import { BackfillPanel } from "#/components/backfill-panel";
 import { LinkForm } from "#/components/link-form";
+import { progressOf } from "#/components/session/session-state";
+import { useTodaysPlan } from "#/components/session/use-training-session";
 import { useBackfill } from "#/components/use-coach";
 
 /**
  * Home. A new Player is asked for their chess.com username (US1.2); a
  * Player with a Linked Account sees their Backfill
- * (`backfill.progress-visible`) and the way to every page. The signed-out
+ * (`backfill.progress-visible`), today's Session with the Drills left in
+ * it, and the way to every page. The signed-out
  * landing page is the `_app` layout's.
  */
 export const Route = createFileRoute("/_app/")({
@@ -33,6 +36,7 @@ function Home() {
 		);
 	return (
 		<Page title="Your Games">
+			<TodayLink />
 			{backfill.data ? <BackfillPanel view={backfill.data} /> : null}
 			<nav
 				aria-label="Your analysis"
@@ -77,5 +81,31 @@ function HomeLink({
 			<span className="font-medium">{title}</span>
 			<span className="text-sm text-ink-soft">{text}</span>
 		</Link>
+	);
+}
+
+/** The way into today's Session and how many Drills are left in it. */
+function TodayLink() {
+	const plan = useTodaysPlan();
+	const left = plan
+		? progressOf(plan.items).total - progressOf(plan.items).answered
+		: null;
+	return (
+		<section className="flex flex-col gap-2 rounded-md border border-rule bg-well p-4">
+			<Link
+				to="/session"
+				className="self-start text-lg font-semibold underline underline-offset-4"
+				data-testid="home-session-link"
+			>
+				Start today's Session
+			</Link>
+			<p className="num text-sm text-ink-soft" data-testid="session-due">
+				{left === null
+					? "Counting today's Drills..."
+					: left === 0
+						? "Nothing left today."
+						: `${left} ${left === 1 ? "Drill" : "Drills"} left today.`}
+			</p>
+		</section>
 	);
 }

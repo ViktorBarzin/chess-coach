@@ -5,6 +5,7 @@ import { type FormEvent, useState } from "react";
 import { app } from "#/app.config";
 import { Page, useCurrentMe } from "#/components/app-shell";
 import { settingEntry } from "#/components/device";
+import { RemindersPanel } from "#/components/reminders-panel";
 import type { TimeClass } from "#/domain/types";
 import { queryKeys } from "#/lib/query-keys";
 import type { MeView } from "#/lib/views";
@@ -13,11 +14,13 @@ import {
 	setTargetRating,
 	setTimeZone,
 } from "#/server/coach.functions";
+import { setNewLimit } from "#/server/training.functions";
 
 /**
  * The Player's settings: time zone (the Focus week starts on Monday 00:00
- * in it), target ratings (`progress.target-rating`) and account deletion
- * (`access.delete-account`).
+ * in it), target ratings (`progress.target-rating`), new Drills per day
+ * (`schedule.new-limit`), the daily reminder (`reminder.*`) and account
+ * deletion (`access.delete-account`).
  */
 export const Route = createFileRoute("/_app/settings")({
 	component: SettingsPage,
@@ -29,6 +32,8 @@ function SettingsPage() {
 		<Page title="Settings">
 			<TimeZone me={me} />
 			<Targets me={me} />
+			<NewLimit me={me} />
+			<RemindersPanel />
 			<DeleteAccount />
 		</Page>
 	);
@@ -172,6 +177,76 @@ function TargetRow({
 			{save.isError ? (
 				<p role="alert" className="w-full text-sm text-loss">
 					Could not save the target.
+				</p>
+			) : null}
+		</form>
+	);
+}
+
+const NEW_LIMIT_MIN = 1;
+const NEW_LIMIT_MAX = 50;
+
+/** `schedule.new-limit`: how many new Drills a day's Session may start. */
+function NewLimit({ me }: { me: MeView }) {
+	const queryClient = useQueryClient();
+	const current = me.settings.newLimit;
+	const [draft, setDraft] = useState(String(current));
+	const save = useMutation({
+		mutationFn: (newLimit: number) =>
+			setNewLimit({
+				data: { ...settingEntry(window.localStorage), value: newLimit },
+			}),
+		onSuccess: () =>
+			Promise.all(
+				[queryKeys.me, queryKeys.training].map((queryKey) =>
+					queryClient.invalidateQueries({ queryKey }),
+				),
+			),
+	});
+	const value = Number(draft);
+	const valid =
+		/^\d{1,2}$/.test(draft) && value >= NEW_LIMIT_MIN && value <= NEW_LIMIT_MAX;
+
+	function submit(event: FormEvent) {
+		event.preventDefault();
+		if (valid && value !== current) save.mutate(value);
+	}
+
+	return (
+		<form className="flex flex-col gap-2" onSubmit={submit}>
+			<h2 className="text-lg">New Drills per day</h2>
+			<div className="flex flex-wrap items-end gap-2">
+				<label className="flex flex-col gap-1">
+					<span className="text-sm text-ink-soft">
+						Drills seen for the first time in one day, {NEW_LIMIT_MIN} to{" "}
+						{NEW_LIMIT_MAX}. Drills due again always come.
+					</span>
+					<input
+						type="number"
+						inputMode="numeric"
+						min={NEW_LIMIT_MIN}
+						max={NEW_LIMIT_MAX}
+						aria-label="New Drills per day"
+						data-testid="new-limit"
+						value={draft}
+						onChange={(e) => setDraft(e.target.value.replace(/\D/g, ""))}
+						className="num h-11 w-24 rounded-md border border-rule bg-paper px-3 text-base"
+					/>
+				</label>
+				<button
+					type="submit"
+					disabled={!valid || value === current || save.isPending}
+					className="h-11 rounded-md bg-ink px-4 font-medium text-paper disabled:opacity-50"
+				>
+					Save
+				</button>
+			</div>
+			<p className="num text-sm text-ink-soft" data-testid="new-limit-current">
+				Now: {current} a day
+			</p>
+			{save.isError ? (
+				<p role="alert" className="text-sm text-loss">
+					Could not save the number of new Drills.
 				</p>
 			) : null}
 		</form>

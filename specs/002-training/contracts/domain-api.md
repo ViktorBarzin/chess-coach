@@ -8,6 +8,8 @@
 | `replay(answers)` | Answer facts of one Drill | `{due, state}` | `schedule.fsrs`, `schedule.same-result` |
 | `isDue(answers, at)` | Answer facts, instant | boolean | `session.contents` |
 | `buildSession(input)` | Drills, Answers, Focus, day, limits | ordered `SessionItem[]` | `session.*`, `focus-rule.phase-filter`, `firstrun.puzzle-session` |
+| `sessionInput(facts, day, opts)` | the TrainingView's Drills, Answers, Focus, limit, puzzles and rating; the day; seed and `more` | `buildSession`'s input | `session.time-budget`, `reminder.daily` |
+| `localDay(now, timeZone)` | instant, time zone | `{date, start, end}` | `session.daily` |
 | `judgeMistake(moveEvals, played, colour)` | stored win chances of every legal move | `{solved, grade, best}` | `solve.within-5-points`, `schedule.grades` |
 | `judgePuzzleStep(puzzle, step, played, position)` | puzzle, step index, move | `continue`, `solved`, `failed` | `solve.puzzle-moves` |
 | `pickPuzzles(puzzles, candidate, rating, seen, n)` | puzzle infos | ordered IDs | `puzzle.match`, `puzzle.never-new-twice` |

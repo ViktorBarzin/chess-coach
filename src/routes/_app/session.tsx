@@ -1,12 +1,21 @@
 import { createFileRoute } from "@tanstack/react-router";
 
+import { Page } from "#/components/app-shell";
+import { SessionView } from "#/components/session/session-view";
+
 /**
- * Today's Session (plan 002, "Session"). Stub: the session-ui owner fills it.
+ * Today's Session (plan 002, "Session"), path /session. The plan is built
+ * on the device from the Player's Drills and Answers; nothing about it is
+ * stored.
  */
 export const Route = createFileRoute("/_app/session")({
 	component: SessionPage,
 });
 
 function SessionPage() {
-	return <h1 className="text-2xl">Today's Session</h1>;
+	return (
+		<Page title="Today's Session" needsAccount>
+			<SessionView />
+		</Page>
+	);
 }
