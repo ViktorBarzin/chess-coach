@@ -497,6 +497,26 @@ describe.skipIf(!testDatabaseUrl)("chess.com import", () => {
 		expect(await playerGames("p2")).toHaveLength(8);
 	});
 
+	test("backfill.scope: a Game the Player holds under an earlier username is not counted for the new one", async () => {
+		await backfilled("p1", "fixtureplayer");
+		await env.db
+			.update(linkedAccount)
+			.set({ active: false, setAsideAt: NOW })
+			.where(eq(linkedAccount.username, "fixtureplayer"));
+		await backfilled("p1", "rivalplayer");
+
+		const rows = (await playerGames("p1")).filter(
+			(r) => r.username === "rivalplayer",
+		);
+		// 8 rivalplayer Games, 5 of them already held under fixtureplayer.
+		expect(rows).toHaveLength(3);
+		expect(await account("p1")).toMatchObject({
+			username: "rivalplayer",
+			backfillTotal: 3,
+			backfillState: "running",
+		});
+	});
+
 	test("import.skips-others: bullet, daily, variant and custom-start Games are never stored", async () => {
 		await backfilled("p1", "fixtureplayer");
 		await backfilled("p2", "emptyplayer");

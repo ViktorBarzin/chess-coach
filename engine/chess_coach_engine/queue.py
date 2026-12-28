@@ -153,6 +153,41 @@ def _give_back(conn: Conn, job: Job, reason: str) -> Swept:
     return Swept(job, "failed")
 
 
+def hand_back(conn: Conn, job_ids: list[str]) -> int:
+    """On SIGTERM: the stopping worker's running jobs go back to queued at once, with the claim's
+    attempt undone, so a rollout costs no attempt and no 2-minute wait (queue.survives-restart).
+    A job whose (kind, target) is queued again already is a leftover and ends failed, as in the
+    sweep. Returns how many jobs were handed back."""
+    if not job_ids:
+        return 0
+    with conn.transaction(), conn.cursor(row_factory=dict_row) as cur:
+        cur.execute(
+            f"""SELECT {_JOB_COLUMNS} FROM engine_job
+                WHERE id = ANY(%s::uuid[]) AND status = 'running' FOR UPDATE""",
+            (job_ids,),
+        )
+        jobs = [_job(row) for row in cur.fetchall()]
+        for job in jobs:
+            queued_twin = conn.execute(
+                "SELECT 1 FROM engine_job WHERE kind = %s AND target = %s AND status = 'queued'",
+                (job.kind, job.target),
+            ).fetchone()
+            if queued_twin is None:
+                conn.execute(
+                    "UPDATE engine_job SET status = 'queued', heartbeat_at = NULL, "
+                    "attempts = greatest(attempts - 1, 0) WHERE id = %s",
+                    (job.id,),
+                )
+            else:
+                conn.execute(
+                    "UPDATE engine_job SET status = 'failed', finished_at = now() WHERE id = %s",
+                    (job.id,),
+                )
+            _set_analysis_state(conn, job, "queued")
+            log.info("engine job handed back", extra=_fields(job, "worker stopping"))
+    return len(jobs)
+
+
 def complete_game(
     conn: Conn, job: Job, evals: list[PositionEval], nodes: int, engine_version: str
 ) -> None:

@@ -5,8 +5,9 @@ new connection), ENGINE_PROCESSES (default 4: one Stockfish and one connection e
 connection for heartbeat and sweep), STOCKFISH_PATH, CONTRACT_SQL_DIR, and SENTRY_DSN (optional:
 ERROR lines go to GlitchTip).
 
-SIGTERM finishes nothing: the process exits at once and the sweep of the next worker requeues
-the jobs it held (queue.survives-restart). Results are written in one transaction, so a job cut
+SIGTERM finishes nothing: the worker hands its running jobs back to the queue with the claim's
+attempt undone, then exits (queue.survives-restart). If the hand-back fails, the sweep of the
+next worker requeues them after 2 minutes. Results are written in one transaction, so a job cut
 off part-way leaves no rows behind.
 """
 
@@ -51,7 +52,15 @@ def main() -> int:
     log.info("engine worker started", extra={"engine.processes": worker.processes})
     while not stopped.wait(1.0):
         pass
-    log.info("engine worker stopping; running jobs are left for the sweep")
+    try:
+        handed = worker.hand_back()
+        log.info(
+            "engine worker stopping; running jobs handed back", extra={"engine_job.count": handed}
+        )
+    except Exception:
+        log.exception(
+            "engine worker stopping; hand-back failed, running jobs are left for the sweep"
+        )
     sys.stdout.flush()
     # Exit without waiting for searches in flight. Each Stockfish reads end-of-file on its
     # input once its search ends, and quits.

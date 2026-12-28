@@ -267,11 +267,26 @@ async function backfill(
 	for (const account of accounts)
 		await deps.db.transaction(async (tx) => {
 			await linkGames(tx, account, picked, "backfill", 2);
+			// The total counts this username's rows, not `picked`: a picked
+			// Game the Player already holds under another username keeps that
+			// row (one row per Player and Game), and closing the Backfill
+			// counts rows of this username.
+			const [row] = await tx
+				.select({ total: sql<number>`count(*)::int` })
+				.from(playerGame)
+				.where(
+					and(
+						eq(playerGame.playerId, account.playerId),
+						eq(playerGame.username, username),
+						eq(playerGame.source, "backfill"),
+					),
+				);
+			const total = row?.total ?? 0;
 			await tx
 				.update(linkedAccount)
 				.set({
-					backfillTotal: picked.length,
-					backfillState: picked.length === 0 ? "done" : "running",
+					backfillTotal: total,
+					backfillState: total === 0 ? "done" : "running",
 					lastCheckAt: now,
 				})
 				.where(

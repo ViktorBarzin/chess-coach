@@ -18,9 +18,10 @@ import type { JobDeps, JobPayloads, Send } from "#/server/jobs/queues.server";
 
 /**
  * Delete the Player and their sign-in identity, then queue `cleanup`. The
- * `player` row cascades to linked_account, player_game, weakness_week,
- * log_entry and engine_job; deleting the Better Auth user cascades to its
- * sessions and accounts.
+ * `player` row cascades to linked_account, player_game, weakness_week and
+ * log_entry; its engine jobs stay with a null Player, because another Player
+ * may share the Game, and `cleanup` drops those whose Game goes. Deleting the
+ * Better Auth user cascades to its sessions and accounts.
  */
 export async function deleteAccount(
 	db: Db,

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { and, eq, sql } from "drizzle-orm";
 
 import type { Candidate } from "#/domain/types";
-import { weaknessWeek } from "#/server/db/schema.server";
+import { linkedAccount, weaknessWeek } from "#/server/db/schema.server";
 import { focusView, runFocusWeekly } from "#/server/focus.server";
 import { appendSetting } from "#/server/log.server";
 import {
@@ -266,6 +266,40 @@ describe.skipIf(!adminUrl)("focus.server", () => {
 		expect(rows.filter((r) => r.picked).map((r) => r.candidate)).toEqual([
 			"opening",
 		]);
+	});
+
+	test("a link before any Analysis stores no zero week, and clears the old account's weeks", async () => {
+		const monday = new Date("2026-12-28T00:00:00Z");
+		await addPlayer(t.db, "p1", "alice");
+		await addGames(t, "p1", "alice", 12, monday, { loss: 20, area: "opening" });
+		await runFocusWeekly(job(t, monday), {});
+		expect(await weekRows(t, "p1", "2026-12-28")).toHaveLength(6);
+
+		// The Player links a new account: nothing of it is analysed yet.
+		await t.db.execute(
+			sql`update linked_account set active = false, set_aside_at = now() where player_id = 'p1'`,
+		);
+		await t.db.insert(linkedAccount).values({
+			playerId: "p1",
+			username: "bob",
+			active: true,
+			backfillState: "running",
+		});
+		await runFocusWeekly(job(t, new Date("2026-12-28T10:00:00Z")), {
+			playerId: "p1",
+			backfillDone: true,
+		});
+		const rows = await t.db
+			.select()
+			.from(weaknessWeek)
+			.where(eq(weaknessWeek.playerId, "p1"));
+		expect(rows).toHaveLength(0);
+		const view = await focusView(t.db, "p1", new Date("2026-12-28T10:00:00Z"));
+		expect(view.costs).toEqual([]);
+
+		// The hourly run writes no zero week either.
+		await runFocusWeekly(job(t, new Date("2026-12-28T11:00:00Z")), {});
+		expect(await weekRows(t, "p1", "2026-12-28")).toHaveLength(0);
 	});
 
 	test("weakness.thresholds-config: each week's costs record the threshold settings in force", async () => {

@@ -8,7 +8,12 @@ import {
 } from "bun:test";
 
 import { makeGame, START_FEN } from "../../scripts/make-chesscom-fixtures";
-import { colourOf, createChesscomClient, parseGame } from "./chesscom.server";
+import {
+	ChesscomBusy,
+	colourOf,
+	createChesscomClient,
+	parseGame,
+} from "./chesscom.server";
 import {
 	eligible,
 	fixture,
@@ -17,6 +22,7 @@ import {
 	startImportEnv,
 	testDatabaseUrl,
 } from "./chesscom.server.testing";
+import { importStatus } from "./db/schema.server";
 
 const at = new Date("2026-12-01T10:00:00Z");
 
@@ -158,6 +164,27 @@ describe.skipIf(!testDatabaseUrl)("chess.com client against the fake", () => {
 			kind: "games",
 			games: [],
 		});
+	});
+
+	test("import.chesscom-polite: a 403 backs off; a 410 reads as not found and delays nobody", async () => {
+		const client = createChesscomClient(env.db);
+		env.fake.fail(410, 1);
+		expect(await client.checkUsername("fixtureplayer")).toBe("not_found");
+		const [after410] = await env.db.select().from(importStatus);
+		expect(after410).toMatchObject({ backoffS: 0, delayedUntil: null });
+
+		env.fake.fail(403, 1);
+		await expect(client.checkUsername("fixtureplayer")).rejects.toBeInstanceOf(
+			ChesscomBusy,
+		);
+		const [row] = await env.db.select().from(importStatus);
+		expect(row).toMatchObject({ backoffS: 60, lastStatus: 403 });
+		expect(row?.delayedUntil?.getTime() ?? 0).toBeGreaterThan(Date.now());
+		// While delayed, no further request goes out.
+		await expect(client.checkUsername("fixtureplayer")).rejects.toBeInstanceOf(
+			ChesscomBusy,
+		);
+		expect(env.fake.requests().map((r) => r.status)).toEqual([410, 403]);
 	});
 
 	test("import.serial-requests: the fake control endpoints record and fail requests over HTTP", async () => {

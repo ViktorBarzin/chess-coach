@@ -160,6 +160,10 @@ function windowBefore(all: AnalysedGames, before: Date) {
 	};
 }
 
+/**
+ * Write a week's six rows, unless its window has no Analysed Games: a week
+ * of zero costs would hide the live costs during a Backfill (`focus.explains`).
+ */
 async function insertWeek(
 	db: Db | Tx,
 	playerId: string,
@@ -168,8 +172,9 @@ async function insertWeek(
 	used: Thresholds,
 	pick: boolean,
 ): Promise<boolean> {
-	const costs = areaCosts(window);
 	const games = window.games.length;
+	if (games === 0) return false;
+	const costs = areaCosts(window);
 	const focus = pick ? pickFocus(costs, games) : null;
 	const picked: Candidate | null =
 		focus?.kind === "picked" ? focus.candidate : null;

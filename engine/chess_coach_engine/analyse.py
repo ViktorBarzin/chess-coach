@@ -14,6 +14,10 @@ import chess.engine
 BEST_LINE_PLIES = 8
 # research R2: one thread makes a node-limited search give the same result every run.
 ENGINE_OPTIONS = {"Threads": 1, "Hash": 64}
+# How long Stockfish may take to answer each UCI command outside a search (start, configure,
+# quit). python-chess defaults to 10 s; loading the 100 MB binary and its network takes 0.5 s on
+# an idle machine but over 10 s on a loaded, swapping one or a CPU-throttled pod.
+ENGINE_TIMEOUT_S = 60.0
 REPO_STOCKFISH = Path(__file__).resolve().parents[1] / ".stockfish" / "stockfish"
 
 
@@ -46,7 +50,7 @@ def stockfish_path() -> str:
 
 
 def open_engine(path: str | None = None) -> chess.engine.SimpleEngine:
-    engine = chess.engine.SimpleEngine.popen_uci(path or stockfish_path())
+    engine = chess.engine.SimpleEngine.popen_uci(path or stockfish_path(), timeout=ENGINE_TIMEOUT_S)
     engine.configure(ENGINE_OPTIONS)
     return engine
 

@@ -327,9 +327,13 @@ export const engineJob = pgTable(
 		kind: text("kind").$type<"game" | "moves" | "position">().notNull(),
 		/** `game.id`, `<game.id>:<ply>` or a FEN, by kind. */
 		target: text("target").notNull(),
+		/**
+		 * The Player who queued it first. Games are shared and the job is not
+		 * theirs alone: it outlives them, and `cleanup` drops it with its Game.
+		 */
 		playerId: varchar("player_id", { length: 255 }).references(
 			() => player.id,
-			{ onDelete: "cascade" },
+			{ onDelete: "set null" },
 		),
 		/** 0 new Game, 1 its moves, 2 Backfill Game, 3 its moves, 4 Repertoire. */
 		priority: smallint("priority").notNull(),

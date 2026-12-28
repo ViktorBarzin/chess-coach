@@ -295,7 +295,7 @@
             "id"
           ],
           "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "set null"
         }
       },
       "compositePrimaryKeys": {},

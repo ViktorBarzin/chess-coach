@@ -5,9 +5,11 @@
  *   advisory lock, so requests from the web pod (username check) and the
  *   jobs pod never overlap (`import.serial-requests`).
  * - Backoff: the single `import_status` row. While `delayed_until` is in the
- *   future a call throws `ChesscomBusy` without sending; a 429, a 5xx or a
+ *   future a call throws `ChesscomBusy` without sending; a 429, a 5xx, any
+ *   other status but 200, 304, 404 and 410 (a 403 from the CDN), or a
  *   network error doubles the wait from 60 s up to 30 min; a success resets
- *   it (`import.backs-off`).
+ *   it (`import.backs-off`). A 410 is chess.com's per-URL "never request
+ *   this again", so it reads as not found and never delays other usernames.
  * - Polite: a User-Agent naming the app, its URL and a contact address
  *   (`import.identifies-app`).
  * - Boundary: chess.com JSON is parsed here. A Game becomes an
@@ -238,7 +240,13 @@ export function createChesscomClient(
 				status: status === 0 ? "network" : String(status),
 			});
 
-			if (response === null || status === 429 || status >= 500) {
+			// Anything but the answers the client understands backs off, so an
+			// unexpected refusal (403 from the CDN) cannot be retried every minute.
+			// 410 is per URL, so it is an answer for that URL alone, like 404.
+			if (
+				response === null ||
+				(status !== 200 && status !== 304 && status !== 404 && status !== 410)
+			) {
 				const backoff =
 					state.backoff_s > 0
 						? Math.min(state.backoff_s * 2, MAX_BACKOFF_S)
@@ -261,13 +269,9 @@ export function createChesscomClient(
 					where id = 1
 				`);
 			if (status === 304) return { kind: "not_modified" };
-			if (status === 404) {
+			if (status === 404 || status === 410) {
 				await response.body?.cancel();
 				return { kind: "not_found" };
-			}
-			if (status !== 200) {
-				await response.body?.cancel();
-				throw new Error(`chess.com answered ${status} for ${path}`);
 			}
 			return {
 				kind: "ok",

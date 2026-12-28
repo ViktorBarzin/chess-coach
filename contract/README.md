@@ -31,7 +31,7 @@ Two fixes to the plan's draft: the join to `linked_account` keeps only the activ
 - Sweep, every 30 s by the worker: `running` with `heartbeat_at < now() - 2 min` goes to `queued`, or to `failed` when `attempts >= 2`, with an ERROR log line (`queue.gives-up`). For kind `game`, `analysis.state` follows: `queued` or `failed`. When a job for the same `(kind, target)` is already queued, the stale one becomes `failed` without an ERROR line and the queued one does the work.
 - An error inside the analysis gives the job back at once by the same rule, so a Game whose analysis raises twice is `failed` too.
 - Results, `analysis` and `status = 'done'` are written only while the job is still `running` with the claim's `attempts`; a worker whose job the sweep gave back writes nothing (`queue.survives-restart`).
-- SIGTERM finishes nothing: the worker exits and the sweep requeues its jobs.
+- SIGTERM finishes nothing: the worker hands its running jobs back to `queued` with the claim's attempt undone (`analysis.state = 'queued'` for kind `game`), then exits, so a rollout costs no attempt. A job whose `(kind, target)` is queued already becomes `failed`, as in the sweep. If the hand-back fails, the sweep requeues the jobs after 2 minutes.
 - After each finished job: `NOTIFY engine_done, '<engine_job.id>'`. Not durable; the `derive` sweep in the jobs pod covers lost notifications.
 
 ## Scores

@@ -171,23 +171,13 @@ def test_us3_3_queue_survives_restart_killed_mid_game_writes_nothing_and_is_rean
         proc.kill()
     assert proc.returncode == 0
     lines = [json.loads(line) for line in out.splitlines() if line.strip()]
-    assert any(
-        line["body"] == "engine worker stopping; running jobs are left for the sweep"
-        for line in lines
-    )
+    stopping = [ln["body"] for ln in lines if ln["body"].startswith("engine worker stopping")]
+    assert stopping == ["engine worker stopping; running jobs handed back"]
 
-    # Stopped mid-Game: nothing written, the job still holds its claim.
+    # Stopped mid-Game: nothing written, and the job is queued again at once with its attempt
+    # undone, so a rollout costs no attempt and no wait for the sweep.
     assert position_rows(conn, game["id"]) == []
-    assert job_row(conn, job_id) == ("running", 1)
-    assert analysis_row(conn, game["id"])[0] == "running"
-
-    # The next worker's sweep finds no beat for 2 minutes and requeues it.
-    conn.execute(
-        "UPDATE engine_job SET heartbeat_at = now() - interval '3 minutes' WHERE id = %s",
-        (job_id,),
-    )
-    swept = queue.sweep(conn)
-    assert [(s.job.id, s.status) for s in swept] == [(job_id, "queued")]
+    assert job_row(conn, job_id) == ("queued", 0)
     assert analysis_row(conn, game["id"])[0] == "queued"
 
     set_budgets(conn, NODES, NODES)
@@ -195,9 +185,30 @@ def test_us3_3_queue_survives_restart_killed_mid_game_writes_nothing_and_is_rean
 
     with open_engine() as engine:
         assert run_one(conn, engine, sql) is not None
-    assert job_row(conn, job_id) == ("done", 2)
+    assert job_row(conn, job_id) == ("done", 1)
     assert analysis_row(conn, game["id"]) == ("done", NODES, "Stockfish 19")
     assert position_rows(conn, game["id"]) == fixture_evals(game["id"])["positions"]
+
+
+def test_queue_survives_restart_hand_back_requeues_running_jobs_and_drops_a_leftover(
+    conn: Conn, sql: str
+) -> None:
+    add_player(conn, "p")
+    for g in ("mine", "twin", "other"):
+        add_game(conn, g, SHORT)
+        add_job(conn, "game", g, "p", 0)
+    mine, twin, other = (queue.claim(conn, sql) for _ in range(3))
+    assert mine is not None and twin is not None and other is not None
+    add_job(conn, "game", "twin", "p", 0)  # queued again while the first one runs
+
+    assert queue.hand_back(conn, [mine.id, twin.id]) == 2
+
+    assert job_row(conn, mine.id) == ("queued", 0)
+    assert job_row(conn, twin.id) == ("failed", 1)
+    assert job_row(conn, other.id) == ("running", 1)  # another worker's job is not touched
+    assert analysis_row(conn, "mine")[0] == "queued"
+    assert analysis_row(conn, "twin")[0] == "queued"
+    assert queue.hand_back(conn, [mine.id]) == 0  # no longer running: nothing to do
 
 
 def test_queue_survives_restart_sweep_requeues_only_jobs_with_no_beat_for_2_minutes(
@@ -357,3 +368,28 @@ def test_db_reads_the_password_file_on_every_new_connection(db_url: str, tmp_pat
     file.write_text(password + "\n")  # rotated
     with connect(url, file) as c:
         assert c.execute("SELECT 1").fetchone() == (1,)
+
+
+def test_queue_a_shared_game_is_still_analysed_after_the_player_who_queued_it_leaves(
+    conn: Conn, sql: str, engine
+) -> None:
+    """Games are shared, but one job per Game names the Player who queued it first. That
+    Player deleting their account must not drop the job the other Player waits on, queued
+    or already running."""
+    add_player(conn, "leaver", "hikaru")
+    add_player(conn, "stayer", "hikaru")
+    for g in ("queued", "running"):
+        add_game(conn, g, SHORT, white="hikaru")
+        add_job(conn, "game", g, "leaver", 2)
+    running = queue.claim(conn, sql)
+    assert running is not None
+    conn.execute("DELETE FROM player WHERE id = 'leaver'")
+
+    from chess_coach_engine.analyse import analyse_game
+
+    queue.complete_game(conn, running, analyse_game(engine, SHORT, NODES), NODES, "Stockfish 19")
+    assert run_one(conn, engine, sql) is not None
+    assert {g: analysis_row(conn, g)[0] for g in ("queued", "running")} == {
+        "queued": "done",
+        "running": "done",
+    }

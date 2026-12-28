@@ -96,6 +96,18 @@ class Worker:
             t.start()
         return threads
 
+    def hand_back(self) -> int:
+        """Stop claiming and give every running job back to the queue, on a new connection.
+        The lock stays held, so a job claimed during the hand-back is not tracked and is left
+        for the sweep; the caller exits right after."""
+        self.stop.set()
+        self._lock.acquire()
+        running = list(self._running)
+        if not running:
+            return 0
+        with self.connect() as conn:
+            return queue.hand_back(conn, running)
+
     def _forever(self, name: str, body: Callable[[], None]) -> None:
         """Run body until stop is set; after an error, wait and start it again with a new
         connection and engine."""

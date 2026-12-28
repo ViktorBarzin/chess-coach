@@ -4,7 +4,7 @@
  * estimate of the time left, and whether chess.com imports are delayed
  * (`import.backs-off`).
  */
-import { and, desc, eq, isNotNull, sql } from "drizzle-orm";
+import { and, desc, eq, gt, isNotNull, sql } from "drizzle-orm";
 
 import type { BackfillView } from "#/lib/views";
 import {
@@ -19,13 +19,23 @@ import type { Db } from "#/server/db.server";
 export const FALLBACK_SECONDS_PER_GAME = 50 / 4;
 /** The engine's pace is the mean gap between the last this-many finished Analyses. */
 const PACE_SAMPLE = 20;
+/** Only Analyses finished this recently count, so an idle engine does not slow the pace. */
+const PACE_WINDOW_MS = 10 * 60_000;
 
-/** Mean seconds between the last 20 finished Analyses of any Game, or null with fewer than 2. */
-async function secondsPerGame(db: Db): Promise<number | null> {
+/**
+ * Site-wide seconds per Analysis: the mean gap between the last 20
+ * Analyses finished in the last 10 minutes, or null with fewer than 2.
+ */
+async function secondsPerGame(db: Db, now: Date): Promise<number | null> {
 	const rows = await db
 		.select({ finishedAt: analysis.finishedAt })
 		.from(analysis)
-		.where(isNotNull(analysis.finishedAt))
+		.where(
+			and(
+				isNotNull(analysis.finishedAt),
+				gt(analysis.finishedAt, new Date(now.getTime() - PACE_WINDOW_MS)),
+			),
+		)
 		.orderBy(desc(analysis.finishedAt))
 		.limit(PACE_SAMPLE);
 	const times = rows
@@ -34,6 +44,20 @@ async function secondsPerGame(db: Db): Promise<number | null> {
 	if (times.length < 2) return null;
 	const span = ((times[0] ?? 0) - (times[times.length - 1] ?? 0)) / 1000;
 	return span > 0 ? span / (times.length - 1) : null;
+}
+
+/** Players whose Backfill is running; the engine takes their Games round-robin. */
+async function backfillingPlayers(db: Db): Promise<number> {
+	const [row] = await db
+		.select({ n: sql<number>`count(*)::int` })
+		.from(linkedAccount)
+		.where(
+			and(
+				eq(linkedAccount.active, true),
+				eq(linkedAccount.backfillState, "running"),
+			),
+		);
+	return row?.n ?? 0;
 }
 
 export async function backfillProgress(
@@ -89,8 +113,10 @@ export async function backfillProgress(
 	let etaSeconds: number | null = null;
 	if (total !== null && account.backfillState === "running") {
 		const remaining = Math.max(0, total - analysed - failed);
-		const pace = (await secondsPerGame(db)) ?? FALLBACK_SECONDS_PER_GAME;
-		etaSeconds = Math.round(remaining * pace);
+		const pace = (await secondsPerGame(db, now)) ?? FALLBACK_SECONDS_PER_GAME;
+		// Round-robin gives each backfilling Player 1/N of the engine.
+		const sharing = Math.max(1, await backfillingPlayers(db));
+		etaSeconds = Math.round(remaining * pace * sharing);
 	} else if (account.backfillState === "done") etaSeconds = 0;
 
 	return {
