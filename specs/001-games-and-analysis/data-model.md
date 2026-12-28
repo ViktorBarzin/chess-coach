@@ -7,10 +7,10 @@ Postgres database `chess_coach`, schema in `src/server/db/schema.ts` (Drizzle). 
 | Table | Key | Columns | Notes |
 |---|---|---|---|
 | `player` | `id` (OIDC `sub`) | `created_at`, `last_seen_at` | Created at first sign-in. Deleting a row cascades to every Player-owned table. |
-| `linked_account` | `player_id` | `username` (lowercase), `linked_at`, `backfill_total` (null until known), `backfill_state` (`running`, `done`), `last_check_at`, `engine_turn_at` | One per Player (`link.one-account`). Not unique on `username` (`link.shared-username`). |
+| `linked_account` | `(player_id, username)` | `username` (lowercase), `active` (bool), `linked_at`, `set_aside_at`, `backfill_total` (null until known), `backfill_state` (`running`, `done`), `last_check_at`, `engine_turn_at` | At most one `active` row per Player, by a partial unique index (`link.one-account`). Switching sets the old row `active = false` and keeps it and its `player_game` rows (`link.switch-keeps-work`); linking it again sets `active = true` and imports only Games after `last_check_at` (`link.switch-back`). Not unique on `username` (`link.shared-username`). |
 | `chesscom_archive` | `(username, month)` | `etag`, `complete`, `fetched_at` | `complete` is set when a closed month was fetched with a 200 after it ended. |
 | `game` | `id` (chess.com `uuid`) | `url`, `white`, `black`, `white_rating`, `black_rating`, `time_class`, `time_control`, `end_time`, `white_result`, `black_result`, `moves` (UCI `text[]`), `clocks_cs` (`int[]`, null when absent), `pgn` | One copy (`import.one-copy`). |
-| `player_game` | `(player_id, game_id)` | `colour`, `source` (`backfill`, `new`) | Which Games each Player sees, and from which side. |
+| `player_game` | `(player_id, game_id)` | `username`, `colour`, `source` (`backfill`, `new`) | Which Games each Player sees, and from which side. Sessions, Weakness Areas and Progress read only rows whose `username` is the Player's active account. |
 | `analysis` | `game_id` | `state` (`queued`, `running`, `done`, `failed`), `nodes`, `engine_version`, `finished_at`, `derived_at` | `derived_at` null means `derive` has not run. |
 | `position_eval` | `(game_id, ply)` | `cp`, `mate`, `best` (UCI), `pv` (UCI `text[]`, at least 8 half-moves) | Position before move `ply`, score from White's side. |
 | `move_eval` | `(game_id, ply, uci)` | `cp`, `mate`, `nodes` | Every legal move of a Mistake position (`analysis.all-moves-in-mistakes`). |
@@ -36,4 +36,5 @@ linked_account.backfill_state:  running ──all Backfill Games done or failed�
 
 - `game.time_class` in (`blitz`, `rapid`), standard rules and start position only (`import.skips-others`).
 - `mistake` rows exist only for a colour some Player links (`mistake.only-own-moves`); `loss >= 10` (`mistake.threshold`).
+- A Game, its Analysis and Mistakes are deleted only when no `player_game` row, active or set aside, points at it.
 - Current settings: the latest `log_entry` of kind `setting` per key by `(made_at, id)`.

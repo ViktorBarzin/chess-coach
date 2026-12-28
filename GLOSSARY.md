@@ -2,7 +2,7 @@
 
 **Player**: a person signed in to chess-coach. Anyone can sign up.
 
-**Game**: one finished chess.com game imported for a Player, with its moves and clock times.
+**Game**: one finished chess.com game, with its moves and clock times. A Game is stored and analysed once, however many Players link either of its players.
 
 **Analysis**: the engine's verdict on every move of a Game, run on the server.
 
@@ -10,7 +10,7 @@
 
 **Drill**: a position the Player is asked to solve again later, on a schedule that adapts to their answers. The three kinds are a **Mistake Drill**, taken from a Mistake of 10 or more points of win chance; an **Opening Drill**, taken from the Repertoire; and a **Puzzle Drill**, taken from the public lichess puzzle collection to top up a Focus when the Player's own Mistakes in that area run out.
 
-**Linked Account**: the one chess.com username a Player has connected. No proof of ownership is asked, because chess.com game data is public.
+**Linked Account**: the one chess.com username a Player trains on. No proof of ownership is asked, because chess.com game data is public. When a Player switches to another username, the old one is **Set Aside**: its Games, Drills and Answers are kept but leave training, and they come back as they were if the Player links it again.
 
 **Backfill**: the first import after a Player links an account, covering their most recent 300 blitz and rapid Games. Every later Game is imported and analysed as it is played.
 

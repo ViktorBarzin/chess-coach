@@ -72,7 +72,7 @@ Why the worker writes only evaluations: the Mistake threshold, the Weakness Area
 ### chess.com client (`import.*`)
 
 - One `chesscom` pg-boss queue with `localConcurrency: 1` in the single jobs pod, so requests never overlap (`import.serial-requests`).
-- User-Agent `chess-coach/<version> (+https://chess.viktorbarzin.me; <contact>)`; the contact address is an open question for Viktor (research.md R6).
+- User-Agent `chess-coach/<version> (+https://chess.viktorbarzin.me; chess-coach@viktorbarzin.me)`. The address is a forwarding alias to Viktor's mail (research.md R6); creating it is part of the infra checklist.
 - `chesscom_archive` keeps `etag` and `complete` per username and month. A closed month fetched in full is never fetched again; the previous month is fetched once more during the first UTC day of a month; the current month always goes out with `If-None-Match` (`import.conditional-fetch`).
 - On 429 or 5xx the queue pauses: the next job starts after 60 s, doubling up to 30 min, and `import_status` shows "delayed" to Players (`import.backs-off`).
 - Backfill walks the archive list from the newest month back, keeping Games with `time_class` blitz or rapid, `rules` chess and the standard `initial_setup`, until it has 300 or runs out (`backfill.scope`).
@@ -97,7 +97,7 @@ A pg-boss cron each hour finds Players for whom Monday 00:00 in their time zone 
 
 ### Sign-up and access
 
-`tanstack_app` with `signup_mode = "open"` gives Google, GitHub and email with passkey behind a Turnstile captcha, and adds every new account to `Chess Coach Users` at once (`signup.open`). The landing page is public; sign-in opens in a popup so the 004 service worker never caches Authentik pages (tasks ADR 0004). Every server function calls `requireMember` and filters by the Player's `sub` (`access.own-data`). Account deletion runs a `cleanup` job that deletes the Player's rows by cascade and then Games no Player links (`access.delete-account`).
+`tanstack_app` with `signup_mode = "open"` gives Google, GitHub and email with passkey behind a Turnstile captcha, and adds every new account to `Chess Coach Users` at once (`signup.open`). The landing page is public; sign-in opens in a popup so the 004 service worker never caches Authentik pages (tasks ADR 0004). Every server function calls `requireMember` and filters by the Player's `sub` (`access.own-data`). Account deletion runs a `cleanup` job that deletes the Player's rows by cascade and then Games no `player_game` row points at (`access.delete-account`). Switching the Linked Account deletes nothing: the old `linked_account` row turns inactive and its imports stop (`link.switch-keeps-work`).
 
 ## Project Structure
 

@@ -32,7 +32,8 @@ Sources: `docs/research/engine-analysis.md`, `docs/research/game-data-sources.md
 
 ## R6. Contact in the chess.com User-Agent
 
-- **Decision**: open question for Viktor. chess.com asks for contact details in the User-Agent so it can reach an app before blocking it. Viktor's own address is a personal detail, which needs his consent. Recommendation: a role address on his domain, such as `chess-coach@viktorbarzin.me`, forwarding to him.
+- **Decision**: `chess-coach@viktorbarzin.me`, a forwarding alias to Viktor's mail (Viktor, 2026-12-28).
+- **Rationale**: chess.com asks for contact details in the User-Agent so it can reach an app before blocking it; an alias keeps Viktor's personal address out of every request.
 
 ## R7. Game phase rule
 
@@ -42,12 +43,12 @@ Sources: `docs/research/engine-analysis.md`, `docs/research/game-data-sources.md
 ## R8. Thresholds for Rushed Moves, Time Trouble and Missed Wins
 
 - **Decision**: Rushed Moves under 5 s in blitz or 10 s in rapid with more than half the starting clock left; Time Trouble under 10% of the starting clock; winning line 80% win chance (about +3.8 pawns). All three in `app_setting`.
-- **Rationale**: defaults chosen so each area catches a distinct cause. They are recommendations; the grilling fixed the areas, not the numbers. Listed as an open question.
+- **Rationale**: defaults chosen so each area catches a distinct cause. They are settings, tuned once real Players' data exists.
 
 ## R9. Weakness Area cost when areas overlap
 
 - **Decision**: each Mistake's loss counts toward one area, first match in the order Missed Wins, Time Trouble, Rushed Moves, then its phase; each phase is its own Focus candidate.
-- **Rationale**: every Mistake has a phase, so counting phases on all Mistakes would make Game Phase the Focus almost every week. The order puts the most specific cause first. Recommended default, listed as an open question.
+- **Rationale**: every Mistake has a phase, so counting phases on all Mistakes would make Game Phase the Focus almost every week. The order puts the most specific cause first. Viktor approved this on 2026-12-28.
 
 ## R10. Stockfish build
 

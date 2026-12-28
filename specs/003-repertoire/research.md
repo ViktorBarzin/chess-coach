@@ -10,7 +10,7 @@
 
 - **Decision**: one lichess OAuth token held by the server in Vault, requests one at a time, pace set from a measurement during the build, 30-day cache.
 - **Rationale**: the decision says the explorer needs a token; lichess asks for one request at a time and a 1-minute wait after a 429 (game-data-sources.md). The explorer's own limit is unpublished.
-- **Open question for Viktor**: which lichess account owns the token. Recommendation: a dedicated account for the app, so a block or a revoked token never touches his personal account.
+- **Token owner**: a dedicated lichess account for the app, signed up with `chess-coach@viktorbarzin.me` (Viktor, 2026-12-28), so a block or a revoked token never touches his personal account. Viktor creates it, because lichess sign-up has a captcha.
 
 ## R3. Opening Drill Solve
 

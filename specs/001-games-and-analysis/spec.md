@@ -144,7 +144,7 @@ A Player can delete their account and everything chess-coach holds about them.
 - A Game ends at month change: monthly archives file Games by end time, so the previous month is checked again during the first day of the new month.
 - The same Game is in two Players' accounts (they played each other): it is imported and analysed once and serves both.
 - A Game has fewer than 5 moves: imported, analysed, and it counts in the 100-Game window like any other.
-- A Player changes their Linked Account: see `link.change`.
+- A Player changes their Linked Account, or switches back to one they linked before: see `link.switch-keeps-work` and `link.switch-back`.
 - A Player's mate threats and mates: win chance uses the mate rules of the lichess measure, so a missed mate is a Mistake when it loses 10 or more points.
 - The engine fails on one Game twice: that Game is marked failed, skipped, and reported; the queue moves on.
 
@@ -164,7 +164,8 @@ A Player can delete their account and everything chess-coach holds about them.
 - **link.one-account**: A Player MUST have at most one Linked Account, a chess.com username, and MUST NOT be asked to prove they own it.
 - **link.checks-username**: Linking MUST check that the username exists on chess.com and refuse it with a clear message when it does not.
 - **link.shared-username**: Two or more Players MAY link the same username; each keeps separate training data.
-- **link.change**: A Player MUST be able to replace their Linked Account; after a confirmation that names what is lost, the old account's Games, Mistakes, Drills and their Answers are removed for that Player and a new Backfill starts. Settings and Repertoire edits for moves still reached are kept.
+- **link.switch-keeps-work**: A Player MUST be able to replace their Linked Account. The old account's Games, Analysis and Mistakes, and the Player's Drills and Answers for it, MUST be kept but set aside: they leave Sessions, Weakness Areas and Progress, and its imports stop. A Backfill starts for the new account, reusing any Game already Analysed for any Player. Settings and Repertoire edits for moves still reached are kept.
+- **link.switch-back**: When a Player links an account they linked before, its set-aside Games, Drills and Answers MUST come back as they were, and only Games played since it was set aside are imported and analysed; no Game is analysed twice.
 
 **Import**
 
@@ -249,7 +250,7 @@ A Player can delete their account and everything chess-coach holds about them.
 - The game-phase rule (opening to move 12, endgame at 6 or fewer pieces other than kings and pawns) is a simple fixed rule chosen to match the Repertoire depth in 003.
 - "Active Player" means opened the app in the last 7 days.
 - The Focus override lasts until the Player switches back to automatic, not one week.
-- chess.com Game data is public, so storing Games of usernames no Player owns is acceptable; Games are deleted when no Player links either username.
+- chess.com Game data is public, so storing Games of usernames no Player currently links is acceptable. A Game and its Analysis are kept while any Player has it linked or set aside, and deleted when none does.
 - chess.com allows unlimited one-at-a-time requests (its Published-Data API page); no written per-app quota exists.
 - Sign-up needs iOS 16.4 or later because older iOS cannot show the captcha.
 - The contact address sent to chess.com is a role address for the app, not a person's address.

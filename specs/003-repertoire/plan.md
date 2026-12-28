@@ -119,7 +119,7 @@ scripts/measure-explorer-limit.ts
 
 ## Infra checklist
 
-Vault `secret/chess-coach` gains `lichess_token`, passed to the jobs pod as `LICHESS_TOKEN`. Which lichess account owns it is an open question for Viktor (research R2).
+Vault `secret/chess-coach` gains `lichess_token`, passed to the jobs pod as `LICHESS_TOKEN`. It belongs to a dedicated lichess account for the app (research R2).
 
 ## Test strategy
 

@@ -113,7 +113,7 @@ The Player can ask for one notification a day at a time they choose, telling the
 - A Drill position where the best move is a mate: a move that keeps a forced mate within 5 points of win chance Solves it, as the rule says.
 - Two tabs on one device run a Session: Answers from both are kept, and a Drill answered in one tab is skipped in the other.
 - The Player's time zone changes: the day boundary follows the device's current time zone.
-- A Mistake's Game is removed (account changed or deleted): its Drill leaves the Session; its Answers go with it.
+- The Player changes their Linked Account: Drills from the old account's Games leave the Session and keep their Answers; they return with their schedule intact if the Player links that account again (`link.switch-back` in 001). When the Player deletes their account, Drills and Answers go with it.
 - A Missed Wins play-out is left half way: the Drill is not Solved.
 - A reminder delivery fails because the subscription expired: the subscription is dropped and the Player sees that reminders are off.
 
@@ -146,7 +146,7 @@ The Player can ask for one notification a day at a time they choose, telling the
 - **solve.shows-line**: After every answer the Player MUST see the engine's best move and its continuation, or the puzzle's solution, played out on the board.
 - **solve.no-explanations**: The app MUST NOT show a written or generated explanation of the position.
 - **answer.records**: Each answer MUST be recorded as an Answer with the move or moves played, the time taken, whether it Solved the Drill, the Focus rule in effect, and when it was given.
-- **answer.immutable**: Answers MUST never be changed or removed, except all together when the Player's account or Linked Account is removed.
+- **answer.immutable**: Answers MUST never be changed or removed, except all together when the Player deletes their account.
 
 **Scheduling**
 
