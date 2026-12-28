@@ -1,0 +1,121 @@
+{
+	"$schema": "https://biomejs.dev/schemas/2.4.5/schema.json",
+	"vcs": {
+		"enabled": true,
+		"clientKind": "git",
+		"useIgnoreFile": true
+	},
+	"files": {
+		"ignoreUnknown": false,
+		"includes": [
+			"**",
+			"!**/dist",
+			"!**/routeTree.gen.ts",
+			"!**/src/styles.css",
+			"!**/drizzle/meta",
+			"!**/.output",
+			"!**/.tanstack",
+			"!**/.nitro",
+			"!**/.changeset",
+			"!**/.specify",
+			"!**/.claude/skills",
+			"!**/.agents/skills",
+			"!**/engine/.venv",
+			"!**/engine/.stockfish"
+		]
+	},
+	"formatter": {
+		"enabled": true,
+		"indentStyle": "tab"
+	},
+	"assist": {
+		"actions": {
+			"source": {
+				"organizeImports": "on"
+			}
+		}
+	},
+	"linter": {
+		"enabled": true,
+		"rules": {
+			"recommended": true
+		}
+	},
+	"javascript": {
+		"formatter": {
+			"quoteStyle": "double"
+		}
+	},
+	"overrides": [
+		{
+			"includes": ["src/domain/**", "!src/domain/**/*.test.ts"],
+			"linter": {
+				"rules": {
+					"style": {
+						"noRestrictedImports": {
+							"level": "error",
+							"options": {
+								"patterns": [
+									{
+										"group": [
+											"#/server",
+											"#/server/**",
+											"**/server/**",
+											"**/*.server"
+										],
+										"message": "src/domain runs on the device too (plan 001): no server code. Pass data in instead."
+									},
+									{
+										"group": ["drizzle-orm", "drizzle-orm/**"],
+										"message": "src/domain does no I/O: the server reads the database and passes rows in."
+									},
+									{
+										"group": ["react", "react/**", "react-dom", "react-dom/**"],
+										"message": "src/domain is pure functions: UI code goes in src/components or src/routes."
+									},
+									{
+										"group": ["node:*", "bun", "bun:*"],
+										"message": "src/domain runs in the browser too: no Node or Bun built-ins outside *.test.ts."
+									}
+								]
+							}
+						}
+					}
+				}
+			}
+		},
+		{
+			"includes": ["src/domain/**/*.test.ts"],
+			"linter": {
+				"rules": {
+					"style": {
+						"noRestrictedImports": {
+							"level": "error",
+							"options": {
+								"patterns": [
+									{
+										"group": [
+											"#/server",
+											"#/server/**",
+											"**/server/**",
+											"**/*.server"
+										],
+										"message": "src/domain runs on the device too (plan 001): no server code. Pass data in instead."
+									},
+									{
+										"group": ["drizzle-orm", "drizzle-orm/**"],
+										"message": "src/domain does no I/O: the server reads the database and passes rows in."
+									},
+									{
+										"group": ["react", "react/**", "react-dom", "react-dom/**"],
+										"message": "src/domain is pure functions: UI code goes in src/components or src/routes."
+									}
+								]
+							}
+						}
+					}
+				}
+			}
+		}
+	]
+}

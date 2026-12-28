@@ -1,0 +1,402 @@
+/**
+ * The app's Drizzle schema: the identity tables from @viktorbarzin/auth plus
+ * this app's own tables (specs/001-games-and-analysis/data-model.md).
+ * `bun run db:generate` writes migrations to drizzle/. Migrations are
+ * additive (expand, then contract in a later release), so the previous image
+ * stays a working rollback. The Python engine worker reads and writes only
+ * engine_job, analysis, position_eval, move_eval and app_setting
+ * (contract/README.md).
+ */
+import { sql } from "drizzle-orm";
+import {
+	bigserial,
+	boolean,
+	check,
+	date,
+	index,
+	integer,
+	jsonb,
+	pgTable,
+	primaryKey,
+	real,
+	smallint,
+	text,
+	timestamp,
+	uniqueIndex,
+	uuid,
+	varchar,
+} from "drizzle-orm/pg-core";
+
+import type {
+	Candidate,
+	Colour,
+	Outcome,
+	Phase,
+	Tag,
+	TimeClass,
+} from "#/domain/types";
+
+export * from "@viktorbarzin/auth/schema";
+
+const at = (name: string) =>
+	timestamp(name, { withTimezone: true, mode: "date" });
+
+/** Created at first sign-in; deleting a row cascades to every Player-owned table. */
+export const player = pgTable("player", {
+	/** The OIDC `sub`. */
+	id: varchar("id", { length: 255 }).primaryKey(),
+	createdAt: at("created_at").defaultNow().notNull(),
+	lastSeenAt: at("last_seen_at").defaultNow().notNull(),
+});
+
+export const linkedAccount = pgTable(
+	"linked_account",
+	{
+		playerId: varchar("player_id", { length: 255 })
+			.notNull()
+			.references(() => player.id, { onDelete: "cascade" }),
+		/** The chess.com username, lowercase. */
+		username: varchar("username", { length: 64 }).notNull(),
+		active: boolean("active").notNull(),
+		linkedAt: at("linked_at").defaultNow().notNull(),
+		setAsideAt: at("set_aside_at"),
+		/** Null until the Backfill knows how many Games it will import. */
+		backfillTotal: integer("backfill_total"),
+		backfillState: text("backfill_state")
+			.$type<"running" | "done">()
+			.notNull()
+			.default("running"),
+		lastCheckAt: at("last_check_at"),
+		/** When the engine last took a Backfill job of this Player (round-robin). */
+		engineTurnAt: at("engine_turn_at"),
+	},
+	(t) => [
+		primaryKey({ columns: [t.playerId, t.username] }),
+		uniqueIndex("linked_account_one_active_idx")
+			.on(t.playerId)
+			.where(sql`${t.active}`),
+		index("linked_account_username_idx").on(t.username),
+		check(
+			"linked_account_backfill_state_check",
+			sql`${t.backfillState} in ('running', 'done')`,
+		),
+		check(
+			"linked_account_username_lower_check",
+			sql`${t.username} = lower(${t.username})`,
+		),
+	],
+);
+
+export const chesscomArchive = pgTable(
+	"chesscom_archive",
+	{
+		username: varchar("username", { length: 64 }).notNull(),
+		/** `YYYY/MM`, as chess.com's archive URLs name it. */
+		month: text("month").notNull(),
+		etag: text("etag"),
+		/** A closed month fetched with a 200 after it ended: never fetched again. */
+		complete: boolean("complete").notNull().default(false),
+		fetchedAt: at("fetched_at").defaultNow().notNull(),
+	},
+	(t) => [
+		primaryKey({ columns: [t.username, t.month] }),
+		check(
+			"chesscom_archive_month_check",
+			sql`${t.month} ~ '^[0-9]{4}/[0-9]{2}$'`,
+		),
+	],
+);
+
+/** The one row of chess.com backoff state (`import.backs-off`). */
+export const importStatus = pgTable(
+	"import_status",
+	{
+		id: smallint("id").primaryKey().default(1),
+		/** The next chess.com request waits until then; null when not delayed. */
+		delayedUntil: at("delayed_until"),
+		backoffS: integer("backoff_s").notNull().default(0),
+		lastStatus: integer("last_status"),
+		updatedAt: at("updated_at").defaultNow().notNull(),
+	},
+	(t) => [check("import_status_one_row_check", sql`${t.id} = 1`)],
+);
+
+export const game = pgTable(
+	"game",
+	{
+		/** chess.com's `uuid`. */
+		id: text("id").primaryKey(),
+		url: text("url").notNull(),
+		/** Lowercase username. */
+		white: varchar("white", { length: 64 }).notNull(),
+		black: varchar("black", { length: 64 }).notNull(),
+		whiteRating: integer("white_rating").notNull(),
+		blackRating: integer("black_rating").notNull(),
+		timeClass: text("time_class").$type<TimeClass>().notNull(),
+		timeControl: text("time_control").notNull(),
+		endTime: at("end_time").notNull(),
+		whiteResult: text("white_result").notNull(),
+		blackResult: text("black_result").notNull(),
+		/** UCI moves. */
+		moves: text("moves").array().notNull(),
+		/** Clock after each move in centiseconds; null when the PGN has none. */
+		clocksCs: integer("clocks_cs").array(),
+		pgn: text("pgn").notNull(),
+	},
+	(t) => [
+		index("game_white_end_time_idx").on(t.white, t.endTime),
+		index("game_black_end_time_idx").on(t.black, t.endTime),
+		check("game_time_class_check", sql`${t.timeClass} in ('blitz', 'rapid')`),
+	],
+);
+
+export const playerGame = pgTable(
+	"player_game",
+	{
+		playerId: varchar("player_id", { length: 255 })
+			.notNull()
+			.references(() => player.id, { onDelete: "cascade" }),
+		gameId: text("game_id")
+			.notNull()
+			.references(() => game.id, { onDelete: "restrict" }),
+		username: varchar("username", { length: 64 }).notNull(),
+		colour: text("colour").$type<Colour>().notNull(),
+		source: text("source").$type<"backfill" | "new">().notNull(),
+	},
+	(t) => [
+		primaryKey({ columns: [t.playerId, t.gameId] }),
+		index("player_game_player_username_idx").on(t.playerId, t.username),
+		index("player_game_game_idx").on(t.gameId),
+		check("player_game_colour_check", sql`${t.colour} in ('white', 'black')`),
+		check("player_game_source_check", sql`${t.source} in ('backfill', 'new')`),
+	],
+);
+
+export const analysis = pgTable(
+	"analysis",
+	{
+		gameId: text("game_id")
+			.primaryKey()
+			.references(() => game.id, { onDelete: "cascade" }),
+		state: text("state")
+			.$type<"queued" | "running" | "done" | "failed">()
+			.notNull()
+			.default("queued"),
+		nodes: integer("nodes"),
+		engineVersion: text("engine_version"),
+		createdAt: at("created_at").defaultNow().notNull(),
+		finishedAt: at("finished_at"),
+		/** Null until `derive` has run over the evaluations. */
+		derivedAt: at("derived_at"),
+	},
+	(t) => [
+		check(
+			"analysis_state_check",
+			sql`${t.state} in ('queued', 'running', 'done', 'failed')`,
+		),
+	],
+);
+
+/** The position before move `ply`, scored from White's side. */
+export const positionEval = pgTable(
+	"position_eval",
+	{
+		gameId: text("game_id")
+			.notNull()
+			.references(() => game.id, { onDelete: "cascade" }),
+		ply: smallint("ply").notNull(),
+		cp: integer("cp"),
+		mate: integer("mate"),
+		best: text("best"),
+		pv: text("pv").array().notNull().default(sql`'{}'::text[]`),
+	},
+	(t) => [primaryKey({ columns: [t.gameId, t.ply] })],
+);
+
+/** Every legal move of a Mistake position (`analysis.all-moves-in-mistakes`). */
+export const moveEval = pgTable(
+	"move_eval",
+	{
+		gameId: text("game_id")
+			.notNull()
+			.references(() => game.id, { onDelete: "cascade" }),
+		ply: smallint("ply").notNull(),
+		uci: text("uci").notNull(),
+		cp: integer("cp"),
+		mate: integer("mate"),
+		nodes: integer("nodes").notNull(),
+	},
+	(t) => [primaryKey({ columns: [t.gameId, t.ply, t.uci] })],
+);
+
+export const mistake = pgTable(
+	"mistake",
+	{
+		gameId: text("game_id")
+			.notNull()
+			.references(() => game.id, { onDelete: "cascade" }),
+		ply: smallint("ply").notNull(),
+		colour: text("colour").$type<Colour>().notNull(),
+		fen: text("fen").notNull(),
+		played: text("played").notNull(),
+		/** The engine's best move in the position. */
+		best: text("best").notNull(),
+		winBefore: real("win_before").notNull(),
+		winAfter: real("win_after").notNull(),
+		loss: real("loss").notNull(),
+		phase: text("phase").$type<Phase>().notNull(),
+		tags: text("tags")
+			.array()
+			.$type<Tag[]>()
+			.notNull()
+			.default(sql`'{}'::text[]`),
+		/** The one Weakness Area candidate this Mistake counts toward. */
+		area: text("area").$type<Candidate>().notNull(),
+		clockLeftCs: integer("clock_left_cs"),
+		spentCs: integer("spent_cs"),
+		/** True once its move_eval rows exist. */
+		ready: boolean("ready").notNull().default(false),
+		createdAt: at("created_at").defaultNow().notNull(),
+	},
+	(t) => [
+		primaryKey({ columns: [t.gameId, t.ply] }),
+		check("mistake_colour_check", sql`${t.colour} in ('white', 'black')`),
+		check(
+			"mistake_phase_check",
+			sql`${t.phase} in ('opening', 'middlegame', 'endgame')`,
+		),
+		check(
+			"mistake_area_check",
+			sql`${t.area} in ('opening', 'middlegame', 'endgame', 'rushed', 'time_trouble', 'missed_wins')`,
+		),
+	],
+);
+
+/** Game-level Missed Win per side (`weakness.missed-wins`). */
+export const gameFlag = pgTable(
+	"game_flag",
+	{
+		gameId: text("game_id")
+			.notNull()
+			.references(() => game.id, { onDelete: "cascade" }),
+		colour: text("colour").$type<Colour>().notNull(),
+		peakWin: real("peak_win").notNull(),
+		missedWin: boolean("missed_win").notNull(),
+		result: text("result").$type<Outcome>().notNull(),
+	},
+	(t) => [
+		primaryKey({ columns: [t.gameId, t.colour] }),
+		check("game_flag_colour_check", sql`${t.colour} in ('white', 'black')`),
+		check(
+			"game_flag_result_check",
+			sql`${t.result} in ('win', 'draw', 'loss')`,
+		),
+	],
+);
+
+/** The engine queue the Python worker claims from (contract/README.md). */
+export const engineJob = pgTable(
+	"engine_job",
+	{
+		id: uuid("id").primaryKey().defaultRandom(),
+		kind: text("kind").$type<"game" | "moves" | "position">().notNull(),
+		/** `game.id`, `<game.id>:<ply>` or a FEN, by kind. */
+		target: text("target").notNull(),
+		playerId: varchar("player_id", { length: 255 }).references(
+			() => player.id,
+			{ onDelete: "cascade" },
+		),
+		/** 0 new Game, 1 its moves, 2 Backfill Game, 3 its moves, 4 Repertoire. */
+		priority: smallint("priority").notNull(),
+		status: text("status")
+			.$type<"queued" | "running" | "done" | "failed">()
+			.notNull()
+			.default("queued"),
+		attempts: smallint("attempts").notNull().default(0),
+		heartbeatAt: at("heartbeat_at"),
+		createdAt: at("created_at").defaultNow().notNull(),
+		finishedAt: at("finished_at"),
+	},
+	(t) => [
+		uniqueIndex("engine_job_queued_target_idx")
+			.on(t.kind, t.target)
+			.where(sql`${t.status} = 'queued'`),
+		index("engine_job_claim_idx").on(t.status, t.priority, t.createdAt),
+		check(
+			"engine_job_kind_check",
+			sql`${t.kind} in ('game', 'moves', 'position')`,
+		),
+		check("engine_job_priority_check", sql`${t.priority} between 0 and 4`),
+		check(
+			"engine_job_status_check",
+			sql`${t.status} in ('queued', 'running', 'done', 'failed')`,
+		),
+	],
+);
+
+export const weaknessWeek = pgTable(
+	"weakness_week",
+	{
+		playerId: varchar("player_id", { length: 255 })
+			.notNull()
+			.references(() => player.id, { onDelete: "cascade" }),
+		/** The Monday the week starts on, in the Player's time zone. */
+		weekStart: date("week_start", { mode: "string" }).notNull(),
+		candidate: text("candidate").$type<Candidate>().notNull(),
+		cost: real("cost").notNull(),
+		games: integer("games").notNull(),
+		thresholds: jsonb("thresholds").notNull(),
+		picked: boolean("picked").notNull(),
+	},
+	(t) => [
+		primaryKey({ columns: [t.playerId, t.weekStart, t.candidate] }),
+		check(
+			"weakness_week_candidate_check",
+			sql`${t.candidate} in ('opening', 'middlegame', 'endgame', 'rushed', 'time_trouble', 'missed_wins')`,
+		),
+	],
+);
+
+/** The append-only Player log (ADR 0002). 001 writes kind `setting`. */
+export const logEntry = pgTable(
+	"log_entry",
+	{
+		/** Made on the device, so a retried push is idempotent. */
+		id: uuid("id").primaryKey(),
+		playerId: varchar("player_id", { length: 255 })
+			.notNull()
+			.references(() => player.id, { onDelete: "cascade" }),
+		/** Server order. */
+		seq: bigserial("seq", { mode: "number" }).notNull().unique(),
+		kind: text("kind").notNull(),
+		madeAt: at("made_at").notNull(),
+		deviceId: text("device_id").notNull(),
+		payload: jsonb("payload").notNull(),
+		receivedAt: at("received_at").defaultNow().notNull(),
+	},
+	(t) => [
+		index("log_entry_player_kind_made_idx").on(t.playerId, t.kind, t.madeAt),
+	],
+);
+
+/** Tunables read at run time: engine budgets and Weakness Area thresholds. */
+export const appSetting = pgTable("app_setting", {
+	key: text("key").primaryKey(),
+	value: jsonb("value").notNull(),
+});
+
+export type Player = typeof player.$inferSelect;
+export type LinkedAccount = typeof linkedAccount.$inferSelect;
+export type ChesscomArchive = typeof chesscomArchive.$inferSelect;
+export type ImportStatus = typeof importStatus.$inferSelect;
+export type Game = typeof game.$inferSelect;
+export type PlayerGame = typeof playerGame.$inferSelect;
+export type Analysis = typeof analysis.$inferSelect;
+export type PositionEvalRow = typeof positionEval.$inferSelect;
+export type MoveEvalRow = typeof moveEval.$inferSelect;
+export type Mistake = typeof mistake.$inferSelect;
+export type GameFlagRow = typeof gameFlag.$inferSelect;
+export type EngineJob = typeof engineJob.$inferSelect;
+export type WeaknessWeek = typeof weaknessWeek.$inferSelect;
+export type LogEntry = typeof logEntry.$inferSelect;
+export type AppSetting = typeof appSetting.$inferSelect;

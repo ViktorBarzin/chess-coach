@@ -1,0 +1,20 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1798475109139,
+      "tag": "0000_games_and_analysis",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798475110410,
+      "tag": "0001_seed_app_settings",
+      "breakpoints": true
+    }
+  ]
+}
