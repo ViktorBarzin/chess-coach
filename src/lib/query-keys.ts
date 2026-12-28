@@ -13,4 +13,5 @@ export const queryKeys = {
 	progress: ["progress"],
 	training: ["training"],
 	reminders: ["reminders"],
+	repertoire: ["repertoire"],
 } as const;

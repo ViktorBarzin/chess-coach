@@ -7,6 +7,7 @@ import { defineConfig, devices } from "@playwright/test";
 /**
  * End-to-end tests against the BUILT server (`bun run build` first) with a
  * real Postgres (TEST_DATABASE_URL), the mock Authentik, the fake chess.com,
+ * the fake lichess explorer,
  * the built jobs entrypoint and the fake engine, all started by
  * e2e/stack.ts. chess-coach is not on Cloud (ADR 0001), so there is no cloud
  * project.
@@ -50,6 +51,7 @@ if (!process.env.CI && existsSync("/dev/shm")) {
 process.env.E2E_PORT ??= String(await freePort());
 process.env.E2E_CONTROL_PORT ??= String(await freePort());
 process.env.E2E_CHESSCOM_PORT ??= String(await freePort());
+process.env.E2E_EXPLORER_PORT ??= String(await freePort());
 const port = Number(process.env.E2E_PORT);
 
 export default defineConfig({
@@ -94,6 +96,7 @@ export default defineConfig({
 				E2E_PORT: String(port),
 				E2E_CONTROL_PORT: String(process.env.E2E_CONTROL_PORT),
 				E2E_CHESSCOM_PORT: String(process.env.E2E_CHESSCOM_PORT),
+				E2E_EXPLORER_PORT: String(process.env.E2E_EXPLORER_PORT),
 				TEST_DATABASE_URL: process.env.TEST_DATABASE_URL ?? "",
 			},
 		},

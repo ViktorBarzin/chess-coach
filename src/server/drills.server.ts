@@ -55,6 +55,7 @@ import type { Db, Tx } from "#/server/db.server";
 import { focusView } from "#/server/focus.server";
 import { currentSettings } from "#/server/log.server";
 import { realtime } from "#/server/realtime.server";
+import { repertoireData } from "#/server/repertoire.server";
 
 /** Unseen puzzles near the rating sent per Weakness Area theme set. */
 export const POOL_PER_CANDIDATE = 40;
@@ -481,5 +482,6 @@ export async function trainingView(
 		answers,
 		puzzles: [...puzzles.values()],
 		firstRun: !analysed,
+		repertoire: await repertoireData(db, playerId),
 	};
 }

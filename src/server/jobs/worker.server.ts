@@ -51,6 +51,8 @@ export const SCHEDULES: readonly Schedule[] = [
 	{ queue: "puzzles-import", cron: "0 4 5 * *", data: {} },
 	/** Reminders due this minute in each Player's time zone (`reminder.daily`). */
 	{ queue: "reminders", cron: "* * * * *", data: {} },
+	/** Every Player's Repertoire, Monday 05:00 UTC (`repertoire.built-after-backfill`). */
+	{ queue: "repertoire-build", cron: "0 5 * * 1", data: { reason: "weekly" } },
 ];
 
 export type Handlers = {

@@ -17,7 +17,10 @@
  * Env (env.server.ts): DATABASE_URL, DATABASE_PASSWORD_FILE, JOB_POOL_MAX,
  * METRICS_PORT, SENTRY_DSN, CHESSCOM_BASE_URL, PUZZLES_URL,
  * VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY (or VAPID_PRIVATE_KEY_FILE),
- * VAPID_SUBJECT. Without all three VAPID values no reminder is sent.
+ * VAPID_SUBJECT, LICHESS_TOKEN (or LICHESS_TOKEN_FILE), EXPLORER_BASE_URL.
+ * Without all three VAPID values no reminder is sent. LICHESS_TOKEN is
+ * optional: without it the explorer is off and Repertoires are built with no
+ * new opponent replies.
  */
 import * as Sentry from "@sentry/bun";
 import {
@@ -48,6 +51,7 @@ import {
 	serverErrorDsn,
 	serviceInfo,
 } from "#/server/env.server";
+import { runExplorerJob } from "#/server/explorer.server";
 import { runFocusWeekly } from "#/server/focus.server";
 import { runChesscomJob, scheduleChecks } from "#/server/import.server";
 import type { JobDeps } from "#/server/jobs/queues.server";
@@ -59,6 +63,7 @@ import {
 } from "#/server/jobs/worker.server";
 import { ensurePuzzles, runPuzzleImport } from "#/server/puzzles.server";
 import { logRemindersAtStart, runReminders } from "#/server/reminders.server";
+import { runRepertoireBuild } from "#/server/repertoire.server";
 
 assertBunVersion(Bun.version);
 const service = { ...serviceInfo(), name: `${app.slug}-jobs` };
@@ -99,6 +104,8 @@ await startWorker(boss, deps, {
 	cleanup: (d, data) => runCleanup(d, data),
 	"puzzles-import": (d, data) => runPuzzleImport(d, data),
 	reminders: (d) => runReminders(d),
+	"repertoire-build": (d, data) => runRepertoireBuild(d, data),
+	explorer: (d, data) => runExplorerJob(d, data),
 	"chesscom-schedule": (d) => scheduleChecks(d),
 });
 await ensurePuzzles(deps);

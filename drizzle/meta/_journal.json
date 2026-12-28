@@ -29,6 +29,20 @@
       "when": 1798492991658,
       "tag": "0003_backfill_mistake_drills",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798499477002,
+      "tag": "0004_repertoire",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798499480197,
+      "tag": "0005_seed_explorer_setting",
+      "breakpoints": true
     }
   ]
 }

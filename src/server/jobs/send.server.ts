@@ -17,7 +17,8 @@ import {
  * The default singleton key of a job, so a repeated send collapses into the
  * job already waiting: one check per username, one cleanup (it sweeps every
  * Player), one Focus run per Player (or the all-Players run), one puzzle
- * import and one reminders run.
+ * import, one reminders run, one Repertoire build per Player (or the
+ * all-Players run) and one explorer request per position and band.
  */
 export function singletonKey<Q extends QueueName>(
 	queue: Q,
@@ -32,6 +33,14 @@ export function singletonKey<Q extends QueueName>(
 			return "all";
 		case "focus-weekly":
 			return (data as JobPayloads["focus-weekly"]).playerId ?? "all";
+		case "repertoire-build": {
+			const { playerId } = data as JobPayloads["repertoire-build"];
+			return playerId === undefined ? "all" : `repertoire:${playerId}`;
+		}
+		case "explorer": {
+			const { positionKey, band } = data as JobPayloads["explorer"];
+			return `explorer:${positionKey}|${band}`;
+		}
 		default:
 			return undefined;
 	}

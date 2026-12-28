@@ -13,6 +13,9 @@
  * - rivalplayer: shares 5 Games with fixtureplayer, plus 3 of its own.
  * - smallplayer: 40 blitz and rapid Games.
  * - emptyplayer: only bullet Games.
+ * - openingplayer: 60 blitz Games, half as White and half as Black, each
+ *   starting with one of a few fixed opening prefixes, for the Repertoire
+ *   (spec 003).
  *
  * Tests import `makeGame` to build a Game to add to the fake while it runs.
  */
@@ -117,6 +120,8 @@ export interface MakeGameOptions {
 	noClocks?: boolean;
 	/** Half-moves to try to play; the game may end sooner by mate. */
 	plies?: number;
+	/** SAN moves played first, before the random moves; they count toward `plies`. */
+	prefix?: readonly string[];
 }
 
 const TIME_CONTROLS = {
@@ -145,11 +150,15 @@ export function makeGame(opts: MakeGameOptions): ChesscomGame {
 		: timeControl.split("+").map(Number).concat(0);
 	const clocks = [(baseS ?? 0) * 100, (baseS ?? 0) * 100];
 	const parts: string[] = [];
+	const opening = opts.prefix ?? [];
 	for (let ply = 0; ply < plies; ply++) {
 		const moves = chess.moves();
 		if (moves.length === 0) break;
-		const san = moves[Math.floor(random() * moves.length)] as string;
-		chess.move(san);
+		const san =
+			ply < opening.length
+				? chess.move(opening[ply] as string).san
+				: (moves[Math.floor(random() * moves.length)] as string);
+		if (ply >= opening.length) chess.move(san);
 		const side = ply % 2;
 		const spent = Math.floor(random() * 1200);
 		clocks[side] = Math.max(
@@ -301,6 +310,68 @@ function byMonth(games: ChesscomGame[]): Record<string, ChesscomGame[]> {
 	return months;
 }
 
+/**
+ * The opening prefixes of openingplayer, in SAN. As White: 1.e4 e5 2.Nf3 Nc6
+ * 3.Bc4 Bc5 and 1.e4 c5 2.Nf3 d6. As Black: 1.e4 e5 2.Nf3 Nc6 and 1.d4 d5
+ * 2.c4 e6, extended to 8 to 12 plies by fixed moves.
+ */
+const OPENING_PREFIXES: { white: string[][]; black: string[][] } = {
+	white: [
+		[
+			"e4",
+			"e5",
+			"Nf3",
+			"Nc6",
+			"Bc4",
+			"Bc5",
+			"c3",
+			"Nf6",
+			"d3",
+			"d6",
+			"O-O",
+			"O-O",
+		],
+		["e4", "c5", "Nf3", "d6", "d4", "cxd4", "Nxd4", "Nf6", "Nc3", "a6"],
+	],
+	black: [
+		["e4", "e5", "Nf3", "Nc6", "Bb5", "a6", "Ba4", "Nf6", "O-O", "Be7"],
+		["d4", "d5", "c4", "e6", "Nc3", "Nf6", "Bg5", "Be7"],
+	],
+};
+
+/**
+ * openingplayer's 60 blitz Games in 2026/12, up to the 20th: even seeds as
+ * White, odd as Black; each takes one of its colour's prefixes, cut to 8
+ * to 12 plies (never past the prefix), then plays on at random.
+ */
+function openingGames(): ChesscomGame[] {
+	const username = "OpeningPlayer";
+	const games: ChesscomGame[] = [];
+	const start = Date.UTC(2026, 11, 1, 1);
+	const span = 19 * 86400_000;
+	for (let i = 0; i < 60; i++) {
+		const seed = 11000 + i;
+		const random = seeded(seed * 31);
+		const asWhite = i % 2 === 0;
+		const choices = asWhite ? OPENING_PREFIXES.white : OPENING_PREFIXES.black;
+		const line = choices[Math.floor(random() * choices.length)] as string[];
+		const cut = Math.min(line.length, 8 + Math.floor(random() * 5));
+		const opponent = `Opponent${seed % 50}`;
+		games.push(
+			makeGame({
+				seed,
+				white: asWhite ? username : opponent,
+				black: asWhite ? opponent : username,
+				endTime: new Date(start + Math.floor(((i + 0.5) * span) / 60)),
+				timeClass: "blitz",
+				prefix: line.slice(0, cut),
+				plies: cut + 16 + Math.floor(random() * 20),
+			}),
+		);
+	}
+	return games;
+}
+
 /** Every fixture player, by lowercase username. */
 export function buildFixtures(): Record<string, FixturePlayer> {
 	const FP = "FixturePlayer";
@@ -384,6 +455,10 @@ export function buildFixtures(): Record<string, FixturePlayer> {
 	);
 	return {
 		fixtureplayer: { profile: profile(FP), months: byMonth(fixtureGames) },
+		openingplayer: {
+			profile: profile("OpeningPlayer"),
+			months: byMonth(openingGames()),
+		},
 		rivalplayer: {
 			profile: profile("RivalPlayer"),
 			months: byMonth(rivalGames),

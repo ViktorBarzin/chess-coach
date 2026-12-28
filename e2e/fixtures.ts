@@ -297,3 +297,48 @@ export async function puzzlePlayer(
 	await page.goto("/session");
 	return { page, playerId, errors };
 }
+
+/** The requests the fake lichess explorer received, oldest first. */
+export async function explorerRequests(): Promise<
+	{ fen: string; ratings: string; at: string; status: number }[]
+> {
+	return (await call("/explorer-requests")) as {
+		fen: string;
+		ratings: string;
+		at: string;
+		status: number;
+	}[];
+}
+
+/** Make the next `count` explorer requests answer `status` (a 429, say). */
+export async function explorerRefuse(
+	status: number,
+	count: number,
+): Promise<void> {
+	await call("/explorer-refuse", { status, count });
+}
+
+/** Record one Answer to a Drill, so it falls due by the scheduler's rules. */
+export async function addAnswer(
+	player: string,
+	drillId: string,
+	madeAt: string,
+	grade: "again" | "hard" | "good",
+): Promise<void> {
+	await call("/answer", { player, drillId, madeAt, grade });
+}
+
+export interface RepertoireBaseRow {
+	colour: "white" | "black";
+	tree: unknown;
+	builtAt: string;
+	inputsHash: string;
+	seq: number;
+}
+
+/** A Player's stored base trees (repertoire_base), White first. */
+export async function repertoireBases(
+	player: string,
+): Promise<RepertoireBaseRow[]> {
+	return (await call("/repertoire-base", { player })) as RepertoireBaseRow[];
+}

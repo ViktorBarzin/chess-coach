@@ -24,8 +24,11 @@ import {
 	cloudAuthConfig,
 	cloudSettings,
 	connectionBudget,
+	explorerBaseUrl,
+	explorerUserAgent,
 	isCloud,
 	jobPoolMax,
+	lichessToken,
 	puzzlesUrl,
 	realtimeEnabled,
 	serverErrorDsn,
@@ -399,6 +402,43 @@ describe("chess.com client", () => {
 		);
 		setEnv({ SERVICE_VERSION: undefined });
 		expect(chesscomUserAgent()).toStartWith("chess-coach/dev (+");
+	});
+});
+
+describe("lichess explorer", () => {
+	test("LICHESS_TOKEN is optional: unset or empty turns the explorer off", () => {
+		setEnv({ LICHESS_TOKEN: undefined, LICHESS_TOKEN_FILE: undefined });
+		expect(lichessToken()).toBeNull();
+		setEnv({ LICHESS_TOKEN: "  " });
+		expect(lichessToken()).toBeNull();
+		setEnv({ LICHESS_TOKEN: " lip_token " });
+		expect(lichessToken()).toBe("lip_token");
+	});
+
+	test("LICHESS_TOKEN_FILE is read when LICHESS_TOKEN is unset", async () => {
+		const dir = await mkdtemp(join(tmpdir(), "lichess-env-"));
+		try {
+			const file = join(dir, "token");
+			await writeFile(file, "lip_from_file\n");
+			setEnv({ LICHESS_TOKEN: undefined, LICHESS_TOKEN_FILE: file });
+			expect(lichessToken()).toBe("lip_from_file");
+			await writeFile(file, "\n");
+			expect(lichessToken()).toBeNull();
+		} finally {
+			await rm(dir, { recursive: true, force: true });
+		}
+	});
+
+	test("EXPLORER_BASE_URL defaults to lichess and drops a trailing slash", () => {
+		setEnv({ EXPLORER_BASE_URL: undefined });
+		expect(explorerBaseUrl()).toBe("https://explorer.lichess.ovh");
+		setEnv({ EXPLORER_BASE_URL: "http://127.0.0.1:4030//" });
+		expect(explorerBaseUrl()).toBe("http://127.0.0.1:4030");
+	});
+
+	test("the explorer User-Agent is chess.com's", () => {
+		setEnv({ SERVICE_VERSION: "abc123" });
+		expect(explorerUserAgent()).toBe(chesscomUserAgent());
 	});
 });
 

@@ -11,7 +11,7 @@ name: Build and Push
 # `chess-coach-engine` (the Python Stockfish worker, engine/Dockerfile; its
 # build context is the root too, so it can carry contract/sql).
 #
-# This job also checks that every acceptance scenario of specs 001 and 002
+# This job also checks that every acceptance scenario of specs 001, 002 and 003
 # has a test titled with its spec number (check:scenarios) and runs the engine tests (test:engine: real Stockfish
 # against the Postgres service). The Bun unit, HTTP and e2e tests do not run
 # here; they run before a change lands (AGENTS.md, "Test locally first").

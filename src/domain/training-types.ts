@@ -56,6 +56,8 @@ export interface DrillInfo {
 	gameEndTime: string | null;
 	/** Seconds this Drill costs in the Session; `secondsPerDrill` when absent. */
 	costSeconds?: number;
+	/** Opening Drills: Games that reached the position (opening-drill.new-limit). */
+	reached?: number;
 }
 
 export interface PuzzleInfo {

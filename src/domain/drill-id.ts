@@ -2,7 +2,9 @@
  * Drill IDs are made from their source, so the device and the server name a
  * Drill the same way with no round trip (plan 002, "Drill identity").
  */
+import type { PositionKey } from "./repertoire-types";
 import type { DrillId, DrillSource } from "./training-types";
+import type { Colour } from "./types";
 
 export function mistakeDrillId(gameId: string, ply: number): DrillId {
 	return `m:${gameId}:${ply}`;
@@ -10,6 +12,15 @@ export function mistakeDrillId(gameId: string, ply: number): DrillId {
 
 export function puzzleDrillId(puzzleId: string): DrillId {
 	return `p:${puzzleId}`;
+}
+
+/** One Repertoire move: the Player's `uci` at `positionKey` in `colour`'s tree (spec 003). */
+export function openingDrillId(
+	colour: Colour,
+	positionKey: PositionKey,
+	uci: string,
+): DrillId {
+	return `o:${colour}:${positionKey}:${uci}`;
 }
 
 /** The source an ID names, or null for an ID no Drill can have. */

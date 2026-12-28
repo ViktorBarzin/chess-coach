@@ -19,6 +19,7 @@ const SETTINGS = {
 	"weakness.rushed_s": z.object({ blitz: seconds, rapid: seconds }),
 	"weakness.time_trouble_share": z.number().gt(0).lt(1),
 	"weakness.winning_line": z.number().gt(50).lte(100),
+	"explorer.min_interval_ms": z.number().int().positive(),
 } as const;
 
 type Key = keyof typeof SETTINGS;
@@ -58,4 +59,14 @@ export async function thresholds(db: Db | Tx): Promise<Thresholds> {
 		timeTroubleShare: v["weakness.time_trouble_share"],
 		winningLine: v["weakness.winning_line"],
 	};
+}
+
+/**
+ * The least time between two lichess explorer requests
+ * (`explorer.one-at-a-time`, `explorer.measured-limit`), seeded at 1,000 ms
+ * by drizzle/0005_seed_explorer_setting.sql.
+ */
+export async function explorerMinIntervalMs(db: Db | Tx): Promise<number> {
+	const v = await read(db, ["explorer.min_interval_ms"]);
+	return v["explorer.min_interval_ms"];
 }

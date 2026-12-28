@@ -3,6 +3,7 @@
  * or handles a job. The pipeline owner may add queue options here but keeps
  * these names and shapes.
  */
+import type { Band } from "#/domain/repertoire-types";
 import type { Db } from "#/server/db.server";
 
 export type QueueName =
@@ -11,7 +12,9 @@ export type QueueName =
 	| "focus-weekly"
 	| "cleanup"
 	| "puzzles-import"
-	| "reminders";
+	| "reminders"
+	| "repertoire-build"
+	| "explorer";
 
 /** The only chess.com job: check one username for new or Backfill Games. */
 export type ChesscomJob = { kind: "check"; username: string };
@@ -27,6 +30,16 @@ export interface JobPayloads {
 	"puzzles-import": { url?: string };
 	/** Each minute: every Player whose reminder time has come. */
 	reminders: Record<string, never>;
+	/**
+	 * Build one Player's Repertoire (spec 003). No playerId: one send per
+	 * Player whose Backfill is done (the weekly run).
+	 */
+	"repertoire-build": {
+		playerId?: string;
+		reason: "backfill" | "weekly" | "edit" | "needs";
+	};
+	/** One lichess explorer answer, for the Player whose build needs it. */
+	explorer: { positionKey: string; band: Band; playerId: string };
 }
 
 export type Send = <Q extends QueueName>(
@@ -106,6 +119,26 @@ export const QUEUES: { [Q in QueueName]: QueueSettings } = {
 		policy: "stately",
 		localConcurrency: 1,
 		expireInSeconds: MINUTE,
+		retryLimit: 0,
+		retryBackoff: false,
+	},
+	/** One build per Player at a time; sent once per trigger, so retried. */
+	"repertoire-build": {
+		policy: "stately",
+		localConcurrency: 1,
+		expireInSeconds: 15 * MINUTE,
+		retryLimit: 2,
+		retryBackoff: true,
+	},
+	/**
+	 * One request at a time across all Players (`explorer.one-at-a-time`);
+	 * never retried, since one attempt per run stops at the first refusal and
+	 * the next build asks again.
+	 */
+	explorer: {
+		policy: "stately",
+		localConcurrency: 1,
+		expireInSeconds: 5 * MINUTE,
 		retryLimit: 0,
 		retryBackoff: false,
 	},

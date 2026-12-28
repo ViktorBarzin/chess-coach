@@ -11,6 +11,7 @@
  */
 import { sql } from "drizzle-orm";
 
+import type { PositionKey } from "#/domain/repertoire-types";
 import type { Db, Tx } from "#/server/db.server";
 
 /**
@@ -62,6 +63,17 @@ export async function enqueueMovesAnalysis(
 		true,
 	);
 }
+
+/**
+ * Queue an engine evaluation of a Repertoire position no Game reached
+ * (`engine_job` kind `position`, priority 4). A stub until the
+ * explorer-engine owner builds it: a harmless no-op.
+ */
+export async function enqueuePositionEval(
+	_tx: Db | Tx,
+	_positionKey: PositionKey,
+	_playerId: string,
+): Promise<void> {}
 
 /** `once`: no job when one for this target already left the queue. */
 async function insertJob(

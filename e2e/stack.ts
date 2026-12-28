@@ -2,7 +2,8 @@
  * The e2e stack, run by Playwright's webServer with Bun: a migrated throwaway
  * database (TEST_DATABASE_URL), the mock Authentik, the fake chess.com on
  * E2E_CHESSCOM_PORT (scripts/fake-chesscom.ts, the generated players in
- * test/fixtures/chesscom), the built server behind an HTTPS front on
+ * test/fixtures/chesscom), the fake lichess explorer on E2E_EXPLORER_PORT
+ * (scripts/fake-explorer.ts), the built server behind an HTTPS front on
  * E2E_PORT, the built jobs
  * entrypoint and the fake engine (scripts/fake-engine.ts), all on the same
  * database, and a control API on E2E_CONTROL_PORT that the specs (which run
@@ -32,6 +33,8 @@ if (!adminUrl)
 const port = Number(process.env.E2E_PORT);
 const controlPort = Number(process.env.E2E_CONTROL_PORT);
 const chesscomPort = Number(process.env.E2E_CHESSCOM_PORT);
+const explorerPort = Number(process.env.E2E_EXPLORER_PORT);
+const explorerUrl = `http://127.0.0.1:${explorerPort}`;
 const origin = `https://127.0.0.1:${port}`;
 /** The built server's own plain-http port, reached only through the front. */
 const appPort = freePort();
@@ -65,6 +68,18 @@ const fakeChesscom = Bun.spawn(
 	{ cwd: APP_DIR, env: inherited, stdout: "inherit", stderr: "inherit" },
 );
 await waitFor(`${chesscomUrl}/_control/requests`);
+const fakeExplorer = Bun.spawn(
+	[
+		process.execPath,
+		resolve(APP_DIR, "scripts/fake-explorer.ts"),
+		"--port",
+		String(explorerPort),
+		"--token",
+		"e2e-token",
+	],
+	{ cwd: APP_DIR, env: inherited, stdout: "inherit", stderr: "inherit" },
+);
+await waitFor(`${explorerUrl}/requests`);
 
 const server = Bun.spawn(
 	[process.execPath, resolve(APP_DIR, ".output/server/index.mjs")],
@@ -102,6 +117,9 @@ const workerEnv = {
 	// The jobs pod imports puzzles when the table is empty; here that is the
 	// hand-made fixture, never the 1 GB lichess download.
 	PUZZLES_URL: `file://${resolve(APP_DIR, "e2e/fixtures/puzzles.csv")}`,
+	// The fake explorer, never lichess (spec 003).
+	EXPLORER_BASE_URL: explorerUrl,
+	LICHESS_TOKEN: "e2e-token",
 };
 const jobs = Bun.spawn(
 	[process.execPath, resolve(APP_DIR, ".output/entrypoints/jobs.js")],
@@ -116,7 +134,7 @@ const engine = Bun.spawn(
 		stderr: "inherit",
 	},
 );
-const children = { fakeChesscom, server, jobs, engine };
+const children = { fakeChesscom, fakeExplorer, server, jobs, engine };
 
 function freePort(): number {
 	const probe = Bun.serve({
@@ -317,6 +335,48 @@ const control = Bun.serve({
 			const row = rows[0];
 			if (!row) return new Response("no such Mistake", { status: 404 });
 			return Response.json(row);
+		}
+		if (pathname === "/explorer-requests") {
+			// The requests the fake explorer received, oldest first.
+			return fetch(`${explorerUrl}/requests`);
+		}
+		if (pathname === "/explorer-refuse") {
+			// The next `count` explorer requests answer `status`.
+			return fetch(`${explorerUrl}/refuse`, {
+				method: "POST",
+				headers: { "content-type": "application/json" },
+				body: JSON.stringify({ status: body.status, count: body.count }),
+			});
+		}
+		if (pathname === "/answer") {
+			// One Answer log entry, so a Drill (an Opening Drill) is due.
+			const db = drizzle({ client: database.client, schema });
+			const grade = String(body.grade) as "again" | "hard" | "good";
+			await db.insert(schema.logEntry).values({
+				id: crypto.randomUUID(),
+				playerId: String(body.player),
+				kind: "answer",
+				madeAt: new Date(String(body.madeAt)),
+				deviceId: "e2e",
+				payload: {
+					drillId: String(body.drillId),
+					moves: [],
+					ms: 1000,
+					solved: grade !== "again",
+					grade,
+					rule: "none",
+				},
+			});
+			return Response.json({ ok: true });
+		}
+		if (pathname === "/repertoire-base") {
+			// A Player's repertoire_base rows.
+			const url = new URL(request.url);
+			const player = url.searchParams.get("player") ?? String(body.player);
+			const rows = await database.client`
+				select colour, tree, built_at as "builtAt", inputs_hash as "inputsHash", seq::float8 as seq
+				from repertoire_base where player_id = ${player} order by colour`;
+			return Response.json(rows);
 		}
 		if (pathname === "/ratings") {
 			// A username's rating after each imported Game, oldest first.

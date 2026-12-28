@@ -1,6 +1,12 @@
 import { describe, expect, test } from "bun:test";
 
-import { mistakeDrillId, parseDrillId, puzzleDrillId } from "./drill-id";
+import {
+	mistakeDrillId,
+	openingDrillId,
+	parseDrillId,
+	puzzleDrillId,
+} from "./drill-id";
+import { START_KEY } from "./position-key";
 
 describe("drill IDs", () => {
 	test("a Mistake Drill ID round-trips", () => {
@@ -18,6 +24,17 @@ describe("drill IDs", () => {
 		expect(parseDrillId("p:00sHx")).toEqual({
 			kind: "puzzle",
 			puzzleId: "00sHx",
+		});
+	});
+
+	test("an Opening Drill ID round-trips", () => {
+		const id = openingDrillId("white", START_KEY, "e2e4");
+		expect(id).toBe(`o:white:${START_KEY}:e2e4`);
+		expect(parseDrillId(id)).toEqual({
+			kind: "opening",
+			colour: "white",
+			positionKey: START_KEY,
+			uci: "e2e4",
 		});
 	});
 

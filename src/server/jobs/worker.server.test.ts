@@ -37,6 +37,8 @@ describe.skipIf(!testDatabaseUrl)("jobs worker", () => {
 			cleanup: record("cleanup"),
 			"puzzles-import": record("puzzles-import"),
 			reminders: record("reminders"),
+			"repertoire-build": record("repertoire-build"),
+			explorer: record("explorer"),
 			"chesscom-schedule": record("chesscom-schedule"),
 		};
 		await startWorker(boss, recordingDeps(t.db), handlers);

@@ -1,7 +1,7 @@
 /**
  * The app's Drizzle schema: the identity tables from @viktorbarzin/auth plus
  * this app's own tables (specs/001-games-and-analysis/data-model.md and
- * specs/002-training/data-model.md).
+ * specs/002-training/data-model.md and specs/003-repertoire/data-model.md).
  * `bun run db:generate` writes migrations to drizzle/. Migrations are
  * additive (expand, then contract in a later release), so the previous image
  * stays a working rollback. The Python engine worker reads and writes only
@@ -28,6 +28,13 @@ import {
 	varchar,
 } from "drizzle-orm/pg-core";
 
+import type {
+	Band,
+	BaseTree,
+	ExplorerAnswer,
+	PositionKey,
+	RepertoireEditPayload,
+} from "#/domain/repertoire-types";
 import type {
 	AnswerPayload,
 	DrillKind,
@@ -403,7 +410,7 @@ export interface SettingPayload {
 
 /**
  * The append-only Player log (ADR 0002). 001 writes kind `setting`, 002
- * kind `answer`.
+ * kind `answer`, 003 kind `repertoire_edit`.
  */
 export const logEntry = pgTable(
 	"log_entry",
@@ -418,7 +425,9 @@ export const logEntry = pgTable(
 		kind: text("kind").notNull(),
 		madeAt: at("made_at").notNull(),
 		deviceId: text("device_id").notNull(),
-		payload: jsonObject<SettingPayload | AnswerPayload>("payload").notNull(),
+		payload: jsonObject<SettingPayload | AnswerPayload | RepertoireEditPayload>(
+			"payload",
+		).notNull(),
 		receivedAt: at("received_at").defaultNow().notNull(),
 	},
 	(t) => [
@@ -523,6 +532,62 @@ export const reminderSent = pgTable(
 	(t) => [primaryKey({ columns: [t.playerId, t.day] })],
 );
 
+/**
+ * One Player's base tree of one colour (plan 003, "Base tree"), replaced
+ * whole on each build. A build whose `inputs_hash` is unchanged writes
+ * nothing (US4.2). `seq` is the server change counter the device mirror
+ * (004) syncs by. The Player's edits never change it: they are log entries
+ * applied on top.
+ */
+export const repertoireBase = pgTable(
+	"repertoire_base",
+	{
+		playerId: varchar("player_id", { length: 255 })
+			.notNull()
+			.references(() => player.id, { onDelete: "cascade" }),
+		colour: text("colour").$type<Colour>().notNull(),
+		tree: jsonObject<BaseTree>("tree").notNull(),
+		builtAt: at("built_at").notNull(),
+		inputsHash: text("inputs_hash").notNull(),
+		seq: bigserial("seq", { mode: "number" }).notNull().unique(),
+	},
+	(t) => [
+		primaryKey({ columns: [t.playerId, t.colour] }),
+		check(
+			"repertoire_base_colour_check",
+			sql`${t.colour} in ('white', 'black')`,
+		),
+	],
+);
+
+/**
+ * The lichess opening explorer's answer for one position and band, shared
+ * by every Player and fresh for 30 days (`explorer.cached`).
+ */
+export const explorerCache = pgTable(
+	"explorer_cache",
+	{
+		positionKey: text("position_key").$type<PositionKey>().notNull(),
+		band: smallint("band").$type<Band>().notNull(),
+		body: jsonObject<ExplorerAnswer>("body").notNull(),
+		fetchedAt: at("fetched_at").notNull(),
+	},
+	(t) => [primaryKey({ columns: [t.positionKey, t.band] })],
+);
+
+/**
+ * The engine's evaluation of a Repertoire position no Game reached, from
+ * White's side; written by the engine for `engine_job` kind `position`.
+ */
+export const repertoireEval = pgTable("repertoire_eval", {
+	positionKey: text("position_key").$type<PositionKey>().primaryKey(),
+	cp: integer("cp"),
+	mate: integer("mate"),
+	best: text("best"),
+	pv: text("pv").array().notNull().default(sql`'{}'::text[]`),
+	nodes: integer("nodes").notNull(),
+});
+
 /** Tunables read at run time: engine budgets and Weakness Area thresholds. */
 export const appSetting = pgTable("app_setting", {
 	key: text("key").primaryKey(),
@@ -547,3 +612,6 @@ export type AppSetting = typeof appSetting.$inferSelect;
 export type Drill = typeof drill.$inferSelect;
 export type Puzzle = typeof puzzle.$inferSelect;
 export type PushSubscription = typeof pushSubscription.$inferSelect;
+export type RepertoireBaseRow = typeof repertoireBase.$inferSelect;
+export type ExplorerCacheRow = typeof explorerCache.$inferSelect;
+export type RepertoireEvalRow = typeof repertoireEval.$inferSelect;

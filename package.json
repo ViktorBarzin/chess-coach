@@ -15,7 +15,7 @@
 		"jobs": "bun .output/entrypoints/jobs.js",
 		"test": "NODE_ENV=test bun test ./src ./scripts",
 		"test:engine": "cd engine && ./scripts/fetch-stockfish.sh && uv sync --frozen && uv run ruff check . && uv run ruff format --check . && uv run pytest -q",
-		"check:scenarios": "bun scripts/check-scenario-tests.ts specs/001-games-and-analysis specs/002-training",
+		"check:scenarios": "bun scripts/check-scenario-tests.ts specs/001-games-and-analysis specs/002-training specs/003-repertoire",
 		"test:e2e": "playwright test",
 		"typecheck": "tsc --noEmit",
 		"check": "biome check",
@@ -25,7 +25,9 @@
 		"intent": "bun node_modules/@tanstack/intent/dist/cli.mjs",
 		"fake-chesscom": "bun scripts/fake-chesscom.ts",
 		"fake-engine": "bun scripts/fake-engine.ts",
-		"seed:training": "bun scripts/seed-training.ts"
+		"fake-explorer": "bun scripts/fake-explorer.ts",
+		"seed:training": "bun scripts/seed-training.ts",
+		"seed:repertoire": "bun scripts/seed-repertoire.ts"
 	},
 	"dependencies": {
 		"@aws-sdk/client-s3": "^3.1171.0",

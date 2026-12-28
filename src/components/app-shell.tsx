@@ -11,6 +11,7 @@ import { useMe } from "./use-coach";
 const TABS = [
 	{ to: "/", label: "Home", exact: true },
 	{ to: "/session", label: "Train", exact: false },
+	{ to: "/repertoire", label: "Repertoire", exact: false },
 	{ to: "/weakness", label: "Weakness", exact: false },
 	{ to: "/focus", label: "Focus", exact: false },
 	{ to: "/progress", label: "Progress", exact: false },

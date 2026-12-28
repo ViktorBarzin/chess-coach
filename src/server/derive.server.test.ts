@@ -230,7 +230,7 @@ describe.skipIf(!testDatabaseUrl)("derive", () => {
 		expect(new Set(backfillJobs.map((j) => j.priority))).toEqual(new Set([3]));
 	});
 
-	test("progress.area-history: a Backfill whose Games are all analysed is done and fills past weeks", async () => {
+	test("progress.area-history: a Backfill whose Games are all analysed is done, fills past weeks and builds the Repertoire", async () => {
 		const p = await whiteGame(2);
 		await t.db
 			.update(linkedAccount)
@@ -251,6 +251,7 @@ describe.skipIf(!testDatabaseUrl)("derive", () => {
 		const sent: unknown[] = deps.sent.map((s) => [s.queue, s.data]);
 		expect(sent).toEqual([
 			["focus-weekly", { playerId: p.playerId, backfillDone: true }],
+			["repertoire-build", { playerId: p.playerId, reason: "backfill" }],
 		]);
 	});
 

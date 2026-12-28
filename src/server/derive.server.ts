@@ -3,7 +3,9 @@
  * engine's raw evaluations into Mistakes with the domain module, queues the
  * `moves` job of each Mistake position, marks Mistakes ready once every
  * legal move is evaluated, reports failed Analyses, closes finished
- * Backfills and tells the Players' open pages to refresh.
+ * Backfills (which starts their first Repertoire build), wakes the
+ * Repertoire builds whose engine evaluations arrived and tells the Players'
+ * open pages to refresh.
  *
  * It is woken by `NOTIFY engine_done` and swept every 30 s, so a lost
  * notification only delays it. Every step keys on state in the database
@@ -35,6 +37,7 @@ import { enqueueMovesAnalysis } from "#/server/engine-queue.server";
 import type { JobDeps } from "#/server/jobs/queues.server";
 import { analysisLag } from "#/server/metrics.server";
 import { realtime } from "#/server/realtime.server";
+import { wakeRepertoireBuilds } from "#/server/repertoire.server";
 
 const log = getLogger("chess-coach.derive");
 
@@ -82,6 +85,8 @@ export async function runDerive(deps: JobDeps): Promise<DeriveResult> {
 	const mistakesReady = await markReady(deps);
 	const failed = await reportFailed(db);
 	await closeBackfills(deps);
+	// Engine `position` jobs done since a Player's last build wake that build.
+	await wakeRepertoireBuilds(deps);
 	return { games, mistakesReady, failed };
 }
 
@@ -347,8 +352,10 @@ async function reportFailed(db: Db): Promise<number> {
  * Step (d): a Backfill is done when the import has found all its Games
  * (`backfill_total` is set) and every one of them is analysed and derived,
  * or failed. Its end fills Progress's past weeks (`progress.area-history`)
- * through `focus-weekly`. The job is sent before the commit: if the commit
- * fails, the next run sends it again, and filling weeks is idempotent.
+ * through `focus-weekly` and builds the first Repertoire
+ * (`repertoire.built-after-backfill`) through `repertoire-build`. The jobs
+ * are sent before the commit: if the commit fails, the next run sends them
+ * again, and both jobs are idempotent.
  */
 async function closeBackfills(deps: JobDeps): Promise<void> {
 	await deps.db.transaction(async (tx) => {
@@ -372,12 +379,18 @@ async function closeBackfills(deps: JobDeps): Promise<void> {
 				)
 			returning a.player_id
 		`)) as unknown as { player_id: string }[];
-		for (const { player_id } of closed)
+		for (const { player_id } of closed) {
 			await deps.send(
 				"focus-weekly",
 				{ playerId: player_id, backfillDone: true },
 				{ singletonKey: `backfill:${player_id}` },
 			);
+			await deps.send(
+				"repertoire-build",
+				{ playerId: player_id, reason: "backfill" },
+				{ singletonKey: `repertoire:${player_id}` },
+			);
+		}
 		await publish(
 			tx,
 			closed.map((c) => c.player_id),

@@ -224,6 +224,29 @@ export function chesscomUserAgent(): string {
 }
 
 /**
+ * The app's lichess sign-in token for the opening explorer
+ * (`explorer.server-token`): LICHESS_TOKEN or LICHESS_TOKEN_FILE, from Vault
+ * `secret/chess-coach` key `lichess_token`. Null when unset or empty, which
+ * turns the explorer off: trees are built without new opponent replies.
+ */
+export function lichessToken(): string | null {
+	return secret("LICHESS_TOKEN");
+}
+
+/** EXPLORER_BASE_URL: the lichess opening explorer, or a fake one in tests. */
+export function explorerBaseUrl(): string {
+	return (env("EXPLORER_BASE_URL") ?? "https://explorer.lichess.ovh").replace(
+		/\/+$/,
+		"",
+	);
+}
+
+/** The explorer requests carry the same User-Agent as chess.com's. */
+export function explorerUserAgent(): string {
+	return chesscomUserAgent();
+}
+
+/**
  * PUZZLES_URL: the lichess puzzle database the monthly import streams
  * (plan 002, "Puzzles"), or a fixture file served in tests.
  */

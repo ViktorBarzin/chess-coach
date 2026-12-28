@@ -2,6 +2,7 @@
  * The wire types server functions return to the UI. Client-safe; dates are
  * ISO strings.
  */
+import type { Band, RepertoireData } from "#/domain/repertoire-types";
 import type {
 	AnswerFact,
 	DrillId,
@@ -156,4 +157,14 @@ export interface TrainingView {
 	puzzles: PuzzleInfo[];
 	/** True before the Player's first Game is Analysed (`firstrun.puzzle-session`). */
 	firstRun: boolean;
+	/** Both colours' base trees and the Player's edits (003). */
+	repertoire: RepertoireData;
+}
+
+/** What the Repertoire page shows (spec 003). */
+export interface RepertoireView {
+	data: RepertoireData;
+	backfillDone: boolean;
+	/** The explorer band of the Player's rating; null before there is one. */
+	band: Band | null;
 }
