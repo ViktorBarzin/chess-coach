@@ -50,6 +50,23 @@ export interface AnswerPayload {
 	/** `answer.records`: Show answer was used. */
 	shown?: true;
 	playout?: { moves: string[]; peakWin: number };
+	/** `answer.combination`: only for a Mistake Drill that went on as a Combination. */
+	combo?: ComboAttempt;
+}
+
+/** A later Player move of a Combination; the first move is step 1. */
+export type ComboStep = 2 | 3;
+/** What went wrong first at a later move (`combo.grade`). */
+export type ComboSlip = "wrong" | "hint" | "shown" | "clock";
+/** How a Combination went past its first move (`combo.grade`, `answer.combination`). */
+export interface ComboAttempt {
+	/** Player moves the Combination asked for, the first included. */
+	asked: 2 | 3;
+	/** The first later move with a wrong first Try, a Hint, Show answer or the clock at zero. */
+	slipAt: ComboStep | null;
+	slip: ComboSlip | null;
+	/** The Player left the engine line (`combo.off-line`). */
+	offLine: boolean;
 }
 
 /** Hint steps used at one move: 1 marks the piece, 2 also its target square (`solve.hint`). */
@@ -69,6 +86,8 @@ export interface Attempt {
 	best: boolean;
 	/** Missed Wins: how the play-out after a first-Try solve ended. */
 	playout?: "reached" | "failed";
+	/** A Mistake Drill that went on as a Combination; the fields above are its first move's. */
+	combo?: ComboAttempt;
 }
 
 /** What the scheduler and the Session builder need of one Answer. */
@@ -186,3 +205,10 @@ export const PUZZLE_RATING_BAND = 150;
 export const PUZZLE_RATING_DEFAULT = 1500;
 /** An Opening Drill line costs this per Player move. */
 export const OPENING_SECONDS_PER_MOVE = 4;
+/** `combo.after-first-move`: Player moves a Combination asks for at most. */
+export const COMBO_MAX_MOVES = 3;
+/** `review.continuation`: half-moves of the device engine's line in the Review. */
+export const REVIEW_DEVICE_PLIES = 8;
+/** `combo.verdict`. */
+export const COMBO_HARD_REASON =
+	"Your first move was right, but not every move after it, so this counts as Hard.";

@@ -121,6 +121,9 @@ function fakeEngine(script: { replies?: string[]; scores?: Score[] }) {
 			if (!score) throw new Error("the script has no score left");
 			return score;
 		},
+		async analyse() {
+			throw new Error("analyse is not scripted");
+		},
 		dispose() {},
 	};
 	return { engine, calls };
@@ -782,6 +785,7 @@ describe("Focus play rules", () => {
 		const broken: Engine = {
 			bestMove: () => Promise.reject(new Error("the engine failed")),
 			evaluate: () => Promise.reject(new Error("the engine failed")),
+			analyse: () => Promise.reject(new Error("the engine failed")),
 			dispose() {},
 		};
 		const error = jest.spyOn(console, "error").mockImplementation(() => {});

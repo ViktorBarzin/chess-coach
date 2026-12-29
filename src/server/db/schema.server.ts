@@ -5,7 +5,8 @@
  * `bun run db:generate` writes migrations to drizzle/. Migrations are
  * additive (expand, then contract in a later release), so the previous image
  * stays a working rollback. The Python engine worker reads and writes only
- * engine_job, analysis, position_eval, move_eval and app_setting
+ * engine_job, analysis, position_eval, move_eval, combination,
+ * combination_step, combination_move_eval and app_setting
  * (contract/README.md). Spec 004 adds the `seq`/`tx` change columns and
  * sync_tombstone (specs/004-offline/data-model.md).
  */
@@ -299,6 +300,72 @@ export const moveEval = pgTable(
 	(t) => [primaryKey({ columns: [t.gameId, t.ply, t.uci] })],
 );
 
+/**
+ * The Combination check of one Mistake (001 `analysis.combination-checks`):
+ * how many Player moves the engine line asks for, and the line after the
+ * last one for the Review (`review.continuation`).
+ */
+export const combination = pgTable(
+	"combination",
+	{
+		gameId: text("game_id")
+			.notNull()
+			.references(() => game.id, { onDelete: "cascade" }),
+		ply: smallint("ply").notNull(),
+		/** Player moves on the line, the first included. */
+		length: smallint("length").notNull(),
+		/** UCI, the engine line after the last Player move. */
+		tailPv: text("tail_pv").array().notNull(),
+		nodes: integer("nodes").notNull(),
+		engineVersion: text("engine_version").notNull(),
+		createdAt: at("created_at").defaultNow().notNull(),
+	},
+	(t) => [
+		primaryKey({ columns: [t.gameId, t.ply] }),
+		check("combination_length_check", sql`${t.length} between 1 and 3`),
+	],
+);
+
+/** A later move of a Combination: the opponent's reply and the line's move. */
+export const combinationStep = pgTable(
+	"combination_step",
+	{
+		gameId: text("game_id")
+			.notNull()
+			.references(() => game.id, { onDelete: "cascade" }),
+		ply: smallint("ply").notNull(),
+		/** The Player's move number in the Combination: 2 or 3. */
+		step: smallint("step").notNull(),
+		/** UCI, the opponent's move into this step. */
+		reply: text("reply").notNull(),
+		/** The position after `reply`, with the Player to move. */
+		fen: text("fen").notNull(),
+		/** UCI, the engine line's move at this step. */
+		lineMove: text("line_move").notNull(),
+	},
+	(t) => [
+		primaryKey({ columns: [t.gameId, t.ply, t.step] }),
+		check("combination_step_step_check", sql`${t.step} between 2 and 3`),
+	],
+);
+
+/** Every legal move of a Combination step's position, from White's side. */
+export const combinationMoveEval = pgTable(
+	"combination_move_eval",
+	{
+		gameId: text("game_id")
+			.notNull()
+			.references(() => game.id, { onDelete: "cascade" }),
+		ply: smallint("ply").notNull(),
+		step: smallint("step").notNull(),
+		uci: text("uci").notNull(),
+		cp: integer("cp"),
+		mate: integer("mate"),
+		nodes: integer("nodes").notNull(),
+	},
+	(t) => [primaryKey({ columns: [t.gameId, t.ply, t.step, t.uci] })],
+);
+
 export const mistake = pgTable(
 	"mistake",
 	{
@@ -369,7 +436,9 @@ export const engineJob = pgTable(
 	"engine_job",
 	{
 		id: uuid("id").primaryKey().defaultRandom(),
-		kind: text("kind").$type<"game" | "moves" | "position">().notNull(),
+		kind: text("kind")
+			.$type<"game" | "moves" | "position" | "combination">()
+			.notNull(),
 		/** `game.id`, `<game.id>:<ply>` or a FEN, by kind. */
 		target: text("target").notNull(),
 		/**
@@ -380,7 +449,11 @@ export const engineJob = pgTable(
 			() => player.id,
 			{ onDelete: "set null" },
 		),
-		/** 0 new Game, 1 its moves, 2 Backfill Game and its moves, 3 unused (Backfill moves before 0009), 4 Repertoire. */
+		/**
+		 * 0 new Game, 1 its moves and Combination checks, 2 Backfill Game and its
+		 * moves, 3 unused (Backfill moves before 0009), 4 Repertoire, 5 every
+		 * other Combination check (`queue.combination-after-backfill`).
+		 */
 		priority: smallint("priority").notNull(),
 		status: text("status")
 			.$type<"queued" | "running" | "done" | "failed">()
@@ -406,9 +479,9 @@ export const engineJob = pgTable(
 			.where(sql`${t.kind} = 'position' and ${t.status} = 'done'`),
 		check(
 			"engine_job_kind_check",
-			sql`${t.kind} in ('game', 'moves', 'position')`,
+			sql`${t.kind} in ('game', 'moves', 'position', 'combination')`,
 		),
-		check("engine_job_priority_check", sql`${t.priority} between 0 and 4`),
+		check("engine_job_priority_check", sql`${t.priority} between 0 and 5`),
 		check(
 			"engine_job_status_check",
 			sql`${t.status} in ('queued', 'running', 'done', 'failed')`,
@@ -677,6 +750,9 @@ export type Analysis = typeof analysis.$inferSelect;
 export type PositionEvalRow = typeof positionEval.$inferSelect;
 export type MoveEvalRow = typeof moveEval.$inferSelect;
 export type Mistake = typeof mistake.$inferSelect;
+export type Combination = typeof combination.$inferSelect;
+export type CombinationStep = typeof combinationStep.$inferSelect;
+export type CombinationMoveEval = typeof combinationMoveEval.$inferSelect;
 export type GameFlagRow = typeof gameFlag.$inferSelect;
 export type EngineJob = typeof engineJob.$inferSelect;
 export type WeaknessWeek = typeof weaknessWeek.$inferSelect;

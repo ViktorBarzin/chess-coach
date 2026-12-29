@@ -123,7 +123,7 @@ export interface MistakeDrillView {
 	/** The move the Player made in the Game. */
 	played: string;
 	best: string;
-	/** The engine's line from the position, best move first (`solve.line-on-end`). */
+	/** The engine's line from the position, best move first (`review.continuation`). */
 	pv: string[];
 	/** Every legal move's stored score, from White's side (`solve.within-5-points`). */
 	moveEvals: MoveScore[];
@@ -131,6 +131,30 @@ export interface MistakeDrillView {
 	phase: Phase;
 	area: Candidate;
 	tags: Tag[];
+	/** The Combination checks; absent until the `combination` row exists (`combo.checks-pending`). */
+	combination?: CombinationView;
+}
+
+/** A later move of a Combination (`combination_step` with its move scores). */
+export interface CombinationStepView {
+	step: 2 | 3;
+	/** UCI, the opponent's move into this step. */
+	reply: string;
+	/** The position after `reply`, with the Player to move. */
+	fen: string;
+	/** UCI, the engine line's move at this step. */
+	lineMove: string;
+	/** Every legal move's score, from White's side, sorted by uci. */
+	moveEvals: MoveScore[];
+}
+
+/** A Mistake's Combination checks (001 `combination`, 004 `mirror.combination`). */
+export interface CombinationView {
+	/** Player moves on the line, the first included. */
+	length: 1 | 2 | 3;
+	steps: CombinationStepView[];
+	/** UCI, the engine line after the last Player move (`review.continuation`). */
+	tailPv: string[];
 }
 
 /**

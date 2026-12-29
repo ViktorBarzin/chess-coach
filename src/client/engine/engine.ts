@@ -17,6 +17,15 @@ export interface Engine {
 	bestMove(fen: string, movetimeMs: number): Promise<string | null>;
 	/** The score of `fen` from White's side, as 001 stores scores. */
 	evaluate(fen: string, nodes: number): Promise<Score>;
+	/**
+	 * A search of `fen` to `nodes`: the best move (null when the side to move
+	 * has none), the score from White's side and the line, which starts with
+	 * `move` (`combo.off-line`, `review.continuation`).
+	 */
+	analyse(
+		fen: string,
+		nodes: number,
+	): Promise<{ move: string | null; score: Score; pv: string[] }>;
 	dispose(): void;
 }
 
@@ -100,6 +109,9 @@ export function createUciEngine(worker: WorkerLike): Engine {
 			// for a mate and `score cp 0` for a stalemate before `bestmove (none)`.
 			if (!score) throw new Error(`the engine gave no score for ${fen}`);
 			return toWhiteScore(score, fenSideToMove(fen));
+		},
+		async analyse() {
+			throw new Error("analyse: not built yet");
 		},
 		dispose() {
 			fail(new Error("the engine was stopped"));

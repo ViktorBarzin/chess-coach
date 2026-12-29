@@ -65,7 +65,7 @@ const CHROMIUM_ARGS = ["--ignore-certificate-errors"];
 
 /** The spec 004 files, run by `offline-chromium` only. */
 const OFFLINE_SPECS =
-	/(offline-cold-start|offline-session|offline-durable-answer|sync-reconnect|ready-offline)\.spec\.ts/;
+	/(offline-cold-start|offline-session|offline-durable-answer|offline-combination|sync-reconnect|ready-offline)\.spec\.ts/;
 
 export default defineConfig({
 	testDir: "./e2e",

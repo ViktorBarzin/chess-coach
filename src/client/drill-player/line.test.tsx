@@ -85,6 +85,9 @@ function fakeEngine(scores: Score[]) {
 			if (!score) throw new Error("no score left");
 			return score;
 		},
+		async analyse() {
+			throw new Error("analyse is not scripted");
+		},
 		dispose() {},
 	};
 	return { engine, asked };

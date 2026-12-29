@@ -43,6 +43,14 @@ export const answerPayloadSchema = z.strictObject({
 			peakWin: z.number().min(0).max(100),
 		})
 		.optional(),
+	combo: z
+		.strictObject({
+			asked: z.union([z.literal(2), z.literal(3)]),
+			slipAt: z.union([z.literal(2), z.literal(3)]).nullable(),
+			slip: z.enum(["wrong", "hint", "shown", "clock"]).nullable(),
+			offLine: z.boolean(),
+		})
+		.optional(),
 }) satisfies z.ZodType<AnswerPayload>;
 
 /** An Answer for a Drill the Player cannot have; nothing is stored. */

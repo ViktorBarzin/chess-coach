@@ -26,6 +26,7 @@ import {
 	type Thresholds,
 	type TimeClass,
 } from "#/domain/types";
+import type { CombinationView } from "#/lib/views";
 
 /**
  * The log entry format this build writes; it reads every older one too.
@@ -134,6 +135,11 @@ export interface MistakeWire {
 	createdAt: string;
 	/** Sorted by uci. */
 	moveEvals: MoveScore[];
+	/**
+	 * The Combination checks (004 `mirror.combination`); absent until they
+	 * exist, and in replicas stored before them.
+	 */
+	combination?: CombinationView;
 }
 
 /** One Game of the Player with what the device shows and drills of it. */
