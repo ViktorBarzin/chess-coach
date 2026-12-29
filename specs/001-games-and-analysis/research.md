@@ -4,9 +4,18 @@ Sources: `docs/research/engine-analysis.md`, `docs/research/game-data-sources.md
 
 ## R1. Search budget per position
 
-- **Decision**: 200,000 nodes per position, stored in `app_setting`, as Viktor decided. Before go-live, `engine/bench/recall.py` analyses 20 of Viktor's Games on a cluster node at 1,000,000 and 200,000 nodes and reports Mistake recall and extras (`outcome.mistake-recall`). If recall is under 95%, raise the setting; no code changes.
-- **Rationale**: the devvm measured 200k nodes at the same cost as depth 16, with 92% label agreement on one Game; there is no full-Game 1M reference yet (engine-analysis.md section 4). The same run gives the cluster's real nodes per second, which sets the Backfill estimate shown to Players.
-- **Alternatives considered**: depth limits (cost varies by position, and depth 12 missed a quarter of the blunders); 1M nodes (5 times the CPU).
+- **Decision**: two budgets in `app_setting`. A new Game is searched at `engine.deep_nodes`, 1,000,000 nodes per position; the Backfill and every other Game at `engine.nodes`, 200,000 (`analysis.deep-new-games`, docs/adr/0003). The Backfill redesign sets its own budget and recall target later.
+- **Rationale**: `engine/bench/recall.py` on Viktor's 8 newest Games, both colours, against a 1,000,000-node reference (104 Mistakes), 2026-12-29:
+
+  | Budget | Recall | Extra | Positions per second per core |
+  |---|---|---|---|
+  | 200,000 | 84.6% (88 of 104) | 10.6% (11) | 0.5 cluster, 0.28 devvm under full load |
+  | 500,000 | 87.5% (91 of 104) | 8.7% (9) | 0.13 devvm under full load |
+  | 700,000 | 92.3% (96 of 104) | 4.8% (5) | 0.11 devvm under full load |
+  | 1,000,000 | the reference | the reference | 0.1 cluster, 0.08 devvm under full load |
+
+  No budget below the reference met `outcome.new-game-mistake-recall` (at least 95% recall, at most 5% extra), so the new-Game budget is the reference itself. One Game of about 80 positions then takes 10 to 15 minutes on one cluster core. On a quiet devvm one 67-position Game took 485 s with `Threads=1` and 82 s with `Threads=4`.
+- **Alternatives considered**: depth limits (cost varies by position, and depth 12 missed a quarter of the blunders); 1,000,000 nodes for every Game (5 times the CPU, so a 300-Game Backfill misses `outcome.backfill-2h`); 700,000 nodes for new Games (92.3% recall misses the target); `Threads=4` for a new Game (6 times faster on one Game, but results vary run to run, R2).
 
 ## R2. Engine parallelism
 

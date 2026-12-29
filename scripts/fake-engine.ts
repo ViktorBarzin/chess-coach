@@ -46,6 +46,7 @@ interface ClaimedJob {
 	kind: "game" | "moves" | "position";
 	target: string;
 	player_id: string | null;
+	priority: number;
 }
 
 interface PositionRow {
@@ -172,13 +173,20 @@ async function finish(tx: SQL, jobId: string): Promise<void> {
 	await tx`select pg_notify('engine_done', ${jobId})`;
 }
 
-async function budget(sql: SQL): Promise<{ nodes: number; moveNodes: number }> {
+/** The budgets the worker would use; a priority-0 `game` job gets the new-Game one (contract/README.md). */
+async function budget(
+	sql: SQL,
+): Promise<{ nodes: number; deepNodes: number; moveNodes: number }> {
 	const rows = (await sql`
 		select key, value from app_setting
-		where key in ('engine.nodes', 'engine.move_nodes')
+		where key in ('engine.nodes', 'engine.deep_nodes', 'engine.move_nodes')
 	`) as { key: string; value: unknown }[];
 	const get = (key: string) => Number(rows.find((r) => r.key === key)?.value);
-	return { nodes: get("engine.nodes"), moveNodes: get("engine.move_nodes") };
+	return {
+		nodes: get("engine.nodes"),
+		deepNodes: get("engine.deep_nodes"),
+		moveNodes: get("engine.move_nodes"),
+	};
 }
 
 async function ownColour(
@@ -202,7 +210,7 @@ export async function runOnce(sql: SQL): Promise<boolean> {
 	const [job] = (await sql.unsafe(CLAIM_SQL, [cls.p])) as ClaimedJob[];
 	if (!job) return false;
 
-	const { nodes, moveNodes } = await budget(sql);
+	const { nodes, deepNodes, moveNodes } = await budget(sql);
 	if (job.kind === "position") {
 		const row = positionEval(job.target);
 		await sql.begin(async (tx) => {
@@ -244,7 +252,7 @@ export async function runOnce(sql: SQL): Promise<boolean> {
 				`;
 			await tx`
 				insert into analysis (game_id, state, nodes, engine_version, finished_at)
-				values (${gameId}, 'done', ${nodes}, ${ENGINE_VERSION}, now())
+				values (${gameId}, 'done', ${job.priority === 0 ? deepNodes : nodes}, ${ENGINE_VERSION}, now())
 				on conflict (game_id) do update set
 					state = 'done', nodes = excluded.nodes,
 					engine_version = excluded.engine_version, finished_at = now()

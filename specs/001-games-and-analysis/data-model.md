@@ -19,7 +19,7 @@ Postgres database `chess_coach`, schema in `src/server/db/schema.ts` (Drizzle). 
 | `engine_job` | `id` (uuid) | `kind` (`game`, `moves`, `position`), `target`, `player_id`, `priority` (0 to 4), `status` (`queued`, `running`, `done`, `failed`), `attempts` (claims), `handbacks` (claims handed back on SIGTERM, which do not count toward giving up), `heartbeat_at`, `created_at`, `finished_at` | Unique `(kind, target)` where `status = 'queued'`. |
 | `weakness_week` | `(player_id, week_start, candidate)` | `cost`, `games`, `thresholds` (jsonb), `picked` | Candidates: `opening`, `middlegame`, `endgame`, `rushed`, `time_trouble`, `missed_wins`. |
 | `log_entry` | `id` (uuid made on the device) | `player_id`, `seq` (bigserial, server order), `kind`, `made_at`, `device_id`, `payload` (jsonb), `received_at` | Append-only. 001 uses kind `setting` with payload `{key, value}`; keys `focus_override`, `target_rating.blitz`, `target_rating.rapid`, `time_zone`. 002 and 003 add kinds; 004 owns sync. |
-| `app_setting` | `key` | `value` (jsonb) | `engine.nodes`, `engine.move_nodes`, `weakness.rushed_s`, `weakness.time_trouble_share`, `weakness.winning_line`. |
+| `app_setting` | `key` | `value` (jsonb) | `engine.deep_nodes`, `engine.nodes`, `engine.move_nodes`, `weakness.rushed_s`, `weakness.time_trouble_share`, `weakness.winning_line`. |
 
 ## State transitions
 

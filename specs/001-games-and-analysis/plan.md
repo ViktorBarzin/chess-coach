@@ -65,9 +65,11 @@ Why the worker writes only evaluations: the Mistake threshold, the Weakness Area
 
 `engine_job.priority`: 0 new Game of an active Player that ended in the day before its import, 1 `moves` job of a priority-0 Game, 2 Backfill Game, 3 `moves` job of a Backfill Game, 4 Repertoire position (003). The claim query takes the lowest priority class with work. Inside classes 2 and 3 it takes the Player whose `linked_account.engine_turn_at` is oldest, then that Player's newest Game, and stamps `engine_turn_at = now()` in the same statement. That gives one Game per Player in turn, newest first (`queue.round-robin`). Running jobs beat every 15 seconds; a job with no beat for 2 minutes goes back to queued with `attempts + 1`; at `attempts = 2` it becomes `failed` and the worker logs an ERROR line, which reaches GlitchTip (`queue.gives-up`). Results are written in one transaction with the status change, so an interrupted Game leaves nothing behind (`queue.survives-restart`), and `derive` upserts by `(game_id, ply)`, so running it twice changes nothing.
 
-### Engine settings (`analysis.budget-config`)
+### Engine settings (`analysis.budget-config`, `analysis.deep-new-games`)
 
-`app_setting` rows `engine.nodes` (default 200000) and `engine.move_nodes` (default 100000, per legal move in a Mistake position) are read at each claim. Each `analysis` row stores the values used. Changing them needs no release.
+`app_setting` rows `engine.deep_nodes` (default 1000000, the new-Game budget), `engine.nodes` (default 200000, the fast budget) and `engine.move_nodes` (default 100000, per legal move in a Mistake position) are read at each claim. A `game` job of priority 0 is searched at `engine.deep_nodes`; every other `game` job and every `position` job at `engine.nodes`. The worker picks the budget from the claimed job's priority, the field the claim already orders by, so the new-Game rule lives in one place (`queue.new-games-first`) and a Backfill Game raised to priority 0 by an import check is searched deep too (docs/adr/0003). Each `analysis` row stores the value used. Changing them needs no release.
+
+At 1,000,000 nodes one new Game of about 80 positions takes one Stockfish process 10 to 15 minutes on the loaded cluster (0.1 positions per second), against 2 to 3 minutes at 200,000 (research.md R1).
 
 ### chess.com client (`import.*`)
 
@@ -169,6 +171,7 @@ drizzle/
 | US2.1, US2.4, US2.5 | `src/server/import.server.test.ts` | Bun, fake chess.com |
 | US2.2, US2.3 | `e2e/backfill-progress.spec.ts` | Playwright, fake engine |
 | US2.6, US2.7 | `src/server/import.server.test.ts` | Bun, fake clock |
+| US2.8 | `engine/tests/test_analyse.py` | pytest, real Stockfish |
 | US3.1 to US3.3 | `engine/tests/test_queue.py` | pytest against a test database |
 | US4.1 to US4.5 | `src/domain/mistakes.test.ts` | Bun, fixture evals |
 | US4.6 | `src/domain/weakness.test.ts` | Bun |
@@ -176,7 +179,7 @@ drizzle/
 | US6.1 to US6.3 | `e2e/progress.spec.ts` | Playwright |
 | US7.1 | `src/server/account.server.test.ts` | Bun |
 
-Outcomes: `outcome.mistake-recall` is measured by `engine/bench/recall.py` on a cluster node (research.md R1); `outcome.backfill-2h` and `outcome.first-game-10min` by a load run of 3 Players against the real engine before go-live; `outcome.chesscom-polite` and `outcome.new-game-30min` by Prometheus metrics `chess_coach_chesscom_requests_total{status}` and `chess_coach_analysis_lag_seconds`.
+Outcomes: `outcome.new-game-mistake-recall` is measured by `engine/bench/recall.py` on a cluster node (research.md R1); `outcome.backfill-2h` and `outcome.first-game-10min` by a load run of 3 Players against the real engine before go-live; `outcome.chesscom-polite` and `outcome.new-game-30min` by Prometheus metrics `chess_coach_chesscom_requests_total{status}` and `chess_coach_analysis_lag_seconds`.
 
 ## Complexity Tracking
 

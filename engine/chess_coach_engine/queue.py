@@ -36,10 +36,20 @@ class Job:
         return self.attempts - self.handbacks
 
 
+# queue.new-games-first: a new Game of an active Player; its `game` job gets the new-Game budget.
+NEW_GAME_PRIORITY = 0
+
+
 @dataclass(frozen=True)
 class Budgets:
-    nodes: int
-    move_nodes: int
+    nodes: int  # the fast budget: Backfill and other Games, Repertoire positions
+    move_nodes: int  # per legal move of a Mistake position
+    deep_nodes: int  # the new-Game budget (analysis.deep-new-games)
+
+    def game_nodes(self, job: Job) -> int:
+        """The budget of a `game` job, from the priority the claim ordered it by, so the
+        new-Game rule lives only where the job is queued (docs/adr/0003)."""
+        return self.deep_nodes if job.priority == NEW_GAME_PRIORITY else self.nodes
 
 
 @dataclass(frozen=True)
@@ -78,19 +88,25 @@ def claim(conn: Conn, sql: str) -> Job | None:
     return None
 
 
+BUDGET_KEYS = ("engine.nodes", "engine.move_nodes", "engine.deep_nodes")
+
+
 def budgets(conn: Conn) -> Budgets:
-    """engine.nodes and engine.move_nodes from app_setting, read before each claim. The defaults
-    are seeded by drizzle/0001_seed_app_settings.sql; a missing row is a broken deployment, so
-    this raises rather than falling back, as src/server/app-settings.server.ts does."""
+    """The engine.* budgets from app_setting, read before each claim. The defaults are seeded by
+    drizzle/0001_seed_app_settings.sql and 0008_seed_deep_nodes_setting.sql; a missing row is a
+    broken deployment, so this raises rather than falling back, as
+    src/server/app-settings.server.ts does."""
     rows = dict(
         conn.execute(
-            "SELECT key, value FROM app_setting WHERE key IN ('engine.nodes', 'engine.move_nodes')"
+            "SELECT key, value FROM app_setting WHERE key = ANY(%s)", (list(BUDGET_KEYS),)
         ).fetchall()
     )
-    for key in ("engine.nodes", "engine.move_nodes"):
+    for key in BUDGET_KEYS:
         if key not in rows:
             raise LookupError(f"app_setting {key} is missing")
-    return Budgets(int(rows["engine.nodes"]), int(rows["engine.move_nodes"]))
+    return Budgets(
+        int(rows["engine.nodes"]), int(rows["engine.move_nodes"]), int(rows["engine.deep_nodes"])
+    )
 
 
 def game_moves(conn: Conn, game_id: str) -> list[str]:

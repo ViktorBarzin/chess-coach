@@ -12,7 +12,7 @@ The worker writes only `engine_job`, `analysis`, `position_eval`, `move_eval`, `
 | `moves` | `<game.id>:<ply>` | `move_eval` for every legal move of that position, each searched for `engine.move_nodes`, with `nodes` the budget used | same transaction rule |
 | `position` | a position key: FEN without the move counters (003) | one `repertoire_eval` row (see "Position rows") | same transaction rule |
 
-Priorities: 0 new Game of an active Player, 1 `moves` job of a priority-0 Game, 2 Backfill Game, 3 `moves` job of a Backfill Game, 4 Repertoire position (003). The budgets are the `app_setting` rows `engine.nodes` and `engine.move_nodes`, read at each claim; the `analysis` row stores the values used.
+Priorities: 0 new Game of an active Player, 1 `moves` job of a priority-0 Game, 2 Backfill Game, 3 `moves` job of a Backfill Game, 4 Repertoire position (003). The budgets are the `app_setting` rows `engine.deep_nodes`, `engine.nodes` and `engine.move_nodes`, read at each claim. A `game` job of priority 0 is searched at `engine.deep_nodes`, every other `game` job at `engine.nodes` (`analysis.deep-new-games`); the `analysis` row stores the value used.
 
 ## Claim
 

@@ -1,7 +1,8 @@
-"""outcome.mistake-recall: does the default budget find the Mistakes a deeper search finds?
+"""outcome.new-game-mistake-recall: does a budget find the Mistakes a deeper search finds?
 
 Analyses the same Games at a reference budget (default 1,000,000 nodes) and at the candidate
-budget (default 200,000, the engine.nodes default), finds each Player's Mistakes with the lichess
+budget (default 200,000, the engine.nodes default; check a lower engine.deep_nodes with --nodes
+before setting it), finds each Player's Mistakes with the lichess
 rule, and reports recall (share of reference Mistakes the candidate also finds) and extras
 (candidate Mistakes the reference does not have, as a share of the reference count). The target
 is recall >= 95% and extras <= 5% (spec 001). It also reports positions per second at each

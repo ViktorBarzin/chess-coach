@@ -86,14 +86,16 @@ def fixture_evals(game_id: str) -> dict:
     return json.loads((FIXTURES / "evals" / f"{game_id}.json").read_text())
 
 
-def set_budgets(conn: Conn, nodes: int, move_nodes: int) -> None:
-    conn.execute(
-        "UPDATE app_setting SET value = to_jsonb(%s::int) WHERE key = 'engine.nodes'", (nodes,)
-    )
-    conn.execute(
-        "UPDATE app_setting SET value = to_jsonb(%s::int) WHERE key = 'engine.move_nodes'",
-        (move_nodes,),
-    )
+def set_budgets(conn: Conn, nodes: int, move_nodes: int, deep_nodes: int | None = None) -> None:
+    """The fast, `moves` and new-Game budgets; the new-Game budget is `nodes` unless given."""
+    for key, value in (
+        ("engine.nodes", nodes),
+        ("engine.move_nodes", move_nodes),
+        ("engine.deep_nodes", nodes if deep_nodes is None else deep_nodes),
+    ):
+        conn.execute(
+            "UPDATE app_setting SET value = to_jsonb(%s::int) WHERE key = %s", (value, key)
+        )
 
 
 def add_player(

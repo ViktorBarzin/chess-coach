@@ -115,3 +115,22 @@ def test_analysis_budget_config_reads_engine_nodes_at_each_claim_and_records_it(
     # The worker writes what the contract fixture says.
     assert position_rows(conn, first["id"]) == fixture_evals(first["id"])["positions"]
     assert len(position_rows(conn, second["id"])) == len(second["moves"]) + 1
+
+
+def test_001_us2_8_analysis_deep_new_games_a_new_game_is_searched_deep_and_a_backfill_game_fast(
+    conn, sql: str, engine
+) -> None:
+    add_player(conn, "p")
+    new, backfill = fixture_game("legals-mate"), fixture_game("scholars-mate")
+    for g in (new, backfill):
+        add_game(conn, g["id"], g["moves"])
+    add_job(conn, "game", new["id"], "p", 0)
+    add_job(conn, "game", backfill["id"], "p", 2)
+    set_budgets(conn, NODES, NODES, deep_nodes=30_000)
+
+    assert run_one(conn, engine, sql) is not None
+    assert run_one(conn, engine, sql) is not None
+
+    assert analysis_row(conn, new["id"]) == ("done", 30_000, "Stockfish 19")
+    assert analysis_row(conn, backfill["id"]) == ("done", NODES, "Stockfish 19")
+    assert position_rows(conn, backfill["id"]) == fixture_evals(backfill["id"])["positions"]

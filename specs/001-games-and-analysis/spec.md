@@ -53,6 +53,7 @@ After linking, chess-coach imports the Player's most recent 300 blitz and rapid 
 5. **US2.5** **Given** a Player with no blitz or rapid Games, **When** the Backfill runs, **Then** it ends at once and the Player is told that Mistake Drills will appear after their first blitz or rapid Game.
 6. **US2.6** **Given** an active Player whose Backfill is done, **When** they finish a new blitz or rapid Game on chess.com, **Then** the Game is imported and Analysed within 30 minutes with no action from them.
 7. **US2.7** **Given** a Player opens the app, **When** their last import check is older than 5 minutes, **Then** a check for new Games starts.
+8. **US2.8** **Given** a new Game of an active Player and a Backfill Game both waiting, **When** each is Analysed, **Then** the new Game is searched at the new-Game budget and the Backfill Game at the fast budget, and each Analysis records the budget it used.
 
 ---
 
@@ -184,7 +185,8 @@ A Player can delete their account and everything chess-coach holds about them.
 **Analysis**
 
 - **analysis.every-position**: Every position of every imported Game MUST be evaluated by the engine with a fixed search budget per position.
-- **analysis.budget-config**: The search budget MUST be a setting, default 200,000 nodes per position, changeable without a release; each Analysis records the budget it used.
+- **analysis.budget-config**: Each search budget MUST be a setting, changeable without a release; each Analysis records the budget it used.
+- **analysis.deep-new-games**: A new Game, one analysed first under `queue.new-games-first`, MUST be searched at the new-Game budget, default 1,000,000 nodes per position. Every other Game, Backfill Games included, MUST be searched at the fast budget, default 200,000 nodes per position. A Backfill Game that an import check finds as a new Game while it still waits is a new Game.
 - **analysis.best-line**: For every position the Analysis MUST keep the engine's best move and its continuation, at least 8 half-moves when the game allows.
 - **analysis.all-moves-in-mistakes**: For every Mistake position the Analysis MUST also keep the win chance after each legal move, so a Drill answer can be judged with no engine at hand.
 - **queue.new-games-first**: New Games of active Players MUST be analysed before any Backfill Game, oldest arrival first. A Game that ended more than a day before it was imported, such as one played while its account was set aside, is analysed with the Backfill Games.
@@ -241,7 +243,7 @@ A Player can delete their account and everything chess-coach holds about them.
 - **outcome.backfill-2h**: With one Player Backfilling, a 300-Game Backfill finishes within 2 hours.
 - **outcome.new-game-30min**: 95% of new Games of active Players are Analysed within 30 minutes of the Game ending.
 - **outcome.chesscom-polite**: Fewer than 1% of requests to chess.com in a week are refused, and none are made in parallel.
-- **outcome.mistake-recall**: On a reference set of 20 Games, the default search budget finds at least 95% of the Mistakes that a 1,000,000-node search finds, with at most 5% extra.
+- **outcome.new-game-mistake-recall**: On a reference set of 20 Games, the new-Game budget finds at least 95% of the Mistakes that a 1,000,000-node search finds, with at most 5% extra.
 - **outcome.no-lost-games**: Every Game in a Linked Account's import window ends Analysed or failed-and-reported; none stays waiting for more than 24 hours with the engine idle.
 
 ## Assumptions
@@ -253,4 +255,5 @@ A Player can delete their account and everything chess-coach holds about them.
 - chess.com Game data is public, so storing Games of usernames no Player currently links is acceptable. A Game and its Analysis are kept while any Player has it linked or set aside, and deleted when none does.
 - chess.com allows unlimited one-at-a-time requests (its Published-Data API page); no written per-app quota exists.
 - Sign-up needs iOS 16.4 or later because older iOS cannot show the captcha.
+- The fast budget has no recall target until the Backfill is redesigned. Measured on 8 Games, both colours, it finds 84.6% of the 1,000,000-node Mistakes with 10.6% extra (research.md R1).
 - The contact address sent to chess.com is a role address for the app, not a person's address.

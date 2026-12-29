@@ -47,8 +47,9 @@ def run_one(
     on_claim(job)
     try:
         if job.kind == "game":
-            evals = analyse_game(engine, queue.game_moves(conn, job.target), budgets.nodes)
-            queue.complete_game(conn, job, evals, budgets.nodes, engine_version(engine))
+            nodes = budgets.game_nodes(job)
+            evals = analyse_game(engine, queue.game_moves(conn, job.target), nodes)
+            queue.complete_game(conn, job, evals, nodes, engine_version(engine))
         elif job.kind == "moves":
             game_id, ply = queue.parse_moves_target(job.target)
             fen = fen_before(queue.game_moves(conn, game_id), ply)
