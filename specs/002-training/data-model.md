@@ -21,9 +21,14 @@ type AnswerPayload = {
   grade: "again" | "hard" | "good";
   rule: "none" | "rushed_wait" | "clock" | "playout";
   timedOut?: true;
+  wrongTry?: true;              // the first Try at some step was wrong (solve.first-try)
+  hints?: 1 | 2;                // the most Hint steps used at any step before the Answer was saved
+  shown?: true;                 // Show answer
   playout?: { moves: string[]; peakWin: number };
 };
 ```
+
+One Answer per showing of a Drill, saved when its grade is final (`answer.when-final`): `moves` holds the Player's moves up to that moment, so an Answer saved at a wrong first Try ends with that wrong move. The three new fields are optional, so Answers written before them parse unchanged; `grade` stays the only field the scheduler reads.
 
 ## Settings added (log kind `setting`)
 

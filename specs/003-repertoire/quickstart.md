@@ -20,9 +20,10 @@ DATABASE_URL=... bun run fake-engine                    # answers engine jobs, `
 
 1. `/repertoire`: a White and a Black tree; a corrected move carries its mark; an explorer reply ends after one Player answer (US1.1 to US1.5).
 2. Make two Opening Drills due, quoting each ID since position keys hold spaces: `DATABASE_URL=... bun run seed:repertoire -- --due "o:white:<key>:<uci>" --due "o:white:<key>:<uci>"`. Open `/session`: one line per due leaf, played from move 1, opponent moves at once (US2.1, US2.2).
-3. Play a wrong move: the Repertoire move is shown with the within-5-points note, and the line waits for it (US2.4).
-4. Replace a move, add a reply, remove a reply; with `bun run jobs` running, the build 10 s after each edit fills the tree below it, and a second `bun run seed:repertoire` rebuilds from the Games; the edits stay (US3.1 to US3.4).
-5. `bun run test` and `bun run test:e2e` pass.
+3. Play a wrong move: it is taken back with "Not your repertoire move. Try again." and the board stays; tap Hint twice, play the move; on a later move tap Show answer, then Reset: the line starts again from move 1 (US2.7 to US2.10).
+4. On `/repertoire`, open a named position, an unnamed side line below it and the start position: the name and ECO code, the inherited name, and none; the family's note; the main line with your next move highlighted (US5.1 to US5.4).
+5. Replace a move, add a reply, remove a reply; with `bun run jobs` running, the build 10 s after each edit fills the tree below it, and a second `bun run seed:repertoire` rebuilds from the Games; the edits stay (US3.1 to US3.4).
+6. `bun run test` and `bun run test:e2e` pass.
 
 ## Before go-live
 

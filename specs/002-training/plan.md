@@ -22,9 +22,9 @@ Training is built as pure functions in `src/domain/` that turn a Player's Drills
 
 **Project Type**: web application
 
-**Performance Goals**: Solve verdict within 500 ms of the move (`outcome.instant-verdict`); Session build under 50 ms for 2,000 Drills on a mid-range phone
+**Performance Goals**: verdict on each Try within 500 ms of the move (`outcome.instant-verdict`); Session build under 50 ms for 2,000 Drills on a mid-range phone
 
-**Constraints**: every rule that decides a verdict or a date runs identically on device and server; no network call between a move and its verdict
+**Constraints**: every rule that decides a verdict, a grade or a date runs identically on device and server; no network call between a move and its verdict
 
 **Scale/Scope**: about 1,500 Mistake Drills per Player after a Backfill; puzzle table of about 1 to 2 million rows after filtering
 
@@ -76,24 +76,43 @@ The plan is derived, never stored: due Drills as of the start of today, most ove
 
 ### Solve (`src/domain/solve.ts`)
 
-- Mistake Drill: `judge(moveEvals, played)` finds the best move's win chance and the played move's from the `move_eval` rows mirrored with the Drill; Solved when the gap is at most 5 points; grade `good` for the best move, `hard` for another Solving move, `again` otherwise (`solve.within-5-points`, `schedule.grades`).
-- Puzzle Drill: the Player must match each solution move; the app plays the replies; a mate in one on the last move also counts (`solve.puzzle-moves`).
-- After the verdict the board plays the stored best line (`position_eval.pv`) or the puzzle solution (`solve.shows-line`), then shows the move from the Game with a chess.com link (`drill.game-context`).
+Judging a move and grading a Drill are two steps. The judges say whether one Try is right; `gradeDrill` turns the whole attempt into the Answer's grade.
+
+- Mistake Drill: `judgeMistake(moveEvals, played)` finds the best move's win chance and the played move's from the `move_eval` rows mirrored with the Drill; the Try is right when the gap is at most 5 points, and `best` says whether it was the best move (`solve.within-5-points`).
+- Puzzle Drill: `judgePuzzleStep` checks one Try against the solution move of the current step; the app plays the replies; a mate in one on the last move also counts (`solve.puzzle-moves`).
+- `gradeDrill(attempt)` is pure, in `src/domain/solve.ts`:
+
+  ```ts
+  type Attempt = {
+    wrongTry: boolean;          // the first Try at some step was wrong
+    shown: boolean;             // Show answer
+    timedOut: boolean;          // Time Trouble clock at zero
+    hints: 0 | 1 | 2;           // the most Hint steps used at any step
+    best: boolean;              // every move found was the best or the solution's
+    playout?: "reached" | "failed";
+  };
+  function gradeDrill(a: Attempt): { solved: boolean; grade: Grade };
+  ```
+
+  `again` when `wrongTry`, `shown`, `timedOut` or `playout === "failed"`; else `hard` when `hints > 0` or not `best`; else `good` (`solve.first-try`, `schedule.grades-tries`). One table test covers every combination.
+- Drill player state (`src/client/drill-player/`): `{start, step, board, hints, wrongTry, shown, answered}`. A wrong Try is shown for one frame, then the board is set back to the position before it with "Not the best move. Try again." (`solve.wrong-try`). For a Puzzle Drill that is the position at the current step; the found moves stay. Hint step 1 highlights the from-square of the right move, step 2 adds the to-square; the right move is `position_eval.best` or the step's solution move; a new step clears the marks (`solve.hint`). Reset sets the board to `start` and `step` to 0 and clears the Hint marks; it keeps `hints` and `wrongTry` (`solve.reset`). Show answer sets `shown` (`solve.show-answer`).
+- The Answer is appended to the log once per showing, at the moment its grade is final: at the first wrong Try (`again`), at Show answer, at clock zero, or when the Drill is found, after the play-out for Missed Wins (`answer.one-per-showing`, `answer.when-final`). The Drill then counts as answered for the Session, so leaving and coming back cannot undo a wrong Try, but it stays on screen until the Player ends it and taps Next. Tries after the Answer is saved write nothing.
+- When the Drill ends (found, Show answer or clock zero), the board goes back to `start` and plays the stored best line (`position_eval.pv`) or the puzzle solution (`solve.line-on-end`), then shows the move from the Game with a chess.com link (`drill.game-context`). A wrong Try plays no line.
 
 ### Focus play rules (`src/client/drill-player/`)
 
 | Focus | Rule | Where |
 |---|---|---|
-| Rushed Moves | board takes no move for 5 s, countdown ring | `focus-rule.rushed-wait` |
-| Time Trouble | 10 s clock per move to find; at zero the Answer is `again` with `timedOut` | `focus-rule.time-trouble-clock` |
-| Missed Wins | after a Solving move whose resulting win chance is at or above the winning line, play-out against Stockfish lite in a Web Worker: engine replies at 300 ms per move, judged by the same engine at 100,000 nodes through `winChance`; Solved at 90% within 15 Player moves | `focus-rule.missed-wins-playout` |
+| Rushed Moves | board takes no move for 5 s, countdown ring; the wait starts again after each taken-back wrong Try and each Reset | `focus-rule.rushed-wait`, `focus-rule.rushed-each-try` |
+| Time Trouble | 10 s clock per move to find, kept across Tries, Hints and Resets; at zero the Answer is `again` with `timedOut` and the line plays | `focus-rule.time-trouble-clock`, `focus-rule.clock-across-tries` |
+| Missed Wins | after a Solving move (a right first Try, with or without a Hint) whose resulting win chance is at or above the winning line, play-out against Stockfish lite in a Web Worker: engine replies at 300 ms per move, judged by the same engine at 100,000 nodes through `winChance`; Solved at 90% within 15 Player moves | `focus-rule.missed-wins-playout` |
 | a game phase | Focus extras filtered by `phase` in `buildSession` | `focus-rule.phase-filter` |
 
 Rules apply to Mistake and Puzzle Drills only (`focus-rule.not-openings`). The rule in effect is part of the Answer.
 
 ### Answers
 
-An Answer is a `log_entry` of kind `answer` with payload `{drillId, moves, ms, solved, grade, rule, timedOut?, playout?: {moves, peakWin}}`, validated with zod where it enters the server (`answer.records`). Writing it on the device and sending it are 004's protocol; the rows are never updated (`answer.immutable`).
+An Answer is a `log_entry` of kind `answer` with payload `{drillId, moves, ms, solved, grade, rule, timedOut?, wrongTry?, hints?, shown?, playout?: {moves, peakWin}}`, validated with zod where it enters the server (`answer.records`). `wrongTry`, `hints` and `shown` are optional, so every Answer already in the log still parses; the server's strict schema learns them in the same release as the client that writes them. `ms` stays the time to the first Try, so `secondsPerDrill` keeps its meaning. Writing it on the device and sending it are 004's protocol; the rows are never updated (`answer.immutable`).
 
 ### Puzzles
 
@@ -152,9 +171,11 @@ Each test title starts with the spec number, the scenario ID and the requirement
 | Scenarios | Test file | Layer |
 |---|---|---|
 | US1.1, US1.6, US1.7, US1.8 | `src/domain/session.test.ts` | Bun, pure |
-| US1.2, US1.5 | `e2e/session.spec.ts` | Playwright, fixture Drills |
+| US1.2, US1.13 | `e2e/session.spec.ts` | Playwright, fixture Drills |
 | US1.3, US1.4 | `src/domain/solve.test.ts` | Bun, fixture `move_eval` sets including the 5.0 and 5.1 point edges |
-| US2.1, US2.2 | `e2e/focus-rules.spec.ts` | Playwright with `page.clock` |
+| US1.9 to US1.12 | `src/client/drill-player/drill-player.test.tsx` and `e2e/session.spec.ts` | happy-dom and Playwright, a fixture Mistake Drill and a three-move puzzle |
+| US1.14, US1.15 | `src/domain/solve.test.ts` (`gradeDrill` table) and `e2e/session.spec.ts` (reload after a wrong Try) | Bun and Playwright |
+| US2.1, US2.2, US2.7, US2.8 | `e2e/focus-rules.spec.ts` | Playwright with `page.clock` |
 | US2.3, US2.4 | `e2e/missed-wins.spec.ts` | Playwright, real Stockfish lite, fixture won positions |
 | US2.5, US2.6 | `src/domain/session.test.ts` | Bun |
 | US3.1 to US3.3 | `src/server/puzzles.server.test.ts` | Bun, 1,000-row fixture CSV |

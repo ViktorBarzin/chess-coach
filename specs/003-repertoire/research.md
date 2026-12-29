@@ -27,3 +27,16 @@
 
 - **Decision**: the branch ends after the Player's answer to an added reply.
 - **Rationale**: the decision bounds lines by move 12 or "until the Player's games stop reaching them"; an added reply is by definition a position the Player's Games did not reach. Recommended default, listed for Viktor.
+
+## R6. Opening names and ECO codes
+
+- **Decision**: lichess's openings list, `github.com/lichess-org/chess-openings`, files `a.tsv` to `e.tsv` copied verbatim from commit `48a8c0e` (2026-11-20) into `assets/chess-openings/`.
+- **Format** (read from the repo on 2026-12-29): one TSV file per ECO volume with the header `eco	name	pgn`; 3,865 entries in 149 families, about 395 KB together. Names read `Family: Variation, Subvariation`, in title case. The `dist/` build adds `uci` and `epd` columns but is not committed, so the app replays `pgn` itself with chess.js. Each name has a unique shortest line, and the README recommends naming a game by playing back until a named position is found, which is what `openingAt` does.
+- **Licence**: the README's Copyright section says the data set is in the public domain as a collection of facts, and that any copyright in its curation is released under the CC0 Public Domain Dedication. The repo has no separate LICENSE file. The app may store and serve it; `assets/chess-openings/COPYING` keeps the source, the commit and that statement.
+- **Alternatives considered**: the explorer's `opening` field (needs a request per position, and the page must work offline); the `chess-openings` npm packages (third-party copies of the same data with less clear provenance).
+
+## R7. Which families get a style note
+
+- **Decision**: about 60 notes, for the families that the Games stored in chess-coach reach most often, counted once by `scripts/rank-opening-families.ts` with `openingAt` over each Game's moves; when the stored Games name fewer than 60 families, the rest are taken in order of how many named lines each family has in the list. Variants named as their own family ("King's Gambit Accepted", "Blackmar-Diemer Gambit Declined") fold into the parent family's note. The ranking used is pasted here when the notes are written.
+- **Rationale**: Viktor asked for notes on about 60 main families, written once with no AI at run time. The Players' own Games are the best measure of which openings they meet; the line count of the list is a fallback that favours openings with deep theory.
+- **Alternatives considered**: a note for all 149 families (many are rare first moves such as the Amar or Grob Opening, which a Repertoire rarely reaches); notes per variation (about 3,900 texts, too many to write and keep right).

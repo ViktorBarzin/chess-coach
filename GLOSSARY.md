@@ -22,9 +22,13 @@
 
 **Focus**: the Weakness Area a Player trains extra for one week, picked as the area that cost the Player the most win chance per game over their last 100 Analysed Games. The Player can override it. The Focus also changes how Drills are played: Rushed Moves makes the Player wait 5 seconds before moving, Time Trouble puts Drills on a clock, Missed Wins makes the Player play the winning position out against the engine until the win is safe, and Game Phase only adds Drills from the weak phase.
 
-**Solve**: answering a Drill with any move that loses at most 5 points of win chance compared with the engine's best move. After each answer the Player sees the engine's best move and its continuation.
+**Solve**: finding a Drill's move on the first Try, with or without a Hint. For a Mistake Drill any move that loses at most 5 points of win chance compared with the engine's best move counts; a Puzzle Drill needs the puzzle's moves and an Opening Drill the Repertoire move. A move found only after a wrong Try, or shown with Show answer, does not Solve the Drill. When a Drill ends, the Player sees the engine's best move and its continuation.
 
-**Answer**: one attempt at a Drill, recorded with the move played, the time taken and whether it Solved the Drill. Answers are never changed or removed; each Drill's next date follows from its Answers.
+**Try**: one move the Player plays in search of the move a Drill asks for. A wrong Try is taken back at once and the Player can try again, but the Drill can no longer be Solved.
+
+**Hint**: help with the move a Drill asks for, in two steps: the first highlights the piece to move, the second also marks its target square. A Drill Solved after a Hint counts as Hard.
+
+**Answer**: the graded result of a Drill each time it is shown, or of one Player move each time a line is played, recorded with the moves played, the time taken and whether it Solved the Drill. It is saved as soon as its grade is final, so a wrong first Try counts even if the Player leaves. Answers are never changed or removed; each Drill's next date follows from its Answers.
 
 **Progress**: the Player's chess.com rating over time, each Weakness Area's cost over time, and an optional target rating the Player sets.
 

@@ -10,9 +10,23 @@ Adds to [001](../001-games-and-analysis/data-model.md) and [002](../002-training
 | `drill` (from 002) | `(player_id, id)` | kind `opening` rows, `area` null, `phase` `opening` | Added and retired after each build and each received edit; a Drill that comes back is un-retired with its first `added_at`. No Focus matches it. |
 | `log_entry` (from 001) | `id` | kind `repertoire_edit` | Payload in plan.md. |
 
+## Static data, shipped with the app
+
+| File | Holds | Notes |
+|---|---|---|
+| `assets/chess-openings/{a..e}.tsv` | lichess openings list: `eco`, `name`, `pgn` | Vendored verbatim, CC0, source and commit in `COPYING` beside it. |
+| `src/domain/openings/openings.gen.json` | `{ [positionKey]: [eco, name] }` | Made from the TSV files by `scripts/make-openings.ts`; committed; a test fails when it drifts. |
+| `src/domain/openings/notes.ts` | about 60 style notes by opening family, and the family folding table | Written once; no database table. |
+
+None of it is in Postgres or the sync log.
+
+## Answers of Opening Drills
+
+One Answer per Player move per line play, in 002's `AnswerPayload` with `rule: "none"`; `wrongTry`, `hints` and `shown` record a wrong first Try, the Hint steps and Show answer (`opening-drill.grades`).
+
 ## Derived, not stored
 
-The effective tree (`applyEdits`), Opening Drill IDs, the lines for a Session (`chooseLines`).
+The effective tree (`applyEdits`), Opening Drill IDs, the lines for a Session (`chooseLines`), the line to a position (`pathTo`), its opening name (`openingAt`) and its main line (`mainLine`).
 
 ## Edit slot rules
 

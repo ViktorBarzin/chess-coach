@@ -10,8 +10,10 @@
 | `buildSession(input)` | Drills, Answers, Focus, day, limits | ordered `SessionItem[]` | `session.*`, `focus-rule.phase-filter`, `firstrun.puzzle-session` |
 | `sessionInput(facts, day, opts)` | the TrainingView's Drills, Answers, Focus, limit, puzzles and rating; the day; seed and `more` | `buildSession`'s input | `session.time-budget`, `reminder.daily` |
 | `localDay(now, timeZone)` | instant, time zone | `{date, start, end}` | `session.daily` |
-| `judgeMistake(moveEvals, played, colour)` | stored win chances of every legal move | `{solved, grade, best}` | `solve.within-5-points`, `schedule.grades` |
-| `judgePuzzleStep(puzzle, step, played, position)` | puzzle, step index, move | `continue`, `solved`, `failed` | `solve.puzzle-moves` |
+| `judgeMistake(moveEvals, played, colour)` | stored win chances of every legal move | `{right, best}` for one Try | `solve.within-5-points` |
+| `judgePuzzleStep(puzzle, step, played, position)` | puzzle, step index, move | `continue`, `found`, `wrong` for one Try | `solve.puzzle-moves` |
+| `hintMove(drill, step)` | the Drill (stored best move or puzzle solution), step index | `{from, to}` of the move to find | `solve.hint` |
+| `gradeDrill(attempt)` | `{wrongTry, shown, timedOut, hints, best, playout?}` | `{solved, grade}` | `solve.first-try`, `schedule.grades-tries` |
 | `pickPuzzles(puzzles, candidate, rating, seen, n)` | puzzle infos | ordered IDs | `puzzle.match`, `puzzle.never-new-twice` |
 
 Rules:
