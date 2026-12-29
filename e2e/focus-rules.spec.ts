@@ -136,7 +136,9 @@ test("002 US2.7 focus-rule.rushed-each-try: with Rushed Moves the wait and count
 	await expect(page.getByTestId("drill-try-message")).toHaveText(
 		"Not the best move. Try again.",
 	);
-	await page.clock.runFor(100);
+	// Past the take-back and the board's 300 ms move animation, which runs on
+	// the paused page clock: until it ends, the moving piece covers the square.
+	await page.clock.runFor(400);
 	expect(await boardFen(page)).toBe(fen);
 	await expect(countdown).toHaveText("5");
 	await playMove(page, right);

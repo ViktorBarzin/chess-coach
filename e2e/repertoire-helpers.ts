@@ -10,7 +10,12 @@ import { type Browser, expect, type Page } from "@playwright/test";
 import { app } from "../src/app.config";
 import { collectErrors, linkFromHome, newPlayer } from "./fixtures";
 
-/** A Backfill of 60 Games, then a build that waits on the explorer and the engine. */
+/**
+ * A Backfill of 60 Games with their Mistake checks, then a build that waits
+ * on the explorer and the engine. One budget for both: the checks run before
+ * Backfill done (queue.mistakes-before-next-game), and the build's position
+ * jobs wait for them either way, so the split between the two moves.
+ */
 export const READY_MS = 240_000;
 
 /**
@@ -23,11 +28,12 @@ export async function openingPlayer(
 ): Promise<{ page: Page; playerId: string; errors: string[] }> {
 	const { page, playerId } = await newPlayer(browser, name, app.usersGroup);
 	const errors = collectErrors(page);
+	const deadline = Date.now() + READY_MS;
 	await linkFromHome(page, "openingplayer");
 	await expect(page.getByTestId("backfill")).toHaveAttribute(
 		"data-state",
 		"done",
-		{ timeout: READY_MS / 2 },
+		{ timeout: READY_MS },
 	);
 	await page.goto("/repertoire");
 	await expect
@@ -51,7 +57,7 @@ export async function openingPlayer(
 					Number((await tab.getAttribute("data-drills")) ?? "0");
 				return (await drills(white)) > 0 && (await drills(black)) > 0;
 			},
-			{ timeout: READY_MS / 2, intervals: [2_000] },
+			{ timeout: Math.max(deadline - Date.now(), 1), intervals: [2_000] },
 		)
 		.toBe(true);
 	return { page, playerId, errors };

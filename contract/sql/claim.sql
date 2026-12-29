@@ -5,7 +5,9 @@
 -- that Player's queued Mistake checks (`moves` jobs) before their next Game
 -- (queue.mistakes-before-next-game), each by newest Game first
 -- (backfill.newest-first, queue.round-robin); the same statement stamps that
--- Player's turn. A job with no Player (its Player left and no one else holds
+-- Player's turn. derive queues a Game's checks only after the Game finishes,
+-- so this claim may take the Player's next Game first and those checks run
+-- one Game late. A job with no Player (its Player left and no one else holds
 -- its Game) has no turn: it waits for every Player's work in its class. A
 -- claimed `game` job also sets its analysis row to running.
 WITH next AS (
