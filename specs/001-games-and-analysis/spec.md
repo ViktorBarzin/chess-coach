@@ -70,6 +70,7 @@ Several Players link accounts on the same day. A Player who is training sees the
 1. **US3.1** **Given** Backfills are running, **When** an active Player's new Game arrives, **Then** it is analysed before any further Backfill Game.
 2. **US3.2** **Given** three Players are Backfilling, **When** the engine takes the next Games, **Then** it takes one Game from each Player in turn, newest first within each Player.
 3. **US3.3** **Given** the analysis service stops in the middle of a Game, **When** it starts again, **Then** that Game is analysed again from its start and no Game is skipped or counted twice.
+4. **US3.4** **Given** two Players are Backfilling and one Player's Game has finished Analysis with Mistakes, **When** the engine takes that Player's next turn, **Then** it checks that Game's Mistakes before it analyses the Player's next Game, the other Player keeps their turn in between, and a new Game of an active Player still goes first.
 
 ---
 
@@ -191,6 +192,7 @@ A Player can delete their account and everything chess-coach holds about them.
 - **analysis.all-moves-in-mistakes**: For every Mistake position the Analysis MUST also keep the win chance after each legal move, so a Drill answer can be judged with no engine at hand.
 - **queue.new-games-first**: New Games of active Players MUST be analysed before any Backfill Game, oldest arrival first. A Game that ended more than a day before it was imported, such as one played while its account was set aside, is analysed with the Backfill Games.
 - **queue.round-robin**: Backfill Games MUST be analysed one Game at a time from each Backfilling Player in turn, newest first within each Player.
+- **queue.mistakes-before-next-game**: A Backfilling Player's queued Mistake checks, the search of every legal move in a Mistake position (`analysis.all-moves-in-mistakes`), MUST run before that Player's next Backfill Game. Each check takes one of that Player's turns under `queue.round-robin`, so the Mistakes of each Backfill Game become Drills while the Backfill continues, newest Game first.
 - **queue.survives-restart**: A Game whose Analysis was interrupted MUST be analysed again in full; no Game may be lost or produce Mistakes twice.
 - **queue.gives-up**: A Game whose Analysis fails twice MUST be marked failed and skipped, and the failure MUST be reported to the operator.
 
@@ -240,6 +242,7 @@ A Player can delete their account and everything chess-coach holds about them.
 
 - **outcome.signup-to-backfill-2min**: A new visitor can sign up, link their chess.com username and see the Backfill start in under 2 minutes.
 - **outcome.first-game-10min**: With 10 or fewer Players Backfilling, a new Player's newest Game is Analysed within 10 minutes of linking.
+- **outcome.first-drills-10min**: With 10 or fewer Players Backfilling, a new Player whose newest Games have Mistakes has their first Mistake Drills from their own Games ready within 10 minutes of linking.
 - **outcome.backfill-2h**: With one Player Backfilling, a 300-Game Backfill finishes within 2 hours.
 - **outcome.new-game-30min**: 95% of new Games of active Players are Analysed within 30 minutes of the Game ending.
 - **outcome.chesscom-polite**: Fewer than 1% of requests to chess.com in a week are refused, and none are made in parallel.

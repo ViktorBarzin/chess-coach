@@ -159,7 +159,7 @@ async function deriveGame(
 			.orderBy(asc(positionEval.ply));
 		const links = await linkers(tx, gameId);
 		const job = await gameJob(tx, gameId);
-		const movesPriority = job?.priority === 0 ? 1 : 3;
+		const movesPriority = job?.priority === 0 ? 1 : 2;
 
 		let unready = 0;
 		for (const colour of new Set(links.map((l) => l.colour))) {

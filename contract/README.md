@@ -12,14 +12,14 @@ The worker writes only `engine_job`, `analysis`, `position_eval`, `move_eval`, `
 | `moves` | `<game.id>:<ply>` | `move_eval` for every legal move of that position, each searched for `engine.move_nodes`, with `nodes` the budget used | same transaction rule |
 | `position` | a position key: FEN without the move counters (003) | one `repertoire_eval` row (see "Position rows") | same transaction rule |
 
-Priorities: 0 new Game of an active Player, 1 `moves` job of a priority-0 Game, 2 Backfill Game, 3 `moves` job of a Backfill Game, 4 Repertoire position (003). The budgets are the `app_setting` rows `engine.deep_nodes`, `engine.nodes` and `engine.move_nodes`, read at each claim. A `game` job of priority 0 is searched at `engine.deep_nodes`, every other `game` job at `engine.nodes` (`analysis.deep-new-games`); the `analysis` row stores the value used.
+Priorities: 0 new Game of an active Player, 1 `moves` job of a priority-0 Game, 2 Backfill Game and the `moves` jobs of a Backfill Game, 4 Repertoire position (003). Priority 3 is no longer queued: it held Backfill `moves` jobs until migration 0009 moved them to 2 (`queue.mistakes-before-next-game`). The budgets are the `app_setting` rows `engine.deep_nodes`, `engine.nodes` and `engine.move_nodes`, read at each claim. A `game` job of priority 0 is searched at `engine.deep_nodes`, every other `game` job at `engine.nodes` (`analysis.deep-new-games`); the `analysis` row stores the value used.
 
 ## Claim
 
 `sql/claim.sql`, with `$1` the lowest priority class that has queued work:
 
 - Classes 0 and 1 take the oldest job first.
-- Classes 2 and 3 take the Player whose active `linked_account.engine_turn_at` is oldest, a Player never served first, then that Player's newest Game by `game.end_time DESC` (`backfill.newest-first`). The same statement sets `engine_turn_at = now()` for that Player (`queue.round-robin`). A job with a null `player_id` has no turn and comes after every Player's jobs of its class: deleting an account first passes each of its jobs to another Player who holds the Game, so only jobs nobody holds are left null.
+- Class 2 takes the Player whose active `linked_account.engine_turn_at` is oldest, a Player never served first, then that Player's `moves` jobs before their `game` jobs (`queue.mistakes-before-next-game`), each by `game.end_time DESC` (`backfill.newest-first`). Each claimed job, a Game or a Mistake check, is one turn. The same statement sets `engine_turn_at = now()` for that Player (`queue.round-robin`). A job with a null `player_id` has no turn and comes after every Player's jobs of its class: deleting an account first passes each of its jobs to another Player who holds the Game, so only jobs nobody holds are left null.
 - The claim sets `status = 'running'`, `attempts + 1` and `heartbeat_at = now()`, and for kind `game` sets `analysis.state = 'running'`.
 - The worker runs the file as written, with `$1` bound by Postgres (psycopg `RawCursor`), from `CONTRACT_SQL_DIR` (default `contract/sql`; the image sets `/app/contract/sql`). `engine/tests/test_queue.py` checks the order.
 

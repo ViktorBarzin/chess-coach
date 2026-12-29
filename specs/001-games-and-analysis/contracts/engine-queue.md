@@ -13,18 +13,18 @@ Shared by the TypeScript app (writer of `game` jobs, reader of results) and the 
 ## Claim
 
 ```sql
--- class = lowest priority with queued work; round-robin inside classes 2 and 3
+-- class = lowest priority with queued work; round-robin inside class 2
 WITH next AS (
   SELECT j.id FROM engine_job j
   LEFT JOIN linked_account a ON a.player_id = j.player_id
   WHERE j.status = 'queued' AND j.priority = $class
-  ORDER BY a.engine_turn_at NULLS FIRST, j.created_at   -- Player order (classes 2, 3)
+  ORDER BY a.engine_turn_at NULLS FIRST, j.created_at   -- Player order (class 2)
   LIMIT 1 FOR UPDATE OF j SKIP LOCKED)
 UPDATE engine_job SET status = 'running', attempts = attempts + 1, heartbeat_at = now()
 FROM next WHERE engine_job.id = next.id RETURNING engine_job.*;
 ```
 
-Inside one Player, Backfill `game` jobs are ordered by `game.end_time DESC` (`backfill.newest-first`); classes 0 and 1 order by `created_at` only. The worker then sets `linked_account.engine_turn_at = now()` for that Player in the same transaction.
+Inside one Player, `moves` jobs come before `game` jobs (`queue.mistakes-before-next-game`), each ordered by `game.end_time DESC` (`backfill.newest-first`); classes 0 and 1 order by `created_at` only. The worker then sets `linked_account.engine_turn_at = now()` for that Player in the same transaction.
 
 ## Liveness
 

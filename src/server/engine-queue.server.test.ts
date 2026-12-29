@@ -98,9 +98,9 @@ describe.skipIf(!testDatabaseUrl)("engine queue, enqueue side", () => {
 		const { playerId, username } = await seedPlayer(t.db);
 		const gameId = await seedGame(t.db, { white: username, black: "x" });
 
-		await enqueueMovesAnalysis(t.db, { gameId, ply: 7, playerId, priority: 3 });
+		await enqueueMovesAnalysis(t.db, { gameId, ply: 7, playerId, priority: 2 });
 		await enqueueMovesAnalysis(t.db, { gameId, ply: 7, playerId, priority: 1 });
-		await enqueueMovesAnalysis(t.db, { gameId, ply: 7, playerId, priority: 3 });
+		await enqueueMovesAnalysis(t.db, { gameId, ply: 7, playerId, priority: 2 });
 
 		const rows = await jobs(`${gameId}:7`);
 		expect(rows).toHaveLength(1);
@@ -110,7 +110,7 @@ describe.skipIf(!testDatabaseUrl)("engine queue, enqueue side", () => {
 	test("analysis.all-moves-in-mistakes: a moves job that ran or failed is not queued again", async () => {
 		const { playerId, username } = await seedPlayer(t.db);
 		const gameId = await seedGame(t.db, { white: username, black: "x" });
-		await enqueueMovesAnalysis(t.db, { gameId, ply: 3, playerId, priority: 3 });
+		await enqueueMovesAnalysis(t.db, { gameId, ply: 3, playerId, priority: 2 });
 		await t.db
 			.update(engineJob)
 			.set({ status: "running" })
@@ -118,7 +118,7 @@ describe.skipIf(!testDatabaseUrl)("engine queue, enqueue side", () => {
 		await enqueueMovesAnalysis(t.db, { gameId, ply: 3, playerId, priority: 1 });
 		const rows = await jobs(`${gameId}:3`);
 		expect(rows).toHaveLength(1);
-		expect(rows[0]).toMatchObject({ status: "running", priority: 3 });
+		expect(rows[0]).toMatchObject({ status: "running", priority: 2 });
 	});
 
 	const AFTER_E4_C5 =

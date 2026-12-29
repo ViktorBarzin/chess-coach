@@ -14,7 +14,7 @@ import {
 	repertoireBase,
 } from "#/server/db/schema.server";
 
-import { drain, gameEvals } from "../../scripts/fake-engine";
+import { drain, gameEvals, runOnce } from "../../scripts/fake-engine";
 import { runDerive } from "./derive.server";
 import { enqueueGameAnalysis } from "./engine-queue.server";
 import {
@@ -228,8 +228,119 @@ describe.skipIf(!testDatabaseUrl)("derive", () => {
 		expect(freshJobs.length).toBeGreaterThan(0);
 		expect(backfillJobs.length).toBeGreaterThan(0);
 		expect(new Set(freshJobs.map((j) => j.priority))).toEqual(new Set([1]));
-		expect(new Set(backfillJobs.map((j) => j.priority))).toEqual(new Set([3]));
+		expect(new Set(backfillJobs.map((j) => j.priority))).toEqual(new Set([2]));
 	});
+
+	test("001 US3.4 queue.mistakes-before-next-game: a Backfill Game's Mistake checks run before that Player's next Game", async () => {
+		/** A Player playing White in two Backfill Games, `games` newest first. */
+		async function backfiller() {
+			const p = await seedPlayer(t.db);
+			const games: string[] = [];
+			for (const day of [1, 2]) {
+				const gameId = await seedGame(t.db, {
+					white: p.username,
+					black: "opp",
+					endTime: new Date(Date.UTC(2026, 11, day)),
+				});
+				await linkGame(t.db, { ...p, gameId, colour: "white" });
+				await enqueueGameAnalysis(t.db, {
+					gameId,
+					playerId: p.playerId,
+					priority: 2,
+				});
+				games.unshift(gameId);
+			}
+			return { ...p, games };
+		}
+		const a = await backfiller();
+		const b = await backfiller();
+
+		/** Run the engine's next claim, then derive, and name the job it ran. */
+		const done = new Set<string>();
+		async function step() {
+			expect(await runOnce(t.database.client)).toBe(true);
+			await derive();
+			const rows = await t.db
+				.select({
+					id: engineJob.id,
+					kind: engineJob.kind,
+					target: engineJob.target,
+					playerId: engineJob.playerId,
+				})
+				.from(engineJob)
+				.where(eq(engineJob.status, "done"));
+			const ran = rows.filter((r) => !done.has(r.id));
+			expect(ran).toHaveLength(1);
+			const [job] = ran;
+			if (!job) throw new Error("no job ran");
+			done.add(job.id);
+			return { ...job, gameId: job.target.split(":")[0] };
+		}
+
+		// Round-robin: each Player's newest Game, then the first Player's checks
+		// of it, not their next Game.
+		const first = await step();
+		const second = await step();
+		expect(first.kind).toBe("game");
+		expect(second.kind).toBe("game");
+		const [x, y] = first.playerId === a.playerId ? [a, b] : [b, a];
+		expect(first.gameId).toBe(x.games[0]);
+		expect(second.gameId).toBe(y.games[0]);
+		const third = await step();
+		expect(third).toMatchObject({
+			kind: "moves",
+			playerId: x.playerId,
+			gameId: x.games[0],
+		});
+
+		// queue.new-games-first: a new Game and its checks still go before the Backfill.
+		const fresh = await whiteGame(0);
+		expect(await step()).toMatchObject({ kind: "game", gameId: fresh.gameId });
+		const freshChecks = (await movesJobs(fresh.gameId)).length;
+		expect(freshChecks).toBeGreaterThan(0);
+		for (let i = 0; i < freshChecks; i += 1) {
+			expect(await step()).toMatchObject({
+				kind: "moves",
+				gameId: fresh.gameId,
+			});
+		}
+
+		// The rest of the Backfill: Players keep alternating while both have
+		// work, and every check of a Game runs before that Player's next Game.
+		const rest: Awaited<ReturnType<typeof step>>[] = [third];
+		while (
+			(
+				await t.db
+					.select()
+					.from(engineJob)
+					.where(eq(engineJob.status, "queued"))
+			).length > 0
+		) {
+			rest.push(await step());
+		}
+		for (const p of [x, y]) {
+			const own = rest.filter((j) => j.playerId === p.playerId);
+			const nextGame = own.findIndex((j) => j.kind === "game");
+			expect(nextGame).toBeGreaterThan(0);
+			expect(
+				own
+					.slice(0, nextGame)
+					.every((j) => j.kind === "moves" && j.gameId === p.games[0]),
+			).toBe(true);
+			expect(own[nextGame]?.gameId).toBe(p.games[1]);
+			expect(
+				own
+					.slice(nextGame + 1)
+					.every((j) => j.kind === "moves" && j.gameId === p.games[1]),
+			).toBe(true);
+		}
+		const lastOfShorter = Math.min(
+			...[x, y].map((p) => rest.map((j) => j.playerId).lastIndexOf(p.playerId)),
+		);
+		for (let i = 1; i <= lastOfShorter; i += 1) {
+			expect(rest[i]?.playerId).not.toBe(rest[i - 1]?.playerId);
+		}
+	}, 60_000);
 
 	test("progress.area-history: a Backfill whose Games are all analysed is done, fills past weeks and builds the Repertoire", async () => {
 		const p = await whiteGame(2);

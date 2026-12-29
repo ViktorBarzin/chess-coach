@@ -380,7 +380,7 @@ export const engineJob = pgTable(
 			() => player.id,
 			{ onDelete: "set null" },
 		),
-		/** 0 new Game, 1 its moves, 2 Backfill Game, 3 its moves, 4 Repertoire. */
+		/** 0 new Game, 1 its moves, 2 Backfill Game and its moves, 3 unused (Backfill moves before 0009), 4 Repertoire. */
 		priority: smallint("priority").notNull(),
 		status: text("status")
 			.$type<"queued" | "running" | "done" | "failed">()

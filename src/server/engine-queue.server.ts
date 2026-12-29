@@ -46,13 +46,15 @@ export async function enqueueGameAnalysis(
 
 /**
  * Queue every legal move of a Mistake position for evaluation: 1 when the
- * Game was a new Game (priority 0), 3 when it was a Backfill Game. Target
+ * Game was a new Game (priority 0), 2 when it was a Backfill Game, so the
+ * Mistake checks share the Player's Backfill turns and run before their next
+ * Game (`queue.mistakes-before-next-game`). Target
  * `<gameId>:<ply>`. A target that already ran, is running or failed gets no
  * second job.
  */
 export async function enqueueMovesAnalysis(
 	tx: Db | Tx,
-	job: { gameId: string; ply: number; playerId: string; priority: 1 | 3 },
+	job: { gameId: string; ply: number; playerId: string; priority: 1 | 2 },
 ): Promise<void> {
 	await insertJob(
 		tx,

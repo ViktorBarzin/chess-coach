@@ -1,5 +1,5 @@
 """The engine queue against a real Postgres: claim order, liveness and atomic results
-(contract/README.md; spec 001 queue.*, US3.1 to US3.3)."""
+(contract/README.md; spec 001 queue.*, US3.1 to US3.4)."""
 
 from __future__ import annotations
 
@@ -53,7 +53,7 @@ def test_001_us3_1_queue_new_games_first_new_game_of_an_active_player_goes_befor
         add_job(conn, "game", f"bf1-{i}", "backfiller-1", 2, created_s_ago=600)
         add_game(conn, f"bf2-{i}", SHORT, end_days_ago=10 + i)
         add_job(conn, "game", f"bf2-{i}", "backfiller-2", 2, created_s_ago=600)
-    add_job(conn, "moves", "bf1-0:1", "backfiller-1", 3, created_s_ago=900)
+    add_job(conn, "moves", "bf1-0:1", "backfiller-1", 2, created_s_ago=900)
     # Two new Games of the active Player arrive after the Backfills were queued, the second
     # first in end time but later in arrival: oldest arrival first.
     add_game(conn, "new-a", SHORT, end_days_ago=0.2)
@@ -65,8 +65,7 @@ def test_001_us3_1_queue_new_games_first_new_game_of_an_active_player_goes_befor
     order = claim_order(conn, sql)
 
     assert order[:3] == ["new-a", "new-b", "new-a:1"]
-    assert set(order[3:9]) == {f"bf{p}-{i}" for p in (1, 2) for i in range(3)}
-    assert order[9:] == ["bf1-0:1"]
+    assert set(order[3:]) == {f"bf{p}-{i}" for p in (1, 2) for i in range(3)} | {"bf1-0:1"}
 
 
 def test_001_us3_2_queue_round_robin_one_game_per_player_in_turn_newest_first(
@@ -123,10 +122,41 @@ def test_001_us3_2_queue_round_robin_a_job_with_no_player_waits_for_every_player
     for g, player, days in (("orphan", None, 0.5), ("a-1", "a", 1), ("a-2", "a", 2)):
         add_game(conn, g, SHORT, end_days_ago=days)
         add_job(conn, "game", g, player, 2, created_s_ago=10 if player is None else 0)
-    add_job(conn, "moves", "orphan:1", None, 3, created_s_ago=10)
-    add_job(conn, "moves", "a-1:1", "a", 3)
+    add_job(conn, "moves", "orphan:1", None, 2, created_s_ago=10)
+    add_job(conn, "moves", "a-1:1", "a", 2)
 
-    assert claim_order(conn, sql) == ["a-1", "a-2", "orphan", "a-1:1", "orphan:1"]
+    assert claim_order(conn, sql) == ["a-1:1", "a-1", "a-2", "orphan:1", "orphan"]
+
+
+def test_001_us3_4_queue_mistakes_before_next_game_checks_take_the_players_next_turns(
+    conn: Conn, sql: str
+) -> None:
+    """A Backfilling Player's queued Mistake checks go before their next Game, newest Game
+    first, each on one of that Player's turns; a new Game and its checks still go first."""
+    for p in ("a", "b", "active"):
+        add_player(conn, p)
+    for g, days in (("a-10", 10), ("a-20", 20), ("a-30", 30), ("a-40", 40)):
+        add_game(conn, g, SHORT, end_days_ago=days)
+    for g, days in (("b-10", 10), ("b-20", 20)):
+        add_game(conn, g, SHORT, end_days_ago=days)
+        add_job(conn, "game", g, "b", 2, created_s_ago=600)
+    add_job(conn, "game", "a-20", "a", 2, created_s_ago=600)
+    add_job(conn, "game", "a-30", "a", 2, created_s_ago=600)
+    # a-10 is analysed and found two Mistakes; a-40, analysed long ago, gained a Mistake of
+    # a side linked since. Both are checked before a's next Game, newest Game first.
+    add_job(conn, "moves", "a-40:1", "a", 2, created_s_ago=60)
+    add_job(conn, "moves", "a-10:3", "a", 2, created_s_ago=30)
+    add_job(conn, "moves", "a-10:1", "a", 2, created_s_ago=31)
+    add_game(conn, "new-1", SHORT, end_days_ago=0.1)
+    add_job(conn, "game", "new-1", "active", 0)
+    add_job(conn, "moves", "new-1:1", "active", 1)
+
+    assert claim_order(conn, sql) == [
+        "new-1", "new-1:1",
+        "a-10:1", "b-10",
+        "a-10:3", "b-20",
+        "a-40:1", "a-20", "a-30",
+    ]  # fmt: skip
 
 
 def test_queue_claim_sets_running_attempts_heartbeat_and_analysis_state(
