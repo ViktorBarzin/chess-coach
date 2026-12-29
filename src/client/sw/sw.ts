@@ -4,16 +4,18 @@
  *
  * Offline (spec 004, `offline.cold-start`, `mirror.engine`): the app shell,
  * every hashed build file, the piece images and the engine are precached,
- * and the shell answers every navigation but the ones in
- * NAVIGATION_DENYLIST. The server renders every page as the same
- * client-only shell (TSS_SHELL in vite.config.ts), so one copy boots any
+ * and the shell answers every navigation `servesShell` accepts. The server
+ * renders every page as the same client-only shell (TSS_SHELL in
+ * vite.config.ts), so one copy boots any
  * route; the app then renders from its IndexedDB replica. No API response
  * is cached here: data comes only from IndexedDB.
  *
- * Updates: no skipWaiting. A new worker waits until every window of the old
- * one is closed, so the version in use keeps working offline and the new
- * one takes over at the next launch (spec 004 edge case). Its precache is
- * a new cache; cleanupOutdatedCaches drops the old one only once it runs.
+ * Updates: a new worker waits until every window of the old one is closed,
+ * so the version in use keeps working offline and the new one takes over at
+ * the next launch (spec 004 edge case). It skips waiting only when the
+ * Player taps "Update now" (SKIP_WAITING from src/client/pwa.ts). Its
+ * precache is a new cache; cleanupOutdatedCaches drops the old one only
+ * once it runs.
  *
  * Reminders (002, contracts/push.md): shows the daily reminder push and
  * opens its page on a tap.
@@ -24,9 +26,9 @@ import {
 	matchPrecache,
 	precacheAndRoute,
 } from "workbox-precaching";
-import { NavigationRoute, registerRoute } from "workbox-routing";
+import { registerRoute } from "workbox-routing";
 
-import { NAVIGATION_DENYLIST, SHELL_URL } from "./precache";
+import { SHELL_URL, SKIP_WAITING, servesShell } from "./precache";
 
 /** The slice of ServiceWorkerGlobalScope used here (the DOM lib lacks it). */
 interface ExtendableEventLike extends Event {
@@ -43,8 +45,12 @@ interface WindowClientLike {
 	focus(): Promise<WindowClientLike>;
 	navigate(url: string): Promise<WindowClientLike | null>;
 }
+interface MessageEventLike extends Event {
+	data: unknown;
+}
 declare const self: {
 	__WB_MANIFEST: Array<{ url: string; revision: string | null }>;
+	skipWaiting(): Promise<void>;
 	location: Location;
 	registration: ServiceWorkerRegistration;
 	clients: {
@@ -63,6 +69,10 @@ declare const self: {
 		type: "notificationclick",
 		listener: (event: NotificationEventLike) => void,
 	): void;
+	addEventListener(
+		type: "message",
+		listener: (event: MessageEventLike) => void,
+	): void;
 };
 
 cleanupOutdatedCaches();
@@ -73,13 +83,20 @@ async function appShell(): Promise<Response> {
 }
 
 registerRoute(
-	new NavigationRoute(appShell, { denylist: [...NAVIGATION_DENYLIST] }),
+	({ request, url }) =>
+		request.mode === "navigate" && servesShell(url.pathname),
+	appShell,
 );
+
+// The Player tapped "Update now" (src/client/pwa.ts applyUpdate).
+self.addEventListener("message", (event) => {
+	if (event.data === SKIP_WAITING) void self.skipWaiting();
+});
 
 // Take control of open tabs once active, so the tab that turned reminders on
 // can be navigated from a notification tap without a reload first. This
 // does not hurry an update: an updated worker activates only after every
-// window of the old one is gone.
+// window of the old one is gone, or when the Player taps Update now.
 clientsClaim();
 
 self.addEventListener("push", (event) => {

@@ -152,7 +152,6 @@ export function useTrainingSession() {
 	const [given, setGiven] = useState(0);
 	/** The save of the latest Answer on the board shown now. */
 	const [save, setSave] = useState<SaveState | null>(null);
-	const [saveFailed, setSaveFailed] = useState(false);
 	const [more, askMore] = useMore();
 	const [playing, setPlaying] = useState(false);
 	const [current, setCurrent] = useState<ItemKey | null>(null);
@@ -285,7 +284,6 @@ export function useTrainingSession() {
 				},
 				(error: unknown) => {
 					console.error("session: an Answer was not stored", error);
-					setSaveFailed(true);
 					setSave((s) => saveStateOf(s, attempt, "failed"));
 				},
 			);
@@ -404,7 +402,8 @@ export function useTrainingSession() {
 		onSkip,
 		retryBoards: prefetch.refetch,
 		askForMore,
-		saveFailed,
+		/** The latest Answer on this board could not be stored on the device. */
+		saveFailed: save?.state === "failed",
 		/** The latest Answer on this board: shown as saved only once on disk. */
 		saved: save?.state === "saved",
 	};

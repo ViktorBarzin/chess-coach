@@ -1,10 +1,14 @@
 /// <reference types="vite-plugin-pwa/vanillajs" />
 /**
  * The app-shell worker on the page side: registration, whether it holds the
- * whole precache, lasting storage, and the iPhone home-screen facts that
+ * whole precache, and the iPhone home-screen facts that
  * Ready Offline needs (src/client/ready.ts).
  */
-import { PRECACHE_CACHE_PREFIX, REQUIRED_PRECACHE } from "#/client/sw/precache";
+import {
+	PRECACHE_CACHE_PREFIX,
+	REQUIRED_PRECACHE,
+	SKIP_WAITING,
+} from "#/client/sw/precache";
 
 /** An installed app may stay open for days; look for a new version this often. */
 export const WORKER_UPDATE_INTERVAL_MS = 60 * 60 * 1000;
@@ -14,9 +18,9 @@ let registering: Promise<ServiceWorkerRegistration | null> | null = null;
 /**
  * Registers /sw.js once per page and resolves with its registration, or null
  * where there is no service worker (an old browser, a private window) or
- * registration fails. The new worker never skips waiting: an update found
- * while the app is open takes over at the next launch. Checks for an update
- * hourly and whenever the app comes back to the screen.
+ * registration fails. An update found while the app is open takes over at
+ * the next launch, or when the Player taps "Update now" (applyUpdate).
+ * Checks for an update hourly and whenever the app comes back to the screen.
  */
 export function registerAppWorker(): Promise<ServiceWorkerRegistration | null> {
 	if (registering) return registering;
@@ -46,6 +50,41 @@ function scheduleUpdates(registration: ServiceWorkerRegistration): void {
 	document.addEventListener("visibilitychange", () => {
 		if (document.visibilityState === "visible" && navigator.onLine) check();
 	});
+}
+
+/**
+ * Resolves true once a new version of the app waits to take over, and
+ * looks for one first. Resolves false where there is none, or no worker.
+ */
+export async function updateWaiting(): Promise<boolean> {
+	const registration = await registerAppWorker();
+	if (!registration) return false;
+	await registration.update().catch(() => {});
+	if (registration.waiting) return true;
+	const installing = registration.installing;
+	if (!installing) return false;
+	return new Promise((resolve) => {
+		installing.addEventListener("statechange", () => {
+			if (installing.state === "installed") resolve(true);
+			if (installing.state === "redundant") resolve(false);
+		});
+	});
+}
+
+/**
+ * The Player asked for the new version now: the waiting worker takes over
+ * and the page reloads under it. Nothing happens without a waiting worker.
+ */
+export async function applyUpdate(): Promise<void> {
+	const registration = await registerAppWorker();
+	const waiting = registration?.waiting;
+	if (!waiting) return;
+	navigator.serviceWorker.addEventListener(
+		"controllerchange",
+		() => window.location.reload(),
+		{ once: true },
+	);
+	waiting.postMessage(SKIP_WAITING);
 }
 
 /** The worker side of Ready Offline. */
@@ -83,18 +122,6 @@ export async function precacheHolds(storage: CacheStorage): Promise<boolean> {
 		if (REQUIRED_PRECACHE.every((path) => paths.has(path))) return true;
 	}
 	return false;
-}
-
-/**
- * Asks the browser for lasting storage (`mirror.lasting-storage`) and says
- * whether it is granted; null where the browser has no such API. Asking
- * again is harmless: a browser that already decided answers the same.
- */
-export async function askLastingStorage(): Promise<boolean | null> {
-	const storage = typeof navigator === "undefined" ? null : navigator.storage;
-	if (!storage?.persist || !storage.persisted) return null;
-	if (await storage.persisted()) return true;
-	return storage.persist().catch(() => false);
 }
 
 /** An iPhone or iPad, including an iPad that reports itself as a Mac. */

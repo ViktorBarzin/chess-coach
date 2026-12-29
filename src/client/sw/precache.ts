@@ -72,5 +72,8 @@ export function servesShell(pathname: string): boolean {
 	return !NAVIGATION_DENYLIST.some((pattern) => pattern.test(pathname));
 }
 
+/** The message that tells a waiting worker to take over now. */
+export const SKIP_WAITING = "SKIP_WAITING";
+
 /** Workbox's precache cache names start with this. */
 export const PRECACHE_CACHE_PREFIX = "workbox-precache";

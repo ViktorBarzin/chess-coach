@@ -333,6 +333,10 @@ describe("device store", () => {
 		const second = await tab1.snapshot();
 		expect(second).not.toBe(first);
 		expect(second.log).toHaveLength(1);
+		// Queries that ask at the same time after a write share one read.
+		await tab2.appendLog(entry());
+		const [a, b] = await Promise.all([tab1.snapshot(), tab1.snapshot()]);
+		expect(a).toBe(b);
 	});
 
 	test("004 mirror.puzzle-reserve: reserveNeeds evicts puzzles off the rating band or already a Drill, and needs the rest up to 200", async () => {
@@ -362,11 +366,11 @@ describe("device store", () => {
 				],
 			}),
 		);
-		const needs = await s.reserveNeeds(1500);
+		const { have, needs } = await s.reserveNeeds(1500);
+		expect(have).toEqual(["a"]);
 		const endgame = needs.find((x) => x.candidate === "endgame");
 		expect(endgame).toEqual({
 			candidate: "endgame",
-			have: ["a"],
 			need: 199,
 			exhausted: false,
 		});
@@ -375,13 +379,13 @@ describe("device store", () => {
 
 		await s.addReserve("endgame", [], true);
 		expect(
-			(await s.reserveNeeds(1500)).find((x) => x.candidate === "endgame")
+			(await s.reserveNeeds(1500)).needs.find((x) => x.candidate === "endgame")
 				?.exhausted,
 		).toBe(true);
 		// Ready Offline reads the run-out candidates from the snapshot.
 		expect((await s.snapshot()).reserveExhausted).toEqual(["endgame"]);
 		expect(
-			(await s.reserveNeeds(1600)).find((x) => x.candidate === "endgame")
+			(await s.reserveNeeds(1600)).needs.find((x) => x.candidate === "endgame")
 				?.exhausted,
 		).toBe(false);
 		expect((await s.snapshot()).reserveExhausted).toEqual([]);

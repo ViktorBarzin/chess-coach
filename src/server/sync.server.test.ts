@@ -49,6 +49,7 @@ import {
 	playerGame,
 	puzzle,
 	syncTombstone,
+	weaknessWeek,
 } from "#/server/db/schema.server";
 import type { Db } from "#/server/db.server";
 import { deleteAccount } from "./account.server";
@@ -321,6 +322,26 @@ describe.skipIf(!testDatabaseUrl)("sync.server", () => {
 		expect(ok).toEqual({ kind: "ok", stored: [good.id] });
 	});
 
+	test("004 settings.logged reminder.off: a reminder time moved on a device is refused once no subscription is left, so reminders never show on with nothing to send them", async () => {
+		const p = await trainedPlayer();
+		const send = recordingDeps(t.db).send;
+		const moved = wire("setting", { key: "reminder_time", value: "08:00" });
+		const refused = await pushEntries(t.db, p.playerId, [moved], send);
+		expect(refused.kind).toBe("invalid");
+		expect(await t.db.select().from(logEntry)).toEqual([]);
+
+		await t.db.insert(schema.pushSubscription).values({
+			endpoint: "https://push.example/1",
+			playerId: p.playerId,
+			p256dh: "k",
+			auth: "a",
+		});
+		expect(await pushEntries(t.db, p.playerId, [moved], send)).toEqual({
+			kind: "ok",
+			stored: [moved.id],
+		});
+	});
+
 	test("004 log.merge-by-id: an entry of an unknown format version answers upgrade and stores nothing", async () => {
 		const p = await trainedPlayer();
 		const result = await pushEntries(
@@ -527,6 +548,51 @@ describe.skipIf(!testDatabaseUrl)("sync.server", () => {
 		expect(
 			changes.find((c) => c.table === "player_game" && c.key === p.gameId),
 		).toMatchObject({ deleted: true });
+	});
+
+	test("004 replay.same-everywhere: weeks the rebuild does not write again leave the device as tombstones", async () => {
+		const p = await trainedPlayer();
+		const thresholds = {
+			rushedS: { blitz: 3, rapid: 10 },
+			timeTroubleShare: 0.1,
+			winningLine: 0.8,
+		};
+		const week = (weekStart: string, cost: number) => ({
+			playerId: p.playerId,
+			weekStart,
+			candidate: "endgame" as const,
+			cost,
+			games: 3,
+			thresholds,
+			picked: false,
+		});
+		await t.db
+			.insert(weaknessWeek)
+			.values([
+				week("2026-12-07", 1),
+				week("2026-12-14", 2),
+				week("2026-12-21", 3),
+			]);
+		const start = await pullAll(t.db, p.playerId, 0);
+
+		// As rebuildWeeks does: drop every week, write a smaller set again.
+		await t.db.transaction(async (tx) => {
+			await tx
+				.delete(weaknessWeek)
+				.where(eq(weaknessWeek.playerId, p.playerId));
+			await tx.insert(weaknessWeek).values(week("2026-12-21", 4));
+		});
+		const next = await pullAll(t.db, p.playerId, start.cursor);
+
+		// The device folds every change by key, newest seq winning.
+		const device = new Map<string, number>();
+		for (const c of [...changesOf(start.pages), ...changesOf(next.pages)]
+			.filter((c) => c.table === "weakness_week")
+			.sort((a, b) => a.seq - b.seq)) {
+			if ("deleted" in c) device.delete(c.key);
+			else device.set(c.key, (c.row as { cost: number }).cost);
+		}
+		expect([...device]).toEqual([["2026-12-21:endgame", 4]]);
 	});
 
 	test("004 log.append-only: deleting the account removes its tombstones with the rest of its data", async () => {

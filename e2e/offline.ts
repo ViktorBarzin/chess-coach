@@ -27,6 +27,7 @@ import {
 	FIXTURE_PUZZLES,
 	freshEmail,
 	playerTurn,
+	playLine,
 	playMove,
 	someMove,
 } from "./fixtures";
@@ -295,20 +296,6 @@ export async function nextItem(page: Page): Promise<void> {
 	await expect.poll(() => itemKey(page)).not.toBe(before);
 }
 
-/** Play an Opening line's Player moves to its end, as the Repertoire gives them. */
-async function playLine(page: Page): Promise<void> {
-	const line = page.getByTestId("line-player");
-	const moves = ((await line.getAttribute("data-line")) ?? "").split(" ");
-	const colour =
-		(await page.getByTestId("drill-board").getAttribute("data-orientation")) ??
-		"white";
-	for (let i = colour === "white" ? 0 : 1; i < moves.length; i += 2) {
-		await playerTurn(page, colour);
-		await playMove(page, moves[i] ?? "");
-	}
-	await expect(page.getByTestId("drill-next")).toBeVisible();
-}
-
 const VALUE: Record<string, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
 const uci = (m: Move) => m.from + m.to + (m.promotion ?? "");
 
@@ -376,8 +363,11 @@ export async function playMissedWin(page: Page, best: string): Promise<string> {
 /**
  * Answer what is on the board and wait for its verdict, without moving on:
  * an Opening line to its end with the Repertoire moves, a fixture puzzle
- * with its solution, anything else with a legal move (a play-out is
- * stopped). Returns the Drill ID and kind.
+ * with its solution, anything else with legal moves (a play-out is
+ * stopped). The seeded Players' puzzles are real lichess ones of several
+ * moves, and a legal move picked blind is sometimes the right one: the
+ * puzzle then goes on, so this keeps moving until the verdict comes.
+ * Returns the Drill ID and kind.
  */
 export async function answerCurrent(
 	page: Page,
@@ -394,11 +384,48 @@ export async function answerCurrent(
 			await playerTurn(page);
 			await playMove(page, puzzle.moves[i] ?? "");
 		}
-	} else {
-		await playMove(page, someMove(await playerTurn(page)));
 	}
 	const verdict = page.getByTestId("drill-verdict");
 	const stop = page.getByTestId("drill-playout-stop");
+	if (!puzzle) {
+		const board = page.getByTestId("drill-board");
+		const side =
+			(await board.getAttribute("data-orientation")) === "black" ? "b" : "w";
+		for (let made = 0; ; made++) {
+			if (made > 20) throw new Error(`no verdict after ${made} moves on ${id}`);
+			const before = await playerTurn(page);
+			const move = someMove(before);
+			await playMove(page, move);
+			const mine = new Chess(before);
+			mine.move({
+				from: move.slice(0, 2),
+				to: move.slice(2, 4),
+				promotion: move[4],
+			});
+			let state = "";
+			await expect
+				.poll(
+					async () => {
+						if ((await verdict.isVisible()) || (await stop.isVisible()))
+							state = "answered";
+						else {
+							// The puzzle answered the right move with its reply.
+							const fen = (await board.getAttribute("data-fen")) ?? "";
+							state =
+								fen !== before &&
+								fen !== mine.fen() &&
+								fen.split(" ")[1] === side
+									? "again"
+									: "";
+						}
+						return state;
+					},
+					{ timeout: ENGINE_MS },
+				)
+				.not.toBe("");
+			if (state === "answered") break;
+		}
+	}
 	await expect(verdict.or(stop)).toBeVisible({ timeout: ENGINE_MS });
 	if (await stop.isVisible()) await stop.click();
 	await expect(verdict).toBeVisible();

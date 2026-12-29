@@ -184,6 +184,24 @@ describe("SyncProvider", () => {
 		await waitFor(() => expect(ref.api?.heard).toBe(false));
 	});
 
+	test("004 US3.3 mirror.automatic: a tab without SYNC_LOCK keeps what it heard until the syncing tab finishes its pass", async () => {
+		heldByOtherTab = true;
+		const { ref, client } = mount();
+		await waitFor(() => expect(ref.api?.status.state).toBe("idle"));
+		await act(async () => {
+			void client.invalidateQueries({ queryKey: ["sync"] });
+		});
+		await waitFor(() => expect(ref.api?.heard).toBe(true));
+		// Its own refetch only re-reads the counts; the other tab's pull is
+		// still to come.
+		await new Promise((r) => setTimeout(r, 100));
+		expect(ref.api?.heard).toBe(true);
+		const tab = new BroadcastChannel("chess-coach-player-1");
+		tab.postMessage({ type: "synced" });
+		await waitFor(() => expect(ref.api?.heard).toBe(false));
+		tab.close();
+	});
+
 	test("004 a tab that does not hold SYNC_LOCK does not sync and still counts its unsent entries", async () => {
 		heldByOtherTab = true;
 		await store.appendLog({

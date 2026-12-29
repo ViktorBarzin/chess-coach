@@ -38,7 +38,11 @@ function items(input: ReadinessInput): ReadyItem[] {
 
 describe("readiness", () => {
 	test("004 US3.1 ready.indicator: a device holding everything is Ready Offline", () => {
-		expect(readiness(complete())).toEqual({ ready: true, missing: [] });
+		expect(readiness(complete())).toEqual({
+			ready: true,
+			missing: [],
+			warnings: [],
+		});
 	});
 
 	test("004 US3.2 ready.indicator: a fresh device lists every item with progress", () => {
@@ -60,7 +64,6 @@ describe("readiness", () => {
 			"app",
 			"data",
 			"puzzles",
-			"storage",
 			"home_screen",
 		]);
 		expect(result.missing.find((m) => m.item === "data")?.progress).toBe(0);
@@ -123,15 +126,16 @@ describe("readiness", () => {
 		expect(items(complete({ reserve: oneMissing }))).toEqual(["puzzles"]);
 	});
 
-	test("mirror.lasting-storage: refused lasting storage is not ready and says so", () => {
+	test("mirror.lasting-storage: refused lasting storage warns but stays ready", () => {
 		const refused = readiness(complete({ persisted: false }));
-		expect(refused.ready).toBe(false);
-		expect(refused.missing).toEqual([
+		expect(refused.ready).toBe(true);
+		expect(refused.missing).toEqual([]);
+		expect(refused.warnings).toEqual([
 			{ item: "storage", detail: STORAGE_REFUSED, progress: null },
 		]);
-		const unknown = readiness(complete({ persisted: null })).missing[0];
-		expect(unknown?.item).toBe("storage");
-		expect(unknown?.detail).not.toBe(STORAGE_REFUSED);
+		const unknown = readiness(complete({ persisted: null }));
+		expect(unknown.ready).toBe(true);
+		expect(unknown.warnings).toEqual([]);
 	});
 
 	test("ready.ios-home-screen: an iPhone in a browser tab is never ready, and says why", () => {

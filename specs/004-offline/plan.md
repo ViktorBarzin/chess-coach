@@ -95,7 +95,7 @@ device                                        server
 
 - `vite-plugin-pwa` injectManifest with a hand-written worker, as `~/code/tasks`: precache the app shell, JS, CSS, piece images and the Stockfish lite files (`mirror.engine`); every navigation answers with the precached shell; the app runs in SPA shell mode (`TSS_SHELL`), so any route starts offline (`offline.cold-start`).
 - No API response is cached by the worker; data comes only from IndexedDB.
-- A new worker waits until the next launch online; IndexedDB upgrades are additive migrations keyed by `schemaVersion` and covered by a test that opens a database written by the previous release (`safety.version-upgrade`).
+- A new worker waits until the next launch online, or until the Player taps Update now while the sync status asks for an update; IndexedDB upgrades are additive migrations keyed by `schemaVersion` and covered by a test that opens a database written by the previous release (`safety.version-upgrade`).
 - The worker also shows the 002 reminder push.
 
 ### Ready Offline (`src/client/ready.ts`)

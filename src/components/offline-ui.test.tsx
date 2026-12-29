@@ -64,6 +64,38 @@ describe("sync status", () => {
 	});
 });
 
+describe("004 safety.version-upgrade: a new app version", () => {
+	test("is offered while the server asks for an update, and starts only on the Player's tap", async () => {
+		let applied = 0;
+		const update = {
+			waiting: async () => true,
+			apply: async () => {
+				applied += 1;
+			},
+		};
+		const { rerender } = render(
+			<SyncStatusText status={{ ...idle, state: "upgrade" }} update={update} />,
+		);
+		const button = await screen.findByTestId("sync-update");
+		expect(applied).toBe(0);
+		fireEvent.click(button);
+		expect(applied).toBe(1);
+		rerender(<SyncStatusText status={idle} update={update} />);
+		expect(screen.queryByTestId("sync-update")).toBeNull();
+	});
+
+	test("is not offered while no new version waits", async () => {
+		render(
+			<SyncStatusText
+				status={{ ...idle, state: "upgrade" }}
+				update={{ waiting: async () => false, apply: async () => {} }}
+			/>,
+		);
+		await act(async () => {});
+		expect(screen.queryByTestId("sync-update")).toBeNull();
+	});
+});
+
 describe("last sync", () => {
 	test("004 US1.4 offline.shows-last-sync: a page shows when the device last received the server's data", () => {
 		const at = new Date();

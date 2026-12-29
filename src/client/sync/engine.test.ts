@@ -391,6 +391,51 @@ describe("sync engine", () => {
 		expect(server.entries.length).toBe(0);
 	});
 
+	test("004 a push the server cannot take still lets the pass pull, and keeps the entries", async () => {
+		const server = new FakeServer();
+		const tablet = device("tablet", server, prng(500));
+		const sent = await append(tablet, "answer", answer("m:2", "good"), T0);
+		await tablet.engine.syncOnce();
+		const phone = device("phone", server, prng(501));
+		await append(phone, "answer", answer("m:1", "good"), T0 + 1);
+		await phone.store.appendLog({
+			...(phone.made[0] as LogEntry),
+			id: seededId(T0 + 2, phone.rand),
+			v: 2 as 1,
+		});
+		const s = await phone.engine.syncOnce();
+		expect(s).toMatchObject({ state: "upgrade", unsent: 2 });
+		expect(phone.store.entries().some((e) => e.id === sent.id)).toBe(true);
+	});
+
+	test("004 settings.logged: a pulled setting tells the views the Player's settings changed, a pulled Answer does not", async () => {
+		const server = new FakeServer();
+		const tablet = device("tablet", server, prng(600));
+		const phone = device("phone", server, prng(601));
+		await phone.engine.syncOnce();
+		const seen: { settings: boolean }[] = [];
+		const watched = createSyncEngine({
+			store: phone.store,
+			transport: phone.transport,
+			rating: async () => 1500,
+			now: () => new Date(T0),
+			onChange: (c) => seen.push(c),
+		});
+		await append(tablet, "answer", answer("m:1", "good"), T0);
+		await tablet.engine.syncOnce();
+		await watched.syncOnce();
+		expect(seen.at(-1)).toEqual({ settings: false });
+		await append(
+			tablet,
+			"setting",
+			{ key: "focus_override", value: "endgame" },
+			T0 + 1,
+		);
+		await tablet.engine.syncOnce();
+		await watched.syncOnce();
+		expect(seen.at(-1)).toEqual({ settings: true });
+	});
+
 	test("004 mirror.incremental: a paged pull resumes from the stored pass and ends at the cursor", async () => {
 		const server = new FakeServer();
 		server.pageSize = 7;
@@ -441,6 +486,24 @@ describe("sync engine", () => {
 		await phone.engine.syncOnce();
 		expect(asked).toEqual([]);
 		expect(RESERVE_TARGET).toBe(200);
+	});
+
+	test("004 mirror.puzzle-reserve: a later candidate's request lists the puzzles an earlier candidate got in the same pass", async () => {
+		const server = new FakeServer();
+		const phone = device("phone", server, prng(201));
+		const haves: string[][] = [];
+		const orig = server.puzzles.bind(server);
+		server.puzzles = (r) => {
+			haves.push([...r.have]);
+			return orig(r);
+		};
+		await phone.engine.syncOnce();
+		expect(haves.length).toBe(CANDIDATES.length);
+		expect(haves[0]).toEqual([]);
+		const first = [...(phone.store.reserve.get("missed_wins")?.ids ?? [])];
+		expect(first.length).toBe(RESERVE_TARGET);
+		for (const have of haves.slice(1))
+			expect(have).toEqual(expect.arrayContaining(first));
 	});
 
 	test("004 a sync asked for during a pass runs once more and sends what was appended meanwhile", async () => {

@@ -115,8 +115,9 @@ export default defineConfig({
 		tanstackStart(),
 		viteReact(),
 		// The app-shell worker: hand-written (injectManifest), registered by
-		// src/client/pwa.ts. It never skips waiting: a new version takes over at
-		// the next launch (spec 004 edge case "A new app version arrives").
+		// src/client/pwa.ts. A new version takes over at the next launch, or
+		// when the Player taps Update now (spec 004 edge case "A new app
+		// version arrives").
 		pwaRegisterOnServer,
 		...clientOnly(
 			VitePWA({

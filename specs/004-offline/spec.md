@@ -76,7 +76,7 @@ The Player can see at a glance whether their device holds everything needed to t
 - The Player signs out with Answers not yet sent: they are warned and can cancel; if they sign out anyway, the Answers are sent first when a connection exists, and otherwise kept until the same Player signs in again.
 - The browser clears the app's storage: the device mirrors everything again from the server; Answers not yet sent are gone, which the Player is warned about when the browser does not grant lasting storage.
 - An iPhone where the app is not on the home screen: iOS may clear its storage after some days without use, so Ready Offline asks the Player to add it to the home screen.
-- A new app version arrives while offline: the old version keeps working; the new one takes over at the next launch online and reads everything the old one stored.
+- A new app version arrives while offline: the old version keeps working; the new one takes over at the next launch online, or sooner when the Player taps Update now, and reads everything the old one stored.
 - The Player changed their Linked Account on another device while this one was offline: the device's Answers to the old account's Drills are accepted and kept with those set-aside Drills.
 - Two tabs on one device: they share one store, and only one sends at a time.
 - A Repertoire edit offline touches a move the server's rebuild changed meanwhile: the Player's edit wins because edits always beat rebuilds (003 `edit.sticks`).

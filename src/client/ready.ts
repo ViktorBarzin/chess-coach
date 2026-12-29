@@ -49,6 +49,12 @@ export interface Missing {
 export interface Readiness {
 	ready: boolean;
 	missing: Missing[];
+	/**
+	 * Told to the Player but left out of `ready`: the Player often cannot
+	 * change them, as desktop Chrome refuses lasting storage to a tab that is
+	 * not installed (`mirror.lasting-storage` asks only that the app say so).
+	 */
+	warnings: Missing[];
 }
 
 export const STORAGE_REFUSED =
@@ -111,16 +117,6 @@ export function readiness(input: ReadinessInput): Readiness {
 			progress: counted / (RESERVE_TARGET * CANDIDATES.length),
 		});
 
-	if (input.persisted !== true)
-		missing.push({
-			item: "storage",
-			detail:
-				input.persisted === false
-					? STORAGE_REFUSED
-					: "Asking the browser to keep this device's storage.",
-			progress: null,
-		});
-
 	if (input.ios && !input.standalone)
 		missing.push({
 			item: "home_screen",
@@ -128,5 +124,11 @@ export function readiness(input: ReadinessInput): Readiness {
 			progress: null,
 		});
 
-	return { ready: missing.length === 0, missing };
+	// Unknown (null: not asked yet, or no such API) warns of nothing.
+	const warnings: Missing[] =
+		input.persisted === false
+			? [{ item: "storage", detail: STORAGE_REFUSED, progress: null }]
+			: [];
+
+	return { ready: missing.length === 0, missing, warnings };
 }

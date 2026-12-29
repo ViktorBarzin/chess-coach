@@ -179,18 +179,21 @@ export function memoryStore(playerId: string, deviceId: string): MemoryStore {
 			}
 		},
 		async reserveNeeds() {
-			return CANDIDATES.map((candidate) => {
-				const r = reserve.get(candidate) ?? {
-					ids: new Set(),
+			const held = CANDIDATES.map((candidate) => ({
+				candidate,
+				r: reserve.get(candidate) ?? {
+					ids: new Set<string>(),
 					exhausted: false,
-				};
-				return {
+				},
+			}));
+			return {
+				have: held.flatMap(({ r }) => [...r.ids]),
+				needs: held.map(({ candidate, r }) => ({
 					candidate,
-					have: [...r.ids],
 					need: Math.max(0, RESERVE_TARGET - r.ids.size),
 					exhausted: r.exhausted,
-				};
-			});
+				})),
+			};
 		},
 		async addReserve(candidate, puzzles, exhausted) {
 			const r = reserve.get(candidate);

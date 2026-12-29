@@ -242,12 +242,34 @@ export function someMove(fen: string): string {
 	return move.from + move.to + (move.promotion ?? "");
 }
 
+/** Play an Opening line's Player moves to its end, as the Repertoire gives them. */
+export async function playLine(page: Page): Promise<void> {
+	const line = page.getByTestId("line-player");
+	const moves = ((await line.getAttribute("data-line")) ?? "").split(" ");
+	const colour =
+		(await page.getByTestId("drill-board").getAttribute("data-orientation")) ??
+		"white";
+	for (let i = colour === "white" ? 0 : 1; i < moves.length; i += 2) {
+		await playerTurn(page, colour);
+		await playMove(page, moves[i] ?? "");
+	}
+	await expect(page.getByTestId("drill-next")).toBeVisible();
+}
+
 /**
- * Answer the Drill on the board and move on: a fixture puzzle with its
- * solution, anything else with any legal move. Returns the Drill's ID.
+ * Answer the Drill on the board and move on: an Opening line to its end
+ * with the Repertoire moves (a new Player's first Repertoire build can put
+ * one in the Session), a fixture puzzle with its solution, anything else
+ * with any legal move. Returns the Drill's ID.
  */
 export async function answerAndNext(page: Page): Promise<string> {
 	const { id } = await currentDrill(page);
+	const current = page.getByTestId("session-current");
+	if ((await current.getAttribute("data-kind")) === "opening-line") {
+		await playLine(page);
+		await next(page);
+		return id;
+	}
 	const puzzle = FIXTURE_PUZZLES[id];
 	if (puzzle) {
 		for (let i = 1; i < puzzle.moves.length; i += 2) {
@@ -272,7 +294,7 @@ export async function next(page: Page): Promise<void> {
 	const key = async () =>
 		(await current.count()) === 0
 			? "none"
-			: `${await current.getAttribute("data-drill-id")}/${await current.getAttribute("data-reason")}`;
+			: `${await current.getAttribute("data-drill-id")}/${await current.getAttribute("data-reason")}/${await current.getAttribute("data-line-index")}`;
 	const before = await key();
 	await page.getByTestId("drill-next").click();
 	await expect.poll(key).not.toBe(before);

@@ -38,9 +38,6 @@ export const SCHEMA_VERSION = 1;
 export const LEGACY_DEVICE_KEY = "chess-coach.device-id";
 /** The Player this device last signed in as. */
 export const PLAYER_KEY = "chess-coach.player";
-/** A reserve request lists at most this many held ids (`puzzlesRequestSchema`). */
-const HAVE_MAX = 2000;
-
 export function dbName(playerId: string): string {
 	return `chess-coach-${playerId}`;
 }
@@ -239,7 +236,11 @@ export async function openDeviceStore(
 		typeof BroadcastChannel === "undefined"
 			? null
 			: new BroadcastChannel(`${dbName(playerId)}-writes`);
-	let cache: { stamp: unknown; value: ReplicaSnapshot } | null = null;
+	/**
+	 * The snapshot of one stamp, cached while it is still being read, so
+	 * queries that ask at the same time after a write share one read.
+	 */
+	let cache: { stamp: unknown; value: Promise<ReplicaSnapshot> } | null = null;
 	const changed = () => {
 		cache = null;
 		for (const l of listeners) l();
@@ -415,15 +416,19 @@ export async function openDeviceStore(
 			if (changed) await bumpStamp(tx);
 			await tx.done;
 			if (changed) wrote();
-			return CANDIDATES.map((candidate): ReserveNeed => {
-				const have = held.get(candidate) ?? [];
-				return {
-					candidate,
-					have: have.slice(0, HAVE_MAX),
-					need: Math.max(0, RESERVE_TARGET - have.length),
-					exhausted: exhausted.has(candidate),
-				};
-			});
+			return {
+				have: [...held.values()].flat(),
+				needs: CANDIDATES.map(
+					(candidate): ReserveNeed => ({
+						candidate,
+						need: Math.max(
+							0,
+							RESERVE_TARGET - (held.get(candidate)?.length ?? 0),
+						),
+						exhausted: exhausted.has(candidate),
+					}),
+				),
+			};
 		},
 
 		async addReserve(candidate, puzzles, exhausted) {
@@ -432,7 +437,12 @@ export async function openDeviceStore(
 				"readwrite",
 			) as unknown as WriteTx;
 			const store = tx.objectStore("puzzles");
-			for (const p of puzzles) await store.put({ ...p, candidate });
+			// A held puzzle keeps the candidate it came for, so no candidate
+			// takes another's puzzles away.
+			for (const p of puzzles) {
+				if ((await store.getKey(p.id)) === undefined)
+					await store.put({ ...p, candidate });
+			}
 			const meta = tx.objectStore("meta");
 			const stored = ((await meta.get(EXHAUSTED)) as Exhausted | undefined) ?? {
 				rating: null,
@@ -457,43 +467,12 @@ export async function openDeviceStore(
 			const tx = db.transaction(names);
 			const stamp = await tx.objectStore("meta").get(STAMP);
 			if (cache && cache.stamp === stamp) return cache.value;
-			const [
-				meta,
-				log,
-				drills,
-				games,
-				bases,
-				weeks,
-				accounts,
-				settings,
-				reserve,
-				exhausted,
-			] = await Promise.all([
-				readMeta(tx as never),
-				tx.objectStore("log").getAll(),
-				tx.objectStore("drills").getAll(),
-				tx.objectStore("games").getAll(),
-				tx.objectStore("repertoire").getAll(),
-				tx.objectStore("weeks").getAll(),
-				tx.objectStore("accounts").getAll(),
-				tx.objectStore("app_settings").getAll(),
-				tx.objectStore("puzzles").getAll(),
-				tx.objectStore("meta").get(EXHAUSTED) as Promise<Exhausted | undefined>,
-			]);
-			const value: ReplicaSnapshot = {
-				playerId,
-				meta,
-				drills,
-				games,
-				bases,
-				weeks,
-				accounts,
-				appSettings: Object.fromEntries(settings.map((s) => [s.key, s.value])),
-				log,
-				reserve,
-				reserveExhausted: exhausted?.candidates ?? [],
-			};
-			cache = { stamp, value };
+			const value = readSnapshot(tx);
+			const entry = { stamp, value };
+			cache = entry;
+			value.catch(() => {
+				if (cache === entry) cache = null;
+			});
 			return value;
 		},
 
@@ -508,6 +487,47 @@ export async function openDeviceStore(
 			db.close();
 		},
 	};
+
+	async function readSnapshot(
+		tx: IDBPTransaction<ReplicaDB, StoreNames<ReplicaDB>[], "readonly">,
+	): Promise<ReplicaSnapshot> {
+		const [
+			meta,
+			log,
+			drills,
+			games,
+			bases,
+			weeks,
+			accounts,
+			settings,
+			reserve,
+			exhausted,
+		] = await Promise.all([
+			readMeta(tx as never),
+			tx.objectStore("log").getAll(),
+			tx.objectStore("drills").getAll(),
+			tx.objectStore("games").getAll(),
+			tx.objectStore("repertoire").getAll(),
+			tx.objectStore("weeks").getAll(),
+			tx.objectStore("accounts").getAll(),
+			tx.objectStore("app_settings").getAll(),
+			tx.objectStore("puzzles").getAll(),
+			tx.objectStore("meta").get(EXHAUSTED) as Promise<Exhausted | undefined>,
+		]);
+		return {
+			playerId,
+			meta,
+			drills,
+			games,
+			bases,
+			weeks,
+			accounts,
+			appSettings: Object.fromEntries(settings.map((s) => [s.key, s.value])),
+			log,
+			reserve,
+			reserveExhausted: exhausted?.candidates ?? [],
+		};
+	}
 
 	/** Moves own entries between states; content never changes. */
 	async function setStates(

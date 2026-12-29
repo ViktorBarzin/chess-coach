@@ -17,9 +17,14 @@ export const queryKeys = {
 	sync: ["sync"],
 } as const;
 
-/** The keys the device answers from its IndexedDB replica (spec 004). */
+/**
+ * The keys the device answers from its IndexedDB replica (spec 004), read
+ * again after every append and pulled change. `queryKeys.me` is left out:
+ * online it opens the app on the server (`openApp` writes the player row),
+ * so only a setting reads it again: one appended here (`useSync().append`),
+ * or one pulled from another device (the sync engine's `onChange`).
+ */
 export const REPLICA_KEYS = [
-	queryKeys.me,
 	queryKeys.weakness,
 	queryKeys.mistakes,
 	queryKeys.focus,

@@ -33,6 +33,8 @@ export const LOG_ENTRY_VERSION = 1;
 export const PUSH_MAX = 500;
 export const PULL_LIMIT_DEFAULT = 500;
 export const PULL_LIMIT_MAX = 2000;
+/** The most held puzzle ids one puzzles request lists. */
+export const HAVE_MAX = 2000;
 /** Reserve puzzles the device holds per candidate (`mirror.puzzle-reserve`). */
 export const RESERVE_TARGET = 200;
 /** The Web Lock only the syncing tab holds. */
@@ -69,19 +71,11 @@ export interface LogEntry {
  */
 export const logEntrySchema = z.object({
 	id: z.uuid(),
-	v: z.number().int(),
+	v: z.number().int().min(1),
 	kind: z.enum(["answer", "repertoire_edit", "setting"]),
 	madeAt: z.iso.datetime({ offset: true }),
 	deviceId: z.string().min(1).max(64),
 	payload: z.record(z.string(), z.unknown()),
-});
-
-export interface PushRequest {
-	entries: LogEntry[];
-}
-
-export const pushRequestSchema = z.object({
-	entries: z.array(logEntrySchema).max(PUSH_MAX),
 });
 
 /** 200: every ID now on the server, including ones it already had. */
@@ -266,14 +260,14 @@ export interface PuzzlesRequest {
 	candidate: Candidate;
 	/** 1..RESERVE_TARGET */
 	need: number;
-	/** Puzzle ids the device holds, at most 2000. */
+	/** Puzzle ids the device holds, at most HAVE_MAX. */
 	have: string[];
 }
 
 export const puzzlesRequestSchema = z.object({
 	candidate: z.enum(CANDIDATES as [Candidate, ...Candidate[]]),
 	need: z.number().int().min(1).max(RESERVE_TARGET),
-	have: z.array(z.string()).max(2000),
+	have: z.array(z.string()).max(HAVE_MAX),
 });
 
 export interface PuzzlesResponse {
@@ -310,9 +304,14 @@ export interface DeviceMeta {
 
 export interface ReserveNeed {
 	candidate: Candidate;
-	have: string[];
 	need: number;
 	exhausted: boolean;
+}
+
+/** What the reserve top-up asks for: every held puzzle id, and each candidate's need. */
+export interface ReserveNeeds {
+	have: string[];
+	needs: ReserveNeed[];
 }
 
 export interface DeviceStore {
@@ -337,9 +336,10 @@ export interface DeviceStore {
 	applyPull(page: PullResponse): Promise<void>;
 	/**
 	 * Evicts reserve puzzles outside rating plus or minus PUZZLE_RATING_BAND
-	 * or already a Drill, then need = RESERVE_TARGET minus held.
+	 * or already a Drill, then need = RESERVE_TARGET minus held. `have` lists
+	 * every held puzzle once, whatever its candidate.
 	 */
-	reserveNeeds(rating: number): Promise<ReserveNeed[]>;
+	reserveNeeds(rating: number): Promise<ReserveNeeds>;
 	addReserve(
 		candidate: Candidate,
 		puzzles: PuzzleInfo[],

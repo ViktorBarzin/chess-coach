@@ -12,7 +12,12 @@ import {
 	type WorkerState,
 	workerState,
 } from "#/client/pwa";
-import { type ReadinessInput, type ReadyItem, readiness } from "#/client/ready";
+import {
+	type Missing,
+	type ReadinessInput,
+	type ReadyItem,
+	readiness,
+} from "#/client/ready";
 import type { ReplicaSnapshot } from "#/client/replica/views";
 import {
 	knownPlayer,
@@ -112,8 +117,29 @@ function useWorkerState(): WorkerState {
 	return state;
 }
 
+function ItemList({ items }: { items: Missing[] }) {
+	return (
+		<ul className="flex flex-col gap-2">
+			{items.map((m) => (
+				<li key={m.item} data-testid={`ready-item-${m.item}`}>
+					<span className="font-medium">{ITEM_LABEL[m.item]}</span>
+					{m.progress === null ? null : (
+						<span
+							className="ml-1 text-ink-soft"
+							data-testid={`ready-progress-${m.item}`}
+						>
+							{Math.floor(m.progress * 100)}%
+						</span>
+					)}
+					<p className="text-ink-soft">{m.detail}</p>
+				</li>
+			))}
+		</ul>
+	);
+}
+
 export function ReadyOffline() {
-	const { status, heard } = useSync();
+	const { heard } = useSync();
 	const worker = useWorkerState();
 	const facts = useStoreFacts();
 	const [open, setOpen] = useState(false);
@@ -169,37 +195,13 @@ export function ReadyOffline() {
 							<p className="mb-2 font-semibold">
 								Still missing for offline use
 							</p>
-							<ul className="flex flex-col gap-2">
-								{result.missing.map((m) => (
-									<li key={m.item} data-testid={`ready-item-${m.item}`}>
-										<span className="font-medium">{ITEM_LABEL[m.item]}</span>
-										{m.progress === null ? null : (
-											<span
-												className="ml-1 text-ink-soft"
-												data-testid={`ready-progress-${m.item}`}
-											>
-												{Math.floor(m.progress * 100)}%
-											</span>
-										)}
-										<p
-											className="text-ink-soft"
-											role={
-												m.item === "storage" && facts?.persisted === false
-													? "alert"
-													: undefined
-											}
-										>
-											{m.detail}
-										</p>
-									</li>
-								))}
-							</ul>
+							<ItemList items={result.missing} />
 						</>
 					)}
-					{status.lastSyncAt ? (
-						<p className="mt-2 text-xs text-ink-soft">
-							Last sync {new Date(status.lastSyncAt).toLocaleString()}
-						</p>
+					{result.warnings.length > 0 ? (
+						<div role="alert" className="mt-2">
+							<ItemList items={result.warnings} />
+						</div>
 					) : null}
 				</div>
 			) : null}

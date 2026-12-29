@@ -1,5 +1,6 @@
 import type { QueryClient } from "@tanstack/react-query";
 import {
+	ClientOnly,
 	createRootRouteWithContext,
 	HeadContent,
 	Outlet,
@@ -63,6 +64,14 @@ export const Route = createRootRouteWithContext<RouterContext>()({
  * precached copy of it, offline included. So nothing here may depend on who
  * asked: telemetry settings, which name the signed-in person, load on the
  * device after start, and with no connection telemetry stays off.
+ *
+ * Every page under the root renders on the device only, so the Outlet is
+ * client-only too. React hydrates the shell lazily; offline the device's
+ * replica can finish the route's loader first, and a page rendered into the
+ * shell's empty HTML during hydration is React error #418. ClientOnly
+ * renders nothing while hydrating, as the server did, and the page after.
+ * (The route option `ssr: false` would say the same, but the client build
+ * drops it in shell mode.)
  */
 function Root() {
 	const [telemetry, setTelemetry] = useState<BrowserTelemetrySettings | null>(
@@ -83,7 +92,9 @@ function Root() {
 	return (
 		<>
 			<Telemetry settings={telemetry} />
-			<Outlet />
+			<ClientOnly>
+				<Outlet />
+			</ClientOnly>
 		</>
 	);
 }

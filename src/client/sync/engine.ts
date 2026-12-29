@@ -8,6 +8,7 @@
  */
 import {
 	type DeviceStore,
+	HAVE_MAX,
 	PULL_LIMIT_MAX,
 	PUSH_MAX,
 	RESERVE_TARGET,
@@ -22,8 +23,11 @@ export interface SyncEngineDeps {
 	/** The Player's puzzle rating, for the reserve's band. */
 	rating: () => Promise<number>;
 	now: () => Date;
-	/** Called after a pass stored something the views show. */
-	onChange?: () => void;
+	/**
+	 * Called after a pass stored something the views show; `settings` when it
+	 * holds a setting of the Player, which the `me` view reads.
+	 */
+	onChange?: (change: { settings: boolean }) => void;
 }
 
 export interface SyncEngine {
@@ -37,9 +41,6 @@ export interface SyncEngine {
 	refresh(): Promise<SyncStatus>;
 	subscribe(fn: (s: SyncStatus) => void): () => void;
 }
-
-/** The most `have` ids one puzzles request carries. */
-const HAVE_MAX = 2000;
 
 type StopState = Exclude<SyncStatus["state"], "idle" | "syncing">;
 
@@ -121,7 +122,11 @@ export function createSyncEngine(deps: SyncEngineDeps): SyncEngine {
 			if (r.kind !== "ok") return stopState(r);
 			await store.applyPull(r.value);
 			if (r.value.changes.length > 0 || r.value.entries.length > 0) {
-				deps.onChange?.();
+				deps.onChange?.({
+					settings:
+						r.value.changes.some((c) => c.table === "app_setting") ||
+						r.value.entries.some((e) => e.kind === "setting"),
+				});
 			}
 			if (!r.value.more) return null;
 		}
@@ -129,24 +134,37 @@ export function createSyncEngine(deps: SyncEngineDeps): SyncEngine {
 
 	/** Tops each candidate's reserve up to RESERVE_TARGET. */
 	async function topUp(): Promise<StopState | null> {
-		const needs = await store.reserveNeeds(await deps.rating());
+		const { have: held, needs } = await store.reserveNeeds(await deps.rating());
+		// A puzzle's themes often match several candidates. Every request
+		// lists what the device holds, including what an earlier candidate
+		// got in this pass, so the server never sends a later candidate a
+		// puzzle the store would drop as already held.
+		const have = new Set(held);
 		for (const n of needs) {
 			if (n.need <= 0 || n.exhausted) continue;
 			const r = await transport.puzzles({
 				candidate: n.candidate,
 				need: Math.min(n.need, RESERVE_TARGET),
-				have: n.have.slice(0, HAVE_MAX),
+				have: [...have].slice(0, HAVE_MAX),
 			});
 			if (r.kind !== "ok") return stopState(r);
+			for (const p of r.value.puzzles) have.add(p.id);
 			await store.addReserve(n.candidate, r.value.puzzles, r.value.exhausted);
-			if (r.value.puzzles.length > 0) deps.onChange?.();
+			if (r.value.puzzles.length > 0) deps.onChange?.({ settings: false });
 		}
 		return null;
 	}
 
 	async function pass(): Promise<SyncStatus> {
 		set({ state: "syncing", ...(await counts()) });
-		const stop = (await push()) ?? (await pull()) ?? (await topUp());
+		// A push the server cannot take (a newer entry format, a server
+		// fault) keeps its entries unsent but must not stop downloads; with
+		// no connection or no sign-in the pull would fail the same way.
+		const pushed = await push();
+		const stop =
+			pushed === "offline" || pushed === "signed_out"
+				? pushed
+				: ((await pull()) ?? (await topUp()) ?? pushed);
 		if (stop === null) {
 			await store.setMeta({ lastSyncAt: deps.now().toISOString() });
 		}

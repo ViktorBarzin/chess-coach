@@ -9,8 +9,8 @@ Request: `{ "entries": LogEntry[] }`, at most 500 (`PUSH_MAX`).
 | Status | Body | When |
 |---|---|---|
 | 200 | `{ "stored": string[] }` | Every ID in the request is now on the server, including ones it already had. |
-| 400 | `{ "invalid": [{ "id", "reason" }] }` | One or more entries fail the schema or a domain rule (an Answer to a Drill the Player cannot have, an edit that cannot apply, an unknown setting key or value). Nothing in the batch is stored. The list names every such entry; the device marks them rejected and sends the rest again. |
-| 409 | `{ "upgrade": true }` | An entry's `v` is not `LOG_ENTRY_VERSION`. Nothing is stored; the device keeps the entry and asks for an app update. |
+| 400 | `{ "invalid": [{ "id", "reason" }] }` | One or more entries fail the schema or a domain rule (an Answer to a Drill the Player cannot have, an edit that cannot apply, an unknown setting key or value, a reminder time while the Player has no push subscription). Nothing in the batch is stored. The list names every such entry; the device marks them rejected and sends the rest again. |
+| 409 | `{ "upgrade": true }` | An entry's `v` is greater than `LOG_ENTRY_VERSION`, a format newer than the server knows; an older `v` is read as that version. Nothing is stored; the device keeps the entry and asks for an app update. |
 | 422 | error envelope | The body is not `{ entries: [...] }` with at most 500 items. |
 
 Effect, in one transaction:

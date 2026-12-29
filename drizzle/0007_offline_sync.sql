@@ -1,14 +1,33 @@
 -- Spec 004 offline sync: one change counter for every synced row, the
 -- writing transaction on each row, log entry versions and tombstones.
--- Additive: the old owned seq sequences stay, no existing data is rewritten
--- except the new columns' fill.
+-- Additive: the old owned seq sequences stay. Existing data is rewritten
+-- only to fill the new columns and to renumber seq, below.
 CREATE SEQUENCE "change_seq";--> statement-breakpoint
-SELECT setval('change_seq', greatest(
-	(SELECT max("seq") FROM "drill"),
-	(SELECT max("seq") FROM "repertoire_base"),
-	(SELECT max("seq") FROM "log_entry"),
-	1
-));--> statement-breakpoint
+-- drill, log_entry and repertoire_base each counted seq 1..N on their own
+-- sequence, so rows of different tables share values. A pull pages the
+-- merged rows by seq alone, so every seq must be unique across them:
+-- renumber to m + 3*seq + k, which keeps each table's order, never meets a
+-- value already in use (all are <= m) and differs per table by k.
+DO $$
+DECLARE
+	m bigint := greatest(
+		(SELECT max("seq") FROM "drill"),
+		(SELECT max("seq") FROM "repertoire_base"),
+		(SELECT max("seq") FROM "log_entry"),
+		0
+	);
+BEGIN
+	UPDATE "drill" SET "seq" = m + 3 * "seq";
+	UPDATE "log_entry" SET "seq" = m + 3 * "seq" + 1;
+	UPDATE "repertoire_base" SET "seq" = m + 3 * "seq" + 2;
+	PERFORM setval('change_seq', greatest(
+		(SELECT max("seq") FROM "drill"),
+		(SELECT max("seq") FROM "repertoire_base"),
+		(SELECT max("seq") FROM "log_entry"),
+		1
+	));
+END;
+$$;--> statement-breakpoint
 CREATE TABLE "sync_tombstone" (
 	"player_id" varchar(255) NOT NULL,
 	"table_name" text NOT NULL,
@@ -80,15 +99,22 @@ CREATE TRIGGER "mistake_sync_touch_game" AFTER INSERT OR UPDATE ON "mistake" FOR
 CREATE TRIGGER "game_flag_sync_touch_game" AFTER INSERT OR UPDATE ON "game_flag" FOR EACH ROW EXECUTE FUNCTION "sync_touch_game"();--> statement-breakpoint
 CREATE TRIGGER "analysis_sync_touch_game" AFTER INSERT OR UPDATE ON "analysis" FOR EACH ROW EXECUTE FUNCTION "sync_touch_game"();--> statement-breakpoint
 -- A row that leaves a Player leaves a tombstone, unless the Player itself is
--- gone: the cascade of an account deletion writes none. TG_ARGV[0] names
--- the key column.
+-- gone: the cascade of an account deletion writes none. TG_ARGV names the
+-- key columns; the key is their values joined by ':', as the pull builds it.
 CREATE FUNCTION "sync_tombstone_on_delete"() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE
+	old_row jsonb := to_jsonb(OLD);
+	parts text[] := '{}';
+	col text;
 BEGIN
 	IF NOT EXISTS (SELECT 1 FROM "player" WHERE "id" = OLD.player_id) THEN
 		RETURN NULL;
 	END IF;
+	FOREACH col IN ARRAY TG_ARGV LOOP
+		parts := parts || (old_row ->> col);
+	END LOOP;
 	INSERT INTO "sync_tombstone" ("player_id", "table_name", "key")
-	VALUES (OLD.player_id, TG_TABLE_NAME, to_jsonb(OLD) ->> TG_ARGV[0])
+	VALUES (OLD.player_id, TG_TABLE_NAME, array_to_string(parts, ':'))
 	ON CONFLICT ("player_id", "table_name", "key")
 	DO UPDATE SET "seq" = nextval('change_seq'), "tx" = pg_current_xact_id();
 	RETURN NULL;
@@ -96,4 +122,5 @@ END;
 $$;--> statement-breakpoint
 CREATE TRIGGER "player_game_sync_tombstone" AFTER DELETE ON "player_game" FOR EACH ROW EXECUTE FUNCTION "sync_tombstone_on_delete"('game_id');--> statement-breakpoint
 CREATE TRIGGER "drill_sync_tombstone" AFTER DELETE ON "drill" FOR EACH ROW EXECUTE FUNCTION "sync_tombstone_on_delete"('id');--> statement-breakpoint
-CREATE TRIGGER "linked_account_sync_tombstone" AFTER DELETE ON "linked_account" FOR EACH ROW EXECUTE FUNCTION "sync_tombstone_on_delete"('username');
+CREATE TRIGGER "linked_account_sync_tombstone" AFTER DELETE ON "linked_account" FOR EACH ROW EXECUTE FUNCTION "sync_tombstone_on_delete"('username');--> statement-breakpoint
+CREATE TRIGGER "weakness_week_sync_tombstone" AFTER DELETE ON "weakness_week" FOR EACH ROW EXECUTE FUNCTION "sync_tombstone_on_delete"('week_start', 'candidate');

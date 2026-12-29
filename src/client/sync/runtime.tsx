@@ -49,7 +49,14 @@ export interface SyncApi {
 	heard: boolean;
 }
 
-type Message = { type: "appended" } | { type: "changed" };
+/**
+ * Between the Player's tabs: an entry was appended, the replica changed, or
+ * the tab holding SYNC_LOCK finished a pass with nothing heard left over.
+ */
+type Message =
+	| { type: "appended"; setting: boolean }
+	| { type: "changed"; settings: boolean }
+	| { type: "synced" };
 
 const SyncContext = createContext<SyncApi | null>(null);
 
@@ -136,9 +143,13 @@ export function SyncProvider({
 				rating: () =>
 					ratingRef.current?.() ?? Promise.resolve(PUZZLE_RATING_DEFAULT),
 				now: () => new Date(),
-				onChange: () => {
+				onChange: ({ settings }) => {
 					invalidateReplica();
-					channel?.postMessage({ type: "changed" } satisfies Message);
+					// Realtime may be off (poll mode), so a setting pulled from
+					// another device refreshes `me` here too.
+					if (settings)
+						void queryClient.invalidateQueries({ queryKey: queryKeys.me });
+					channel?.postMessage({ type: "changed", settings } satisfies Message);
 				},
 			});
 			unsubscribe = e.subscribe(setStatus);
@@ -160,7 +171,7 @@ export function SyncProvider({
 			storeRef.current = null;
 			void opened.then((store) => store.close());
 		};
-	}, [playerId, invalidateReplica]);
+	}, [playerId, invalidateReplica, queryClient]);
 
 	// Other tabs: an append there may need this tab to send it, a change
 	// there changes what this tab shows.
@@ -168,13 +179,26 @@ export function SyncProvider({
 		const channel = channelRef.current;
 		if (channel === null || engine === null) return;
 		const onMessage = (ev: MessageEvent<Message>) => {
+			if (ev.data.type === "synced") {
+				// What this tab heard, the syncing tab heard too and has pulled.
+				doneGen.current = heardGen.current;
+				setHeard(false);
+				return;
+			}
 			invalidateReplica();
 			void engine.refresh();
-			if (ev.data.type === "appended") scheduleSync();
+			if (ev.data.type === "changed" && ev.data.settings)
+				void queryClient.invalidateQueries({ queryKey: queryKeys.me });
+			if (ev.data.type === "appended") {
+				if (ev.data.setting) {
+					void queryClient.invalidateQueries({ queryKey: queryKeys.me });
+				}
+				scheduleSync();
+			}
 		};
 		channel.addEventListener("message", onMessage);
 		return () => channel.removeEventListener("message", onMessage);
-	}, [engine, invalidateReplica, scheduleSync]);
+	}, [engine, invalidateReplica, scheduleSync, queryClient]);
 
 	useEffect(() => {
 		window.addEventListener("online", syncNow);
@@ -194,13 +218,18 @@ export function SyncProvider({
 		queryFn: async (): Promise<SyncStatus> => {
 			if (engine === null) return INITIAL;
 			const gen = heardGen.current;
-			// Without the lock, the tab holding it runs the pass.
-			const s =
-				(await withSyncLock(() => engine.syncOnce())) ??
-				(await engine.refresh());
+			const s = await withSyncLock(() => engine.syncOnce());
+			// Without the lock, the tab holding it runs the pass, and says
+			// "synced" when it is done; until then what this tab heard stands.
+			if (s === null) return engine.refresh();
 			if (s.state === "idle") {
 				doneGen.current = Math.max(doneGen.current, gen);
-				setHeard(heardGen.current > doneGen.current);
+				const stillHeard = heardGen.current > doneGen.current;
+				setHeard(stillHeard);
+				if (!stillHeard)
+					channelRef.current?.postMessage({
+						type: "synced",
+					} satisfies Message);
 			}
 			return s;
 		},
@@ -237,13 +266,20 @@ export function SyncProvider({
 				payload,
 			};
 			await store.appendLog(entry);
-			channelRef.current?.postMessage({ type: "appended" } satisfies Message);
+			const setting = kind === "setting";
+			channelRef.current?.postMessage({
+				type: "appended",
+				setting,
+			} satisfies Message);
 			invalidateReplica();
+			if (setting) {
+				void queryClient.invalidateQueries({ queryKey: queryKeys.me });
+			}
 			void engine?.refresh();
 			scheduleSync();
 			return entry;
 		},
-		[engine, invalidateReplica, scheduleSync],
+		[engine, invalidateReplica, scheduleSync, queryClient],
 	);
 
 	const api = useMemo<SyncApi>(

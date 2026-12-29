@@ -1,3 +1,6 @@
+import { useEffect, useState } from "react";
+
+import { applyUpdate, updateWaiting } from "#/client/pwa";
 import type { SyncStatus } from "#/lib/sync-types";
 
 const STATE_TEXT: Record<SyncStatus["state"], string> = {
@@ -10,7 +13,14 @@ const STATE_TEXT: Record<SyncStatus["state"], string> = {
 };
 
 /** The engine's state with the entries waiting ("3 waiting", none at 0) and refused. */
-export function SyncStatusText({ status }: { status: SyncStatus }) {
+export function SyncStatusText({
+	status,
+	update = { waiting: updateWaiting, apply: applyUpdate },
+}: {
+	status: SyncStatus;
+	/** The app worker's update, from src/client/pwa.ts. */
+	update?: UpdateControl;
+}) {
 	return (
 		<span
 			className="text-ink-soft"
@@ -27,6 +37,7 @@ export function SyncStatusText({ status }: { status: SyncStatus }) {
 					</span>
 				</>
 			) : null}
+			{status.state === "upgrade" ? <UpdateNow {...update} /> : null}
 			{status.rejected > 0 ? (
 				<>
 					{", "}
@@ -36,5 +47,44 @@ export function SyncStatusText({ status }: { status: SyncStatus }) {
 				</>
 			) : null}
 		</span>
+	);
+}
+
+/**
+ * Offered while the server asks for a newer app: shown once the new version
+ * waits to take over, and only the Player's tap starts it (spec 004 edge
+ * case "A new app version arrives").
+ */
+interface UpdateControl {
+	/** Resolves true once a new version waits to take over. */
+	waiting: () => Promise<boolean>;
+	/** Starts the waiting version and reloads. */
+	apply: () => Promise<void>;
+}
+
+function UpdateNow({ waiting, apply }: UpdateControl) {
+	const [ready, setReady] = useState(false);
+	useEffect(() => {
+		let live = true;
+		void waiting().then((found) => {
+			if (live) setReady(found);
+		});
+		return () => {
+			live = false;
+		};
+	}, [waiting]);
+	if (!ready) return null;
+	return (
+		<>
+			{" "}
+			<button
+				type="button"
+				className="font-medium underline underline-offset-4"
+				data-testid="sync-update"
+				onClick={() => void apply()}
+			>
+				Update now
+			</button>
+		</>
 	);
 }

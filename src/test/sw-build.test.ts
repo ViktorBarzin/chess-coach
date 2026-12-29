@@ -9,7 +9,7 @@ import { describe, expect, test } from "bun:test";
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-import { REQUIRED_PRECACHE } from "#/client/sw/precache";
+import { REQUIRED_PRECACHE, SKIP_WAITING } from "#/client/sw/precache";
 
 const APP_DIR = resolve(import.meta.dir, "../..");
 const BUILT = existsSync(resolve(APP_DIR, ".output/server/index.mjs"));
@@ -34,7 +34,9 @@ describe.skipIf(!BUILT)("the built service worker", () => {
 		expect(urls.some((u) => /^\/(api|_serverFn)\//.test(u))).toBe(false);
 	});
 
-	test("safety.version-upgrade: the worker never skips waiting", () => {
-		expect(readFileSync(WORKER, "utf8")).not.toContain("skipWaiting");
+	test("safety.version-upgrade: the worker skips waiting only when the Player asks for the update", () => {
+		const source = readFileSync(WORKER, "utf8");
+		expect(source.match(/skipWaiting\(/g)).toHaveLength(1);
+		expect(source).toContain(SKIP_WAITING);
 	});
 });

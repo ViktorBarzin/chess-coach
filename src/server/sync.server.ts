@@ -26,7 +26,6 @@ import {
 	lte,
 	notExists,
 	notInArray,
-	or,
 	sql,
 } from "drizzle-orm";
 import { z } from "zod";
@@ -71,6 +70,7 @@ import {
 	player,
 	playerGame,
 	positionEval,
+	pushSubscription,
 	puzzle,
 	repertoireBase,
 	syncTombstone,
@@ -110,6 +110,9 @@ const settingPayloadSchema = z.strictObject({
 
 type ParsedEntry = z.infer<typeof logEntrySchema>;
 
+/** A setting entry that cannot apply as the Player's data stands. */
+class SettingRefused extends Error {}
+
 /** Thrown inside the push transaction to roll the whole batch back. */
 class BatchRefused extends Error {}
 
@@ -134,7 +137,11 @@ function refusalReason(err: unknown): string | null {
 		return err.issues
 			.map((i) => `${i.path.join(".") || "payload"}: ${i.message}`)
 			.join("; ");
-	if (err instanceof AnswerRefused || err instanceof RepertoireEditRefused)
+	if (
+		err instanceof AnswerRefused ||
+		err instanceof RepertoireEditRefused ||
+		err instanceof SettingRefused
+	)
 		return err.message;
 	return null;
 }
@@ -166,6 +173,17 @@ async function appendEntry(
 			return;
 		case "setting": {
 			const p = settingPayloadSchema.parse(e.payload);
+			// A reminder time stands only beside a subscription that sends it
+			// (reminder.off): a device that still shows reminders on may move
+			// the time after another device turned them off.
+			if (p.key === "reminder_time" && p.value !== null) {
+				const [held] = await tx
+					.select({ endpoint: pushSubscription.endpoint })
+					.from(pushSubscription)
+					.where(eq(pushSubscription.playerId, playerId))
+					.limit(1);
+				if (!held) throw new SettingRefused("reminders are off");
+			}
 			await appendSetting(tx, playerId, {
 				id: e.id,
 				key: p.key,
@@ -199,7 +217,9 @@ export async function pushEntries(
 	if (
 		entries.some((raw) => {
 			const v = rawVersion(raw);
-			return typeof v === "number" && v !== LOG_ENTRY_VERSION;
+			// Older formats stay readable (safety.version-upgrade); only a
+			// newer one than this build knows asks the device to update.
+			return typeof v === "number" && v > LOG_ENTRY_VERSION;
 		})
 	)
 		return { kind: "upgrade" };
@@ -655,13 +675,24 @@ async function gameBundles(
 						mate: moveEval.mate,
 					})
 					.from(moveEval)
-					.where(
-						or(
-							...mistakes.map(({ m }) =>
-								and(eq(moveEval.gameId, m.gameId), eq(moveEval.ply, m.ply)),
-							),
+					// The same Mistakes as above, by join: one bind per Game,
+					// not two per Mistake.
+					.innerJoin(
+						mistake,
+						and(
+							eq(mistake.gameId, moveEval.gameId),
+							eq(mistake.ply, moveEval.ply),
 						),
 					)
+					.innerJoin(
+						playerGame,
+						and(
+							eq(playerGame.playerId, playerId),
+							eq(playerGame.gameId, mistake.gameId),
+							eq(playerGame.colour, mistake.colour),
+						),
+					)
+					.where(inArray(mistake.gameId, gameIds))
 					.orderBy(asc(moveEval.uci));
 	const scores = new Map<string, GameBundle["mistakes"][number]["moveEvals"]>();
 	for (const e of evals) {

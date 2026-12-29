@@ -31,12 +31,20 @@ test("002 US5.3 reminder.ios-install: turning reminders on in Safari explains th
 	await expect(page.getByTestId("reminders-status")).toHaveText(
 		"Reminders are off.",
 	);
-	// Nothing was subscribed: no service worker was registered.
-	const workers = await page.evaluate(async () =>
-		"serviceWorker" in navigator
-			? (await navigator.serviceWorker.getRegistrations()).length
-			: 0,
-	);
-	expect(workers).toBe(0);
+	// Nothing was subscribed. The app's worker is registered on every page for
+	// offline use (004 offline.cold-start), so what reminder.ios-install rules
+	// out is a push subscription outside the home-screen app.
+	const subscriptions = await page.evaluate(async () => {
+		if (!("serviceWorker" in navigator)) return [];
+		const registrations = await navigator.serviceWorker.getRegistrations();
+		return Promise.all(
+			registrations.map(async (r) =>
+				"pushManager" in r
+					? Boolean(await r.pushManager.getSubscription())
+					: false,
+			),
+		);
+	});
+	expect(subscriptions.filter(Boolean)).toEqual([]);
 	expect(errors).toEqual([]);
 });
