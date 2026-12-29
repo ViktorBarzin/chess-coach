@@ -54,6 +54,9 @@ export function bossSender(boss: PgBoss): Send {
 			retryLimit: QUEUES[queue].retryLimit,
 			...(key === undefined ? {} : { singletonKey: key }),
 			...(opts.startAfter ? { startAfter: opts.startAfter } : {}),
+			...(opts.singletonSeconds
+				? { singletonSeconds: opts.singletonSeconds }
+				: {}),
 		});
 	};
 }

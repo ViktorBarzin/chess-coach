@@ -399,23 +399,29 @@ async function closeBackfills(deps: JobDeps): Promise<string[]> {
 	});
 }
 
-/** How long the sweep's build of a Player with no Repertoire waits before it runs. */
-const SWEEP_BUILD_DELAY_MS = 24 * 60 * 60 * 1000;
+/** The sweep builds a Player with no Repertoire at most once per UTC day. */
+const SWEEP_BUILD_SECONDS = 24 * 60 * 60;
 
 /**
  * Step (e): every Player whose Backfill is done and who still has no
- * Repertoire gets a build a day from now. This covers a Backfill closed
- * before spec 003 shipped, and a first build whose retries all failed. The
- * job has its own singleton key, `repertoire-sweep:<playerId>`: on the
- * stately queue a delayed job holds its key's one `created` slot until it
- * starts, so under the build key it would drop every other build of the
- * Player (explorer answers, engine wakes, edits) for that day. Under its
- * own key the sweeps of that day add nothing, and a build that keeps
- * failing runs about once a day, not every 30 s. A sweep that runs while
- * the first build is still running queues this job too; it finds the
- * Repertoire when it starts and builds nothing (runRepertoireBuild).
- * `closedNow` are the Players whose Backfill this run closed: their
- * immediate build is already queued.
+ * Repertoire gets a build that starts now (`repertoire.built-after-backfill`).
+ * This covers a Backfill closed before spec 003 shipped, and a first build
+ * whose retries all failed. The job is throttled by pg-boss
+ * (`singletonSeconds`): its unique index on (name, singleton_on, key) keeps
+ * one job per key in each UTC day, in any state but cancelled, so the
+ * sweeps of that day add nothing once it is sent, and a build that keeps
+ * failing runs about once a day, not every 30 s. It has its own key,
+ * `repertoire-sweep-daily:<playerId>`, apart from the build key
+ * `repertoire:<playerId>`: on the stately queue a waiting sweep job under
+ * the build key would take in the Player's other builds (explorer answers,
+ * engine wakes, edits) and then skip them as a sweep. It is also apart
+ * from `repertoire-sweep:<playerId>`, the key of the day-delayed job the
+ * previous sweep queued: that job holds its key's one `created` slot until
+ * it starts, and builds nothing then, since the Player has a Repertoire.
+ * A sweep that runs while the first build is still running queues this job
+ * too; the two builds take the Player's lock in turn and the second
+ * changes nothing. `closedNow` are the Players whose Backfill this run
+ * closed: their immediate build is already queued.
  */
 async function startRepertoires(
 	deps: JobDeps,
@@ -429,13 +435,15 @@ async function startRepertoires(
 			)
 		order by a.player_id
 	`)) as unknown as { player_id: string }[];
-	const startAfter = new Date(deps.now().getTime() + SWEEP_BUILD_DELAY_MS);
 	for (const { player_id } of rows) {
 		if (closedNow.includes(player_id)) continue;
 		await deps.send(
 			"repertoire-build",
 			{ playerId: player_id, reason: "sweep" },
-			{ singletonKey: `repertoire-sweep:${player_id}`, startAfter },
+			{
+				singletonKey: `repertoire-sweep-daily:${player_id}`,
+				singletonSeconds: SWEEP_BUILD_SECONDS,
+			},
 		);
 	}
 }

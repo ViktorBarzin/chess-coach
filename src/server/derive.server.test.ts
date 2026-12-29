@@ -259,8 +259,8 @@ describe.skipIf(!testDatabaseUrl)("derive", () => {
 			).values(),
 		];
 		// The second run finds no Repertoire yet (no build ran here), so it
-		// queues the sweep's delayed build, which builds nothing once the
-		// first build has written the trees.
+		// queues the sweep's build, which builds nothing once the first
+		// build has written the trees.
 		expect(sent).toEqual([
 			["focus-weekly", { playerId: p.playerId, backfillDone: true }],
 			["repertoire-build", { playerId: p.playerId, reason: "backfill" }],

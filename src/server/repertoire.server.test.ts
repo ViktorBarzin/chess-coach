@@ -189,7 +189,7 @@ describe.skipIf(!testDatabaseUrl)("repertoire.server", () => {
 		]);
 	});
 
-	test("003 repertoire.built-after-backfill: the sweep's delayed build builds only a Player who still has no Repertoire", async () => {
+	test("003 repertoire.built-after-backfill: the sweep's build builds only a Player who still has no Repertoire", async () => {
 		const built = await player();
 		const missing = await player();
 		await games(built, "white", E4, 3);

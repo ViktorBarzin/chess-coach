@@ -33,8 +33,8 @@ export interface JobPayloads {
 	/**
 	 * Build one Player's Repertoire (spec 003). No playerId: one send per
 	 * Player whose Backfill is done (the weekly run). `sweep` is derive's
-	 * delayed build of a Player with no Repertoire; it builds only if the
-	 * Player still has none when it runs.
+	 * build of a Player with no Repertoire, at most one a day; it builds
+	 * only if the Player still has none when it runs.
 	 */
 	"repertoire-build": {
 		playerId?: string;
@@ -47,7 +47,16 @@ export interface JobPayloads {
 export type Send = <Q extends QueueName>(
 	queue: Q,
 	data: JobPayloads[Q],
-	opts?: { singletonKey?: string; startAfter?: Date },
+	opts?: {
+		singletonKey?: string;
+		startAfter?: Date;
+		/**
+		 * pg-boss's throttle: at most one job per singleton key in each slot
+		 * of this many seconds, counted from the epoch in UTC, whatever
+		 * state that job reached (only a cancelled one frees the slot).
+		 */
+		singletonSeconds?: number;
+	},
 ) => Promise<void>;
 
 /** What a job handler gets: the database, a way to queue more jobs, a clock. */
