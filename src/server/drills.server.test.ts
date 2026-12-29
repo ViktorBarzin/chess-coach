@@ -162,8 +162,8 @@ describe.skipIf(!testDatabaseUrl)("drills.server", () => {
 
 		const rows = await drillsOf(playerId);
 		expect(rows.map((r) => r.id)).toEqual(await readyIds(gameId));
-		expect(rows.map(({ addedAt: _a, seq: _s, ...r }) => r)).toEqual(
-			fromDerive.map(({ addedAt: _a, seq: _s, ...r }) => r),
+		expect(rows.map(({ addedAt: _a, seq: _s, tx: _t, ...r }) => r)).toEqual(
+			fromDerive.map(({ addedAt: _a, seq: _s, tx: _t, ...r }) => r),
 		);
 	});
 

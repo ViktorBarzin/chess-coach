@@ -14,4 +14,16 @@ export const queryKeys = {
 	training: ["training"],
 	reminders: ["reminders"],
 	repertoire: ["repertoire"],
+	sync: ["sync"],
 } as const;
+
+/** The keys the device answers from its IndexedDB replica (spec 004). */
+export const REPLICA_KEYS = [
+	queryKeys.me,
+	queryKeys.weakness,
+	queryKeys.mistakes,
+	queryKeys.focus,
+	queryKeys.progress,
+	queryKeys.training,
+	queryKeys.repertoire,
+] as const;

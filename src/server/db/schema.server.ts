@@ -6,11 +6,12 @@
  * additive (expand, then contract in a later release), so the previous image
  * stays a working rollback. The Python engine worker reads and writes only
  * engine_job, analysis, position_eval, move_eval and app_setting
- * (contract/README.md).
+ * (contract/README.md). Spec 004 adds the `seq`/`tx` change columns and
+ * sync_tombstone (specs/004-offline/data-model.md).
  */
 import { sql } from "drizzle-orm";
 import {
-	bigserial,
+	bigint,
 	boolean,
 	check,
 	customType,
@@ -49,11 +50,35 @@ import type {
 	Thresholds,
 	TimeClass,
 } from "#/domain/types";
+import type { SettingPayload } from "#/lib/sync-types";
 
 export * from "@viktorbarzin/auth/schema";
 
 const at = (name: string) =>
 	timestamp(name, { withTimezone: true, mode: "date" });
+
+/**
+ * The change counter the device mirror (spec 004) pulls by. One Postgres
+ * sequence, `change_seq`, numbers every synced row; a BEFORE UPDATE trigger
+ * (drizzle/0007_offline_sync.sql) takes a fresh value on each update.
+ */
+const changeSeq = () =>
+	bigint("seq", { mode: "number" })
+		.notNull()
+		.default(sql`nextval('change_seq')`);
+
+/**
+ * The transaction that last wrote the row, as a `xid8` string. Pull pages
+ * by it so a row committed late under a lower `seq` is not skipped. Set by
+ * default on insert and by trigger on update; the app never writes it.
+ */
+const xid8 = customType<{ data: string; driverData: string }>({
+	dataType: () => "xid8",
+	toDriver: () => {
+		throw new Error("tx is written by Postgres only");
+	},
+});
+const changeTx = () => xid8("tx").notNull().default(sql`pg_current_xact_id()`);
 
 /**
  * A jsonb column that stores the object it is given. drizzle-orm's own jsonb
@@ -107,9 +132,12 @@ export const linkedAccount = pgTable(
 		lastCheckAt: at("last_check_at"),
 		/** When the engine last took a Backfill job of this Player (round-robin). */
 		engineTurnAt: at("engine_turn_at"),
+		seq: changeSeq(),
+		tx: changeTx(),
 	},
 	(t) => [
 		primaryKey({ columns: [t.playerId, t.username] }),
+		index("linked_account_player_tx_idx").on(t.playerId, t.tx),
 		uniqueIndex("linked_account_one_active_idx")
 			.on(t.playerId)
 			.where(sql`${t.active}`),
@@ -200,9 +228,13 @@ export const playerGame = pgTable(
 		username: varchar("username", { length: 64 }).notNull(),
 		colour: text("colour").$type<Colour>().notNull(),
 		source: text("source").$type<"backfill" | "new">().notNull(),
+		/** Also taken afresh when the Game's Mistakes, flags or Analysis change. */
+		seq: changeSeq(),
+		tx: changeTx(),
 	},
 	(t) => [
 		primaryKey({ columns: [t.playerId, t.gameId] }),
+		index("player_game_player_tx_idx").on(t.playerId, t.tx),
 		index("player_game_player_username_idx").on(t.playerId, t.username),
 		index("player_game_game_idx").on(t.gameId),
 		check("player_game_colour_check", sql`${t.colour} in ('white', 'black')`),
@@ -397,9 +429,12 @@ export const weaknessWeek = pgTable(
 		games: integer("games").notNull(),
 		thresholds: jsonObject<Thresholds>("thresholds").notNull(),
 		picked: boolean("picked").notNull(),
+		seq: changeSeq(),
+		tx: changeTx(),
 	},
 	(t) => [
 		primaryKey({ columns: [t.playerId, t.weekStart, t.candidate] }),
+		index("weakness_week_player_tx_idx").on(t.playerId, t.tx),
 		check(
 			"weakness_week_candidate_check",
 			sql`${t.candidate} in ('opening', 'middlegame', 'endgame', 'rushed', 'time_trouble', 'missed_wins')`,
@@ -407,11 +442,7 @@ export const weaknessWeek = pgTable(
 	],
 );
 
-/** A `setting` entry's payload: one key's new value. */
-export interface SettingPayload {
-	key: string;
-	value: unknown;
-}
+export type { SettingPayload } from "#/lib/sync-types";
 
 /**
  * The append-only Player log (ADR 0002). 001 writes kind `setting`, 002
@@ -425,8 +456,11 @@ export const logEntry = pgTable(
 		playerId: varchar("player_id", { length: 255 })
 			.notNull()
 			.references(() => player.id, { onDelete: "cascade" }),
-		/** Server order. */
-		seq: bigserial("seq", { mode: "number" }).notNull().unique(),
+		/** Server order, from `change_seq`. */
+		seq: changeSeq().unique(),
+		tx: changeTx(),
+		/** The entry format version (`LOG_ENTRY_VERSION`). */
+		v: smallint("v").notNull().default(1),
 		kind: text("kind").notNull(),
 		madeAt: at("made_at").notNull(),
 		deviceId: text("device_id").notNull(),
@@ -437,6 +471,7 @@ export const logEntry = pgTable(
 	},
 	(t) => [
 		index("log_entry_player_kind_made_idx").on(t.playerId, t.kind, t.madeAt),
+		index("log_entry_player_tx_idx").on(t.playerId, t.tx),
 	],
 );
 
@@ -462,11 +497,13 @@ export const drill = pgTable(
 		addedAt: at("added_at").notNull(),
 		/** Set when its Game leaves the Player or its Repertoire move changes. */
 		retiredAt: at("retired_at"),
-		seq: bigserial("seq", { mode: "number" }).notNull().unique(),
+		seq: changeSeq().unique(),
+		tx: changeTx(),
 	},
 	(t) => [
 		primaryKey({ columns: [t.playerId, t.id] }),
 		index("drill_player_seq_idx").on(t.playerId, t.seq),
+		index("drill_player_tx_idx").on(t.playerId, t.tx),
 		check(
 			"drill_kind_check",
 			sql`${t.kind} in ('mistake', 'puzzle', 'opening')`,
@@ -554,10 +591,12 @@ export const repertoireBase = pgTable(
 		tree: jsonObject<BaseTree>("tree").notNull(),
 		builtAt: at("built_at").notNull(),
 		inputsHash: text("inputs_hash").notNull(),
-		seq: bigserial("seq", { mode: "number" }).notNull().unique(),
+		seq: changeSeq().unique(),
+		tx: changeTx(),
 	},
 	(t) => [
 		primaryKey({ columns: [t.playerId, t.colour] }),
+		index("repertoire_base_player_tx_idx").on(t.playerId, t.tx),
 		check(
 			"repertoire_base_colour_check",
 			sql`${t.colour} in ('white', 'black')`,
@@ -594,10 +633,39 @@ export const repertoireEval = pgTable("repertoire_eval", {
 });
 
 /** Tunables read at run time: engine budgets and Weakness Area thresholds. */
-export const appSetting = pgTable("app_setting", {
-	key: text("key").primaryKey(),
-	value: jsonReadOnly("value").notNull(),
-});
+export const appSetting = pgTable(
+	"app_setting",
+	{
+		key: text("key").primaryKey(),
+		value: jsonReadOnly("value").notNull(),
+		seq: changeSeq(),
+		tx: changeTx(),
+	},
+	(t) => [index("app_setting_tx_idx").on(t.tx)],
+);
+
+/**
+ * A row that left a Player (spec 004, `mirror.incremental`), written by the
+ * AFTER DELETE triggers of player_game, drill and linked_account so the
+ * device deletes its copy. No foreign key to player: an account deletion
+ * must not fail on it, and the triggers write none during that cascade.
+ */
+export const syncTombstone = pgTable(
+	"sync_tombstone",
+	{
+		playerId: varchar("player_id", { length: 255 }).notNull(),
+		/** A `SyncTable`: player_game, drill or linked_account. */
+		tableName: text("table_name").notNull(),
+		/** The device key: game id, Drill id or username. */
+		key: text("key").notNull(),
+		seq: changeSeq(),
+		tx: changeTx(),
+	},
+	(t) => [
+		primaryKey({ columns: [t.playerId, t.tableName, t.key] }),
+		index("sync_tombstone_player_tx_idx").on(t.playerId, t.tx),
+	],
+);
 
 export type Player = typeof player.$inferSelect;
 export type LinkedAccount = typeof linkedAccount.$inferSelect;
@@ -620,3 +688,4 @@ export type PushSubscription = typeof pushSubscription.$inferSelect;
 export type RepertoireBaseRow = typeof repertoireBase.$inferSelect;
 export type ExplorerCacheRow = typeof explorerCache.$inferSelect;
 export type RepertoireEvalRow = typeof repertoireEval.$inferSelect;
+export type SyncTombstone = typeof syncTombstone.$inferSelect;

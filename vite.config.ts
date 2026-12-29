@@ -32,8 +32,8 @@ export default defineConfig({
 				external: bunBuiltins,
 				// Radix ships "use client" directives, which mean nothing to a server bundle.
 				onwarn(
-					warning: { code?: string },
-					warn: (log: { code?: string }) => void,
+					warning: { code?: string; message: string },
+					warn: (log: { code?: string; message: string }) => void,
 				) {
 					if (warning.code !== "MODULE_LEVEL_DIRECTIVE") warn(warning);
 				},
