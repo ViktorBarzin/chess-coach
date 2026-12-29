@@ -2,11 +2,14 @@ import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 
 import { Page } from "#/components/app-shell";
+import { RepertoireView } from "#/components/repertoire/repertoire-view";
+import { START_KEY } from "#/domain/position-key";
 
 /**
- * The Player's Repertoire (spec 003): one tree per colour, the position
- * stats and the edit sheet. `colour` and `key` name the position open.
- * A placeholder until the ui owner builds it.
+ * The Player's Repertoire (spec 003), path /repertoire: one tree per
+ * colour, the position stats and the edit sheet. `colour` and `key` name
+ * the position open; without them, White's first move. The effective trees
+ * are derived on the device from the base trees and the edits.
  */
 const search = z.object({
 	colour: z.enum(["white", "black"]).optional(),
@@ -19,9 +22,13 @@ export const Route = createFileRoute("/_app/repertoire")({
 });
 
 function RepertoirePage() {
+	const { colour, key } = Route.useSearch();
 	return (
 		<Page title="Repertoire" needsAccount>
-			<p className="text-ink-soft">The Repertoire is on its way.</p>
+			<RepertoireView
+				colour={colour ?? "white"}
+				positionKey={key ?? START_KEY}
+			/>
 		</Page>
 	);
 }

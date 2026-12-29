@@ -61,8 +61,8 @@ export interface AnswerEntry {
 /**
  * Append one Answer. The payload must parse and name a Drill of the Player:
  * a ready Mistake of a Game they link on that colour, or an existing puzzle,
- * whose drill row the first Answer creates. Opening Drills are refused until
- * 003 builds them. Returns whether the Answer is new; a resent id stores
+ * whose drill row the first Answer creates, or an Opening Drill whose row
+ * the Repertoire made, retired or not. Returns whether the Answer is new; a resent id stores
  * nothing and changes nothing.
  */
 export async function appendAnswer(
@@ -112,11 +112,26 @@ export async function appendAnswer(
 				puzzleDrill = { puzzleId: found.id, themes: found.themes };
 				break;
 			}
-			case "opening":
-				throw new AnswerRefused(
-					payload.drillId,
-					"Opening Drills come with 003",
-				);
+			case "opening": {
+				// Retired or not: an Answer made offline to a Drill that left the
+				// Repertoire since keeps its Answer (`answer.immutable`).
+				const [own] = await tx
+					.select({ id: drill.id })
+					.from(drill)
+					.where(
+						and(
+							eq(drill.playerId, playerId),
+							eq(drill.id, payload.drillId),
+							eq(drill.kind, "opening"),
+						),
+					);
+				if (!own)
+					throw new AnswerRefused(
+						payload.drillId,
+						"not an Opening Drill of the Player",
+					);
+				break;
+			}
 		}
 
 		const inserted = await tx

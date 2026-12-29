@@ -48,6 +48,7 @@ type BaseTree = {
     move?: { uci: string; source: "most_played" | "correction" | "reply_answer" | "edit_extension" };
     replies?: { uci: string; source: "games" | "explorer"; share?: number }[];
   }>;
+  explorer: "used" | "unavailable"; // no token, or lichess refused it
 };
 function buildBase(input: { colour; games; evals; explorer; repertoireEvals; edits; band }): { tree: BaseTree; needs: Need[] };
 ```
@@ -60,30 +61,41 @@ Walk from the start position:
 
 `buildBase` returns `needs`: explorer answers and engine evaluations it lacked. The server fetches them (explorer queue, `engine_job` kind `position`, priority 4) and builds again when they arrive. Ties are broken by UCI string, so the same inputs always give the same tree (US4.2).
 
+As built:
+
+- An opponent position lists only the Games' replies whose resulting position the Games reached at least 2 times. The explorer is asked only at opponent positions reached at least 2 times, or created by a replaced move, and only where the answer stays within move 12.
+- An answer to an added reply may come from a single Game, and is corrected like any Player move when it lost 10 or more points.
+- A colour with fewer than 2 Games gives a tree with only the start position; the page shows the note.
+- A position reached by several move orders takes the lowest ply. The walk repeats until nothing changes, so the order of Games does not matter.
+- The server reads the evaluations and explorer answers of every position the tree reaches and builds again, at most 8 rounds, until a round reads nothing new. The inputs hash is sha256 of the canonical inputs plus a builder version.
+
 ### Edits (`src/domain/repertoire-edits.ts`, pure)
 
-Edit payload: `{colour, positionKey, op: "replace" | "add_reply" | "remove_reply" | "reset", uci?}`. The slot of an edit is `(colour, positionKey, "move")` for `replace` and `reset` of a move, and `(colour, positionKey, uci)` for replies. For each slot the latest edit by `(madeAt, id)` wins (004 `edits.later-wins`); `reset` clears the slot. `applyEdits(base, edits)` returns the effective tree. Below an edited move whose subtree the base does not yet hold, the effective tree ends with a "rest of the line arrives online" mark.
+Edit payload: `{colour, positionKey, op: "replace" | "add_reply" | "remove_reply" | "reset", uci?}`. The slot of an edit is `(colour, positionKey, "move")` for `replace` and `reset` of a move, and `(colour, positionKey, uci)` for replies. For each slot the latest edit by `(madeAt, id)` wins (004 `edits.later-wins`); `reset` clears the slot. `applyEdits(base, edits)` returns the effective tree. Below an edited move whose subtree the base does not yet hold, the effective tree ends with a "rest of the line arrives online" mark. buildBase reads the winning edits through the same `winningEdits` function, so the builder and `applyEdits` agree on which edit holds a slot. A replacement that is not a legal move is ignored.
 
 ### Opening Drills
 
 - Drill ID `o:<colour>:<positionKey>:<uci>`, one per Player move in the effective tree (`opening-drill.per-move`). When the effective move at a position changes, the old ID stops being listed and a new one appears; the old Answers stay in the log (`opening-drill.new-move-new-drill`). The server writes the matching `drill` rows (add, retire) after each build and each received edit, so 002's reminders and Progress see them.
 - `chooseLines(tree, dueIds)` in `src/domain/opening-lines.ts`: for each due node with no due node below it, the path from the start through the most-reached parent of each position; a line stops at its last due move; branches with no due move are not played (`opening-drill.cover-due`).
 - Line play in `src/client/drill-player/line.tsx`: the app plays the opponent's moves from the line at once (`opening-drill.line-play`); a Player move equal to the Repertoire move is Solved, grade `good`; any other move is grade `again`, the board shows the Repertoire move, and the on-device engine from 002 compares the two moves at 100,000 nodes to say whether the move was within 5 points (`opening-drill.solve`, `opening-drill.wrong-move`). The same engine check shows the loss before an edit is confirmed (`edit.shows-loss`). Every Player move in the line is one Answer (`opening-drill.answers-every-move`).
-- New Opening Drills join 002's new limit, ordered by `reached` (`opening-drill.new-limit`).
-- Focus rules are not applied (002 `focus-rule.not-openings`).
+- New Opening Drills join 002's new limit, ordered by `reached` (`opening-drill.new-limit`). They take turns with new Mistake Drills, a Mistake first, and never join as Focus extras.
+- Focus rules are not applied (002 `focus-rule.not-openings`): an Opening Drill never matches a Focus, though its `drill` row carries phase `opening`.
 
 ### Explorer client (`src/server/explorer.server.ts`)
 
-- `GET https://explorer.lichess.ovh/lichess?variant=standard&speeds=blitz,rapid&ratings=<band>,<band above>&fen=<fen>` with `Authorization: Bearer <lichess token>` and a User-Agent like 001's (`explorer.server-token`).
+- `GET https://explorer.lichess.org/lichess?variant=standard&speeds=blitz,rapid&ratings=<band>,<band above>&fen=<fen>` with `Authorization: Bearer <lichess token>` and a User-Agent like 001's (`explorer.server-token`).
 - pg-boss queue `explorer` with `localConcurrency: 1`; jobs start at least `explorer.min_interval_ms` apart (`app_setting`, start at 1,000 ms) (`explorer.one-at-a-time`, `explorer.measured-limit`).
 - On 429: the queue pauses 60 s, then doubles, as the lichess API asks.
-- `explorer_cache` keyed by `(position_key, band)`, used for 30 days (`explorer.cached`).
+- `explorer_cache` keyed by `(position_key, band)`, used for 30 days (`explorer.cached`). An older answer still builds the tree while its refresh is queued, so its replies and their Opening Drills do not leave the Session in between (US4.2).
+- lichess writes castling as king to rook (`e1h1`); the parser turns it into `e1g1`, as the Games write it.
+- After a 401 or 403 the refused token is not sent again in that process, and the tree reports the explorer unavailable until the token changes. One ERROR log line per refusal.
+- `chess_coach_explorer_responses_total{status}` counts answers by HTTP status, or `network` (`outcome.explorer-polite`).
 - Bands: lichess groups 1000, 1200, 1400, 1600, 1800, 2000, 2200, 2500; the Player's band is the group holding their puzzle rating, plus the one above (`repertoire.rating-band`).
 - Measuring the limit during the build: a script sends requests one at a time with a growing pace on a list of 200 opening positions, stops at the first 429, and records the pace that never refused. Budget: at most 200 requests.
 
 ### Build triggers
 
-The `repertoire.build` pg-boss job, singleton per Player, runs when the Backfill ends (`repertoire.built-after-backfill`), weekly with the Focus cron, 10 s after an edit arrives, and when explorer or engine `needs` are filled.
+The `repertoire-build` pg-boss job, singleton per Player, runs when the Backfill ends (`repertoire.built-after-backfill`), weekly with the Focus cron, 10 s after an edit arrives, and when explorer or engine `needs` are filled. An explorer answer queues the Player's build 30 s later. derive's sweep wakes the build of every Player whose stored tree holds a position whose engine `position` job finished since that build, since positions are shared between Players.
 
 ## Project Structure
 

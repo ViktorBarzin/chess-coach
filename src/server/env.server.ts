@@ -233,9 +233,13 @@ export function lichessToken(): string | null {
 	return secret("LICHESS_TOKEN");
 }
 
-/** EXPLORER_BASE_URL: the lichess opening explorer, or a fake one in tests. */
+/**
+ * EXPLORER_BASE_URL: the lichess opening explorer, or a fake one in tests.
+ * The default is the host lichess's API spec names (lichess-org/api,
+ * openingexplorer/lichess.yaml).
+ */
 export function explorerBaseUrl(): string {
-	return (env("EXPLORER_BASE_URL") ?? "https://explorer.lichess.ovh").replace(
+	return (env("EXPLORER_BASE_URL") ?? "https://explorer.lichess.org").replace(
 		/\/+$/,
 		"",
 	);

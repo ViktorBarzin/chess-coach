@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import { and, asc, eq, sql } from "drizzle-orm";
 
-import { mistakeDrillId } from "#/domain/drill-id";
+import { mistakeDrillId, openingDrillId } from "#/domain/drill-id";
+import { START_KEY } from "#/domain/position-key";
+import { OPENING_SECONDS_PER_MOVE } from "#/domain/training-types";
 import { queryKeys } from "#/lib/query-keys";
 import {
 	drill,
@@ -33,6 +35,7 @@ import {
 	testDatabaseUrl,
 } from "./jobs/testing.server";
 import { addAnalysedGame, addMistake } from "./player.server.testing";
+import { appendRepertoireEdit, buildForPlayer } from "./repertoire.server";
 
 const NOW = new Date("2026-12-28T12:00:00Z");
 
@@ -479,6 +482,81 @@ describe.skipIf(!testDatabaseUrl)("drills.server", () => {
 		).toEqual({ stored: true });
 		await expect(
 			appendAnswer(t.db, p.playerId, answerEntry("m:dora-g:12", NOW)),
+		).rejects.toBeInstanceOf(AnswerRefused);
+	});
+
+	/** A Player whose 3 White Games all open 1.e4, with the Repertoire built. */
+	async function openingPlayer(username: string) {
+		const p = await seedPlayer(t.db, { username });
+		for (let i = 0; i < 3; i++) {
+			const gameId = await seedGame(t.db, { white: username, black: "opp" });
+			await linkGame(t.db, { ...p, gameId, colour: "white" });
+		}
+		await buildForPlayer(
+			recordingDeps(t.db, () => NOW),
+			p.playerId,
+		);
+		return p;
+	}
+
+	test("003 opening-drill.per-move: trainingView gives each Opening Drill its line-play cost and how often the Games reached it", async () => {
+		const p = await openingPlayer("olga");
+		const view = await trainingView(t.db, p.playerId, NOW);
+		const id = openingDrillId("white", START_KEY, "e2e4");
+		const info = view.drills.find((d) => d.id === id);
+		expect(info).toMatchObject({
+			kind: "opening",
+			area: null,
+			phase: "opening",
+			costSeconds: OPENING_SECONDS_PER_MOVE,
+			reached: 3,
+			gameEndTime: null,
+		});
+		expect(view.repertoire.bases.map((b) => b.colour)).toEqual([
+			"white",
+			"black",
+		]);
+	});
+
+	test("003 opening-drill.answers-every-move: an Opening Drill's Answer is accepted while its row exists, retired or not, and refused for a Drill the Player lacks", async () => {
+		const p = await openingPlayer("oleg");
+		const id = openingDrillId("white", START_KEY, "e2e4");
+		expect(await appendAnswer(t.db, p.playerId, answerEntry(id, NOW))).toEqual({
+			stored: true,
+		});
+
+		// The Player replaces 1.e4: its Drill retires, and an Answer made
+		// offline before the edit arrived still lands.
+		await appendRepertoireEdit(t.db, recordingDeps(t.db).send, p.playerId, {
+			id: entryId(),
+			madeAt: NOW.toISOString(),
+			deviceId: "phone",
+			payload: {
+				colour: "white",
+				positionKey: START_KEY,
+				op: "replace",
+				uci: "d2d4",
+			},
+		});
+		const [row] = await t.db
+			.select({ retiredAt: drill.retiredAt })
+			.from(drill)
+			.where(and(eq(drill.playerId, p.playerId), eq(drill.id, id)));
+		expect(row?.retiredAt).not.toBeNull();
+		expect(await appendAnswer(t.db, p.playerId, answerEntry(id, NOW))).toEqual({
+			stored: true,
+		});
+
+		await expect(
+			appendAnswer(
+				t.db,
+				p.playerId,
+				answerEntry(openingDrillId("white", START_KEY, "c2c4"), NOW),
+			),
+		).rejects.toBeInstanceOf(AnswerRefused);
+		const other = await seedPlayer(t.db, { username: "olaf" });
+		await expect(
+			appendAnswer(t.db, other.playerId, answerEntry(id, NOW)),
 		).rejects.toBeInstanceOf(AnswerRefused);
 	});
 });

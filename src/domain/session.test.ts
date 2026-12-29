@@ -262,6 +262,73 @@ describe("buildSession", () => {
 		expect(plan.estimatedSeconds).toBe(52);
 	});
 
+	test("003 opening-drill.new-limit: new Opening Drills count toward the new limit, the most reached first, taking turns with Mistake Drills", () => {
+		const opening = (n: string, reached: number): DrillInfo => ({
+			id: `o:white:k${n} w KQkq -:e2e4`,
+			kind: "opening",
+			area: null,
+			phase: null,
+			addedAt: at(-DAY_MS),
+			gameEndTime: null,
+			reached,
+		});
+		const openings = [
+			opening("a", 3),
+			opening("b", 40),
+			opening("c", 12),
+			opening("d", 12),
+		];
+		const mistakes = [
+			mistake("old", { endDay: 9 }),
+			mistake("new", { endDay: 1 }),
+		];
+		const plan = buildSession(
+			input({ drills: [...openings, ...mistakes], newLimit: 5 }),
+		);
+		expect(byReason(plan, "new").slice(0, 5)).toEqual([
+			"m:new:20",
+			"o:white:kb w KQkq -:e2e4",
+			"m:old:20",
+			"o:white:kc w KQkq -:e2e4",
+			"o:white:kd w KQkq -:e2e4",
+		]);
+		// Past the limit no Opening Drill joins as an extra.
+		expect(ids(plan)).not.toContain("o:white:ka w KQkq -:e2e4");
+		// The Focus still comes first, and an Opening Drill answered today keeps its slot.
+		const focused = buildSession(
+			input({
+				drills: [
+					...openings,
+					...mistakes,
+					mistake("tt", { area: "time_trouble", endDay: 20 }),
+				],
+				focus: "time_trouble",
+				newLimit: 3,
+				answers: [answer("o:white:ka w KQkq -:e2e4", at(3_600_000), "good")],
+			}),
+		);
+		expect(byReason(focused, "new")).toEqual([
+			"o:white:ka w KQkq -:e2e4",
+			"m:tt:20",
+			"m:new:20",
+		]);
+		// A game-phase Focus "opening" does not pull Opening Drills ahead.
+		const phased = buildSession(
+			input({
+				drills: [
+					...openings.map((o) => ({ ...o, phase: "opening" as const })),
+					mistake("op", { endDay: 20 }),
+				],
+				focus: "opening",
+				newLimit: 2,
+			}),
+		);
+		expect(byReason(phased, "new")).toEqual([
+			"m:op:20",
+			"o:white:kb w KQkq -:e2e4",
+		]);
+	});
+
 	test("002 US1.6 session.retry-missed: a Drill missed today comes back once at the end", () => {
 		const drills = [mistake("d1"), mistake("d2"), mistake("d3")];
 		const history = drills.flatMap((d, i) => reviewed(d.id, 10 + i));

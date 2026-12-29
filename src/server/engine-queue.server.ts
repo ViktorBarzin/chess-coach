@@ -1,6 +1,6 @@
 /**
  * The TypeScript side of the engine queue (contract/README.md): queueing
- * `game` and `moves` jobs for the Python worker. Both helpers run inside the
+ * `game`, `moves` and `position` jobs for the Python worker. The helpers run inside the
  * caller's transaction when given one, so a job exists only if the write
  * that caused it commits.
  *
@@ -66,19 +66,27 @@ export async function enqueueMovesAnalysis(
 
 /**
  * Queue an engine evaluation of a Repertoire position no Game reached
- * (`engine_job` kind `position`, priority 4). A stub until the
- * explorer-engine owner builds it: a harmless no-op.
+ * (`engine_job` kind `position`, target the position key, priority 4), for
+ * an explorer reply's answer or a Player's edit (`repertoire.reply-answer`).
+ * A position already in `repertoire_eval`, or whose job ran or failed, gets
+ * no job: like a `moves` job, a failed one is not retried.
  */
 export async function enqueuePositionEval(
-	_tx: Db | Tx,
-	_positionKey: PositionKey,
-	_playerId: string,
-): Promise<void> {}
+	tx: Db | Tx,
+	positionKey: PositionKey,
+	playerId: string,
+): Promise<void> {
+	const [known] = (await tx.execute(sql`
+		select 1 as one from repertoire_eval where position_key = ${positionKey}
+	`)) as unknown as { one: number }[];
+	if (known) return;
+	await insertJob(tx, "position", positionKey, playerId, 4, true);
+}
 
 /** `once`: no job when one for this target already left the queue. */
 async function insertJob(
 	tx: Db | Tx,
-	kind: "game" | "moves",
+	kind: "game" | "moves" | "position",
 	target: string,
 	playerId: string,
 	priority: number,

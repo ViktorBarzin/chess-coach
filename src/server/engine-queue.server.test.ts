@@ -1,11 +1,12 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { eq } from "drizzle-orm";
 
-import { analysis, engineJob } from "#/server/db/schema.server";
+import { analysis, engineJob, repertoireEval } from "#/server/db/schema.server";
 
 import {
 	enqueueGameAnalysis,
 	enqueueMovesAnalysis,
+	enqueuePositionEval,
 } from "./engine-queue.server";
 import {
 	openTestDb,
@@ -118,5 +119,45 @@ describe.skipIf(!testDatabaseUrl)("engine queue, enqueue side", () => {
 		const rows = await jobs(`${gameId}:3`);
 		expect(rows).toHaveLength(1);
 		expect(rows[0]).toMatchObject({ status: "running", priority: 3 });
+	});
+
+	const AFTER_E4_C5 =
+		"rnbqkbnr/pp1ppppp/8/2p5/4P3/8/PPPP1PPP/RNBQKBNR w KQkq -";
+	const AFTER_D4 = "rnbqkbnr/pppppppp/8/8/3P4/8/PPP1PPPP/RNBQKBNR b KQkq -";
+
+	test("003 US1.5 repertoire.reply-answer: a position no Game reached is queued once for the engine at priority 4", async () => {
+		const { playerId } = await seedPlayer(t.db);
+		const other = await seedPlayer(t.db);
+
+		await enqueuePositionEval(t.db, AFTER_E4_C5, playerId);
+		await enqueuePositionEval(t.db, AFTER_E4_C5, other.playerId);
+
+		const rows = await jobs(AFTER_E4_C5);
+		expect(rows).toHaveLength(1);
+		expect(rows[0]).toMatchObject({
+			kind: "position",
+			target: AFTER_E4_C5,
+			priority: 4,
+			status: "queued",
+			playerId,
+		});
+	});
+
+	test("003 US1.5 repertoire.reply-answer: a position the engine already evaluated, or whose job ran, is not queued", async () => {
+		const { playerId } = await seedPlayer(t.db);
+		await t.db
+			.insert(repertoireEval)
+			.values({ positionKey: AFTER_D4, cp: 20, best: "d7d5", nodes: 1000 });
+		await enqueuePositionEval(t.db, AFTER_D4, playerId);
+		expect(await jobs(AFTER_D4)).toHaveLength(0);
+
+		const failed = "rnbqkbnr/pppppppp/8/8/8/5N2/PPPPPPPP/RNBQKB1R b KQkq -";
+		await enqueuePositionEval(t.db, failed, playerId);
+		await t.db
+			.update(engineJob)
+			.set({ status: "failed" })
+			.where(eq(engineJob.target, failed));
+		await enqueuePositionEval(t.db, failed, playerId);
+		expect(await jobs(failed)).toHaveLength(1);
 	});
 });

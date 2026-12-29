@@ -119,7 +119,7 @@ export interface BuildInput {
 	/** position_eval rows of each Game by ply (index = ply). */
 	evals: Readonly<Record<string, readonly PlyEval[]>>;
 	repertoireEvals: Readonly<Record<PositionKey, PlyEval>>;
-	/** Fresh explorer answers for `band`, by position. */
+	/** Cached explorer answers for `band`, by position; one past 30 days builds until its refresh arrives. */
 	explorer: Readonly<Record<PositionKey, ExplorerAnswer>>;
 	explorerAvailable: boolean;
 	edits: readonly RepertoireEditEntry[];

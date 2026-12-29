@@ -2,7 +2,7 @@
 
 The canonical copy of `specs/001-games-and-analysis/contracts/engine-queue.md`. It is shared by the TypeScript app (writer of `game` jobs, reader of results) and the Python engine worker in `engine/`. Both test suites read `contract/fixtures/` and run `contract/sql/claim.sql`.
 
-The worker writes only `engine_job`, `analysis`, `position_eval`, `move_eval` and `linked_account.engine_turn_at` (in the claim). Besides those it reads `app_setting` and `game.moves`. The schema lives in `src/server/db/schema.server.ts`.
+The worker writes only `engine_job`, `analysis`, `position_eval`, `move_eval`, `repertoire_eval` and `linked_account.engine_turn_at` (in the claim). Besides those it reads `app_setting` and `game.moves`. The schema lives in `src/server/db/schema.server.ts`.
 
 ## Jobs
 
@@ -10,7 +10,7 @@ The worker writes only `engine_job`, `analysis`, `position_eval`, `move_eval` an
 |---|---|---|---|
 | `game` | `game.id` | `position_eval` for every ply 0..n, `analysis` row (`nodes`, `engine_version`, `state = done`) | all rows written in one transaction with `engine_job.status = 'done'` |
 | `moves` | `<game.id>:<ply>` | `move_eval` for every legal move of that position, each searched for `engine.move_nodes`, with `nodes` the budget used | same transaction rule |
-| `position` | FEN without move counters (003) | one `position_eval`-shaped row in `repertoire_eval` | same transaction rule; until 003 the worker marks such a job `failed` |
+| `position` | a position key: FEN without the move counters (003) | one `repertoire_eval` row (see "Position rows") | same transaction rule |
 
 Priorities: 0 new Game of an active Player, 1 `moves` job of a priority-0 Game, 2 Backfill Game, 3 `moves` job of a Backfill Game, 4 Repertoire position (003). The budgets are the `app_setting` rows `engine.nodes` and `engine.move_nodes`, read at each claim; the `analysis` row stores the values used.
 
@@ -43,6 +43,22 @@ Terminal positions: row `n` of a Game of `n` moves is the final position. When t
 Search: Stockfish 19, `Threads = 1`, `Hash = 64`, a new engine game (`ucinewgame`) per Game and per `moves` job, positions in ply order with the Game's moves as history. `pv` starts with `best`; when the engine's line is shorter than 8 half-moves and the game is not over at its end, the worker searches from its end at the same budget and appends that line, until it has 8 or the game ends (`analysis.best-line`). A `moves` job searches each legal move with `searchmoves`, in UCI order, from the position's FEN.
 
 `ply` is the 0-based index of the move about to be played: row 0 is the start position, row `k` the position after `k` moves.
+
+## Position rows
+
+A `position` job evaluates a position that no Game reached: the answer to an opponent reply from the lichess explorer, or a position below a Player's edit (spec 003). The TypeScript side queues it with `enqueuePositionEval` (`src/server/engine-queue.server.ts`): priority 4, `target` the position key, and no job when `repertoire_eval` already holds the key or a job for it ran or failed.
+
+The worker searches `target + ' 0 1'` for `engine.nodes` nodes, in a new engine game with no move history, by the same rules as a Game ply: scores from White's side, `pv` extended to 8 half-moves, and the terminal rules above. It writes one row in the same transaction as `status = 'done'` and `NOTIFY engine_done`:
+
+| Column | Value |
+|---|---|
+| `position_key` | the job's `target` (primary key; a later job for the same key overwrites the row) |
+| `cp`, `mate` | from White's side, as in `position_eval` |
+| `best` | the engine's best move in UCI, null in a terminal position |
+| `pv` | starts with `best`, at least 8 half-moves unless the game ends |
+| `nodes` | the `engine.nodes` budget used |
+
+The jobs pod wakes the Player's Repertoire build when such a job is done (`wakeRepertoireBuilds`). The fake engine (`scripts/fake-engine.ts`) writes a synthetic row instead: `best` the first legal move in UCI order, `pv` up to 8 plies of first legal moves, `cp` 0.
 
 ## Fixtures
 

@@ -235,6 +235,26 @@ def complete_moves(conn: Conn, job: Job, evals: list[MoveEval], nodes: int) -> N
         conn.execute("SELECT pg_notify('engine_done', %s)", (job.id,))
 
 
+def complete_position(conn: Conn, job: Job, result: PositionEval, nodes: int) -> None:
+    """The repertoire_eval row of the position and the job's status in one transaction."""
+    with conn.transaction():
+        _finish(conn, job)
+        conn.execute(
+            """INSERT INTO repertoire_eval (position_key, cp, mate, best, pv, nodes)
+               VALUES (%s, %s, %s, %s, %s, %s)
+               ON CONFLICT (position_key) DO UPDATE SET cp = EXCLUDED.cp,
+                 mate = EXCLUDED.mate, best = EXCLUDED.best, pv = EXCLUDED.pv,
+                 nodes = EXCLUDED.nodes""",
+            (job.target, result.cp, result.mate, result.best, result.pv, nodes),
+        )
+        conn.execute("SELECT pg_notify('engine_done', %s)", (job.id,))
+
+
+def position_fen(target: str) -> str:
+    """A `position` target is a position key, a FEN without the move counters."""
+    return f"{target} 0 1"
+
+
 def fail(conn: Conn, job: Job, reason: str) -> None:
     """A job the worker can never do, such as a kind it does not know."""
     conn.execute(

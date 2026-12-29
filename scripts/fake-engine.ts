@@ -13,8 +13,11 @@
  *   played, `pv` up to 8 legal plies from it. Final positions follow the
  *   contract's terminal rules.
  * - `moves` jobs: one move_eval per legal move of the position.
+ * - `position` jobs (003): one repertoire_eval row for the position key:
+ *   `best` the first legal move in UCI order, `pv` up to 8 plies of first
+ *   legal moves from it, `cp` 0; a terminal position follows the contract.
  *
- * Each job's rows, its `done` status and the analysis row commit in one
+ * Each job's rows, its `done` status and (for a Game) the analysis row commit in one
  * transaction with `NOTIFY engine_done`. It takes FAKE_ENGINE_MS per job and
  * polls at that interval when the queue is empty.
  */
@@ -150,6 +153,25 @@ export function moveEvals(
 	});
 }
 
+/** The synthetic repertoire_eval row of a position key (spec 003). */
+export function positionEval(positionKey: string): Omit<PositionRow, "ply"> {
+	const chess = new Chess(`${positionKey} 0 1`);
+	const best = legal(chess)[0];
+	if (best === undefined)
+		return chess.isCheckmate()
+			? { cp: null, mate: 0, best: null, pv: [] }
+			: { cp: 0, mate: null, best: null, pv: [] };
+	return { cp: 0, mate: null, best, pv: line(chess.fen(), best) };
+}
+
+async function finish(tx: SQL, jobId: string): Promise<void> {
+	await tx`
+		update engine_job set status = 'done', finished_at = now()
+		where id = ${jobId}
+	`;
+	await tx`select pg_notify('engine_done', ${jobId})`;
+}
+
 async function budget(sql: SQL): Promise<{ nodes: number; moveNodes: number }> {
 	const rows = (await sql`
 		select key, value from app_setting
@@ -181,6 +203,20 @@ export async function runOnce(sql: SQL): Promise<boolean> {
 	if (!job) return false;
 
 	const { nodes, moveNodes } = await budget(sql);
+	if (job.kind === "position") {
+		const row = positionEval(job.target);
+		await sql.begin(async (tx) => {
+			await tx`
+				insert into repertoire_eval (position_key, cp, mate, best, pv, nodes)
+				values (${job.target}, ${row.cp}, ${row.mate}, ${row.best}, ${tx.array(row.pv, "text")}, ${nodes})
+				on conflict (position_key) do update set
+					cp = excluded.cp, mate = excluded.mate, best = excluded.best,
+					pv = excluded.pv, nodes = excluded.nodes
+			`;
+			await finish(tx, job.id);
+		});
+		return true;
+	}
 	const gameId = job.target.split(":")[0] as string;
 	const [game] = (await sql`
 		select moves from game where id = ${gameId}
@@ -224,14 +260,8 @@ export async function runOnce(sql: SQL): Promise<boolean> {
 					on conflict (game_id, ply, uci) do update set
 						cp = excluded.cp, mate = excluded.mate, nodes = excluded.nodes
 				`;
-		} else {
-			throw new Error(`fake engine: kind ${job.kind} is 003's`);
 		}
-		await tx`
-			update engine_job set status = 'done', finished_at = now()
-			where id = ${job.id}
-		`;
-		await tx`select pg_notify('engine_done', ${job.id})`;
+		await finish(tx, job.id);
 	});
 	return true;
 }

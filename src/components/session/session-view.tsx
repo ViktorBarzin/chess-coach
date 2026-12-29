@@ -1,4 +1,5 @@
 import { DrillPlayer } from "#/client/drill-player";
+import { LinePlayer } from "#/client/drill-player/line";
 import { BackfillPanel } from "#/components/backfill-panel";
 import { Button } from "#/components/ui/button";
 import { useBackfill } from "#/components/use-coach";
@@ -47,8 +48,24 @@ export function SessionView() {
 					data-testid="session-current"
 					data-drill-id={current.key.drillId}
 					data-reason={current.key.reason}
+					data-kind={current.line ? "opening-line" : undefined}
+					data-line-index={current.line?.index}
 				>
-					{current.drill ? (
+					{current.line ? (
+						<>
+							{current.line.count > 1 ? (
+								<p className="num text-sm text-ink-soft">
+									Opening line {current.line.index + 1} of {current.line.count}
+								</p>
+							) : null}
+							<LinePlayer
+								key={`${current.line.run}/${current.line.index}`}
+								line={current.line.line}
+								onAnswer={session.onLineAnswer}
+								onDone={session.onLineDone}
+							/>
+						</>
+					) : current.drill ? (
 						<DrillPlayer
 							key={`${current.key.drillId}/${current.key.reason}`}
 							drill={current.drill}

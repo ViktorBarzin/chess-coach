@@ -16,6 +16,8 @@ import { useCurrentMe } from "#/components/app-shell";
 import { deviceId } from "#/components/device";
 import { useRealtimeOn } from "#/components/realtime-context";
 import { parseDrillId } from "#/domain/drill-id";
+import { effectiveTrees } from "#/domain/repertoire-edits";
+import type { Line } from "#/domain/repertoire-types";
 import { buildSession, localDay, sessionInput } from "#/domain/session";
 import type {
 	AnswerFact,
@@ -30,6 +32,7 @@ import {
 	getTraining,
 	submitAnswer,
 } from "#/server/training.functions";
+import { isOpening, itemFor, lineKey, openingLines } from "./opening-run";
 import {
 	answerFact,
 	boardMissing,
@@ -135,6 +138,16 @@ export interface CurrentDrill {
 	drill: PlayableDrill | null;
 	/** The board fetch settled without this Drill's board. */
 	boardFailed: boolean;
+	/** An Opening Drill line on the board instead of one Drill (spec 003). */
+	line: { line: Line; index: number; count: number; run: number } | null;
+}
+
+/** The Opening Drill lines being played, and which one is on the board. */
+interface LineRun {
+	lines: Line[];
+	at: number;
+	/** Tells one run's boards from the next one's. */
+	id: number;
 }
 
 export function useTrainingSession() {
@@ -155,6 +168,8 @@ export function useTrainingSession() {
 	const answeredHere = useRef(new Set<string>());
 	const currentRef = useRef(current);
 	currentRef.current = current;
+	const [run, setRun] = useState<LineRun | null>(null);
+	const runs = useRef(0);
 
 	const answers = useMemo(
 		() => (view ? mergeAnswers(view.answers, local) : []),
@@ -170,7 +185,7 @@ export function useTrainingSession() {
 
 	// Pick the item to play, and skip one another tab answered meanwhile.
 	useEffect(() => {
-		if (!playing || !sessionPlan) return;
+		if (!playing || !sessionPlan || run) return;
 		if (current === null) {
 			const first = nextOpen(sessionPlan.items, null, skipped);
 			if (first) setCurrent(first);
@@ -180,7 +195,34 @@ export function useTrainingSession() {
 		const mine = answeredHere.current.has(keyId(current));
 		if (!item || (item.answered && !mine))
 			setCurrent(nextOpen(sessionPlan.items, current, skipped));
-	}, [playing, sessionPlan, current, skipped]);
+	}, [playing, sessionPlan, current, skipped, run]);
+
+	// At the first unanswered Opening Drill item, play the lines that cover
+	// every unanswered Opening Drill item, from move 1 (US2.1).
+	useEffect(() => {
+		if (!playing || !sessionPlan || !view || run || current === null) return;
+		if (!isOpening(current.drillId)) return;
+		const item = itemAt(sessionPlan.items, current);
+		if (!item || item.answered) return;
+		const { lines, uncovered } = openingLines(
+			sessionPlan.items,
+			effectiveTrees(view.repertoire),
+			skipped,
+		);
+		const nextSkipped =
+			uncovered.length > 0
+				? new Set([...skipped, ...uncovered.map(keyId)])
+				: skipped;
+		if (uncovered.length > 0) setSkipped(nextSkipped);
+		const first = lines[0];
+		if (!first) {
+			setCurrent(nextOpen(sessionPlan.items, current, nextSkipped));
+			return;
+		}
+		runs.current += 1;
+		setRun({ lines, at: 0, id: runs.current });
+		setCurrent(lineKey(sessionPlan.items, first, current));
+	}, [playing, sessionPlan, view, run, current, skipped]);
 
 	// Boards of the Mistake Drills coming up, fetched a few ahead.
 	const [boards, setBoards] = useState<Map<string, MistakeDrillView>>(
@@ -267,6 +309,28 @@ export function useTrainingSession() {
 		[submit.mutate],
 	);
 
+	/** One Player step of a line: an Answer to that move's own Opening Drill (US2.5). */
+	const onLineAnswer = useCallback(
+		(answer: AnswerPayload) => {
+			onAnswer(itemFor(sessionPlan?.items ?? [], answer.drillId), answer);
+		},
+		[onAnswer, sessionPlan],
+	);
+
+	/** The next line, or the rest of the Session after the last one. */
+	const onLineDone = useCallback(() => {
+		if (!run || !sessionPlan) return;
+		const at = run.at + 1;
+		const line = run.lines[at];
+		if (line) {
+			setRun({ ...run, at });
+			setCurrent((key) => (key ? lineKey(sessionPlan.items, line, key) : key));
+			return;
+		}
+		setRun(null);
+		setCurrent((key) => nextOpen(sessionPlan.items, key, skipped));
+	}, [run, sessionPlan, skipped]);
+
 	const onNext = useCallback(() => {
 		setCurrent((key) =>
 			sessionPlan ? nextOpen(sessionPlan.items, key, skipped) : null,
@@ -304,19 +368,34 @@ export function useTrainingSession() {
 
 	const item =
 		current && sessionPlan ? itemAt(sessionPlan.items, current) : null;
+	const runLine = run ? run.lines[run.at] : undefined;
 	const currentDrill: CurrentDrill | null =
-		current && item
+		current && run && runLine
 			? {
 					key: current,
-					item,
-					drill: playable(current.drillId, view, boards),
-					boardFailed: boardMissing(current.drillId, missing, {
-						failed: prefetch.isError,
-						fetching: prefetch.isFetching,
-						got: prefetch.data,
-					}),
+					item: item ?? { ...current, answered: false },
+					drill: null,
+					boardFailed: false,
+					line: {
+						line: runLine,
+						index: run.at,
+						count: run.lines.length,
+						run: run.id,
+					},
 				}
-			: null;
+			: current && item
+				? {
+						key: current,
+						item,
+						drill: playable(current.drillId, view, boards),
+						boardFailed: boardMissing(current.drillId, missing, {
+							failed: prefetch.isError,
+							fetching: prefetch.isFetching,
+							got: prefetch.data,
+						}),
+						line: null,
+					}
+				: null;
 
 	return {
 		training,
@@ -326,6 +405,8 @@ export function useTrainingSession() {
 		current: currentDrill,
 		start,
 		onAnswer,
+		onLineAnswer,
+		onLineDone,
 		onNext,
 		onSkip,
 		retryBoards: prefetch.refetch,
@@ -349,6 +430,6 @@ function playable(
 		const puzzle = view.puzzles.find((p) => p.id === source.puzzleId);
 		return puzzle ? { kind: "puzzle", id, puzzle } : null;
 	}
-	// Opening Drills are played by spec 003's board.
+	// Opening Drills are played as whole lines (CurrentDrill.line), never alone.
 	return null;
 }

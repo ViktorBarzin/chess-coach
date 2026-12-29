@@ -122,6 +122,12 @@ def analyse_moves(engine: chess.engine.SimpleEngine, fen: str, nodes: int) -> li
     return out
 
 
+def analyse_position(engine: chess.engine.SimpleEngine, fen: str, nodes: int) -> PositionEval:
+    """One position no Game reached (spec 003, kind `position`), searched by the same rules as a
+    Game ply in a new engine game with no move history. `ply` is 0: the row has no Game."""
+    return _evaluate(engine, chess.Board(fen), 0, nodes, object())
+
+
 def fen_before(moves: list[str], ply: int) -> str:
     """The position before move `ply` of a Game from the standard start."""
     board = chess.Board()

@@ -13,7 +13,14 @@ import chess.engine
 import psycopg
 
 from . import queue
-from .analyse import analyse_game, analyse_moves, engine_version, fen_before, open_engine
+from .analyse import (
+    analyse_game,
+    analyse_moves,
+    analyse_position,
+    engine_version,
+    fen_before,
+    open_engine,
+)
 from .db import Conn, connect
 from .queue import Job
 
@@ -47,6 +54,11 @@ def run_one(
             fen = fen_before(queue.game_moves(conn, game_id), ply)
             queue.complete_moves(
                 conn, job, analyse_moves(engine, fen, budgets.move_nodes), budgets.move_nodes
+            )
+        elif job.kind == "position":
+            fen = queue.position_fen(job.target)
+            queue.complete_position(
+                conn, job, analyse_position(engine, fen, budgets.nodes), budgets.nodes
             )
         else:
             queue.fail(conn, job, f"kind {job.kind} is not handled by this worker")

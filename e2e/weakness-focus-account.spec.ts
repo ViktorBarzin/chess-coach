@@ -143,7 +143,7 @@ test("the tab bar fits a 320 px phone: every label shows whole", async ({
 	const tabs = page
 		.getByRole("navigation", { name: "Sections" })
 		.getByRole("link");
-	await expect(tabs).toHaveCount(6);
+	await expect(tabs).toHaveCount(7);
 	// A label wider than its column spills into the next tab and is cut off.
 	const clipped = await tabs.evaluateAll((links) =>
 		links

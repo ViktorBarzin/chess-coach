@@ -133,9 +133,11 @@ const PHASES: ReadonlySet<Candidate> = new Set<Phase>([
 /**
  * Whether a Drill counts toward the Focus `focus`: a game-phase Focus
  * matches the Drill's phase (`focus-rule.phase-filter`), any other Focus
- * its Weakness Area.
+ * its Weakness Area. An Opening Drill never does, whatever its stored
+ * phase (`focus-rule.not-openings`).
  */
 export function matchesFocus(drill: DrillInfo, focus: Candidate): boolean {
+	if (drill.kind === "opening") return false;
 	return PHASES.has(focus) ? drill.phase === focus : drill.area === focus;
 }
 
@@ -224,26 +226,43 @@ export function buildSession(input: SessionInput): SessionPlan {
 	}
 
 	// New Drills: those first answered today take their slots first, so the
-	// limit counts them; then the Focus first, then the newest Game first.
+	// limit counts them; then the Focus first. Within each of those groups
+	// Mistake Drills (the newest Game first) and Opening Drills (the most
+	// reached position first, `opening-drill.new-limit`) take turns, a
+	// Mistake first.
 	const focus = input.focus;
 	const isFocus = (d: DrillInfo) => focus !== null && matchesFocus(d, focus);
-	const fresh = input.drills
-		.filter((d) => d.kind !== "puzzle" && !before.has(d.id))
-		.map((d) => ({
-			d,
-			first: answered(d.id) ? 0 : 1,
-			off: isFocus(d) ? 0 : 1,
-			// The newest Game first; Drills with no Game after.
-			age: d.gameEndTime === null ? Infinity : -Date.parse(d.gameEndTime),
-		}))
-		.sort(
-			(x, y) =>
-				x.first - y.first ||
-				x.off - y.off ||
-				x.age - y.age ||
-				compareIds(x.d.id, y.d.id),
-		)
-		.map(({ d }) => d);
+	const groups = new Map<
+		number,
+		{ mistakes: DrillInfo[]; openings: DrillInfo[] }
+	>();
+	for (const d of input.drills) {
+		if (d.kind === "puzzle" || before.has(d.id)) continue;
+		const group = (answered(d.id) ? 0 : 2) + (isFocus(d) ? 0 : 1);
+		const g = groups.get(group) ?? { mistakes: [], openings: [] };
+		(d.kind === "opening" ? g.openings : g.mistakes).push(d);
+		groups.set(group, g);
+	}
+	// The newest Game first; Drills with no Game after.
+	const age = (d: DrillInfo) =>
+		d.gameEndTime === null ? Infinity : -Date.parse(d.gameEndTime);
+	const fresh: DrillInfo[] = [];
+	for (const group of [...groups.keys()].sort((a, b) => a - b)) {
+		const { mistakes, openings } = groups.get(group) as {
+			mistakes: DrillInfo[];
+			openings: DrillInfo[];
+		};
+		mistakes.sort((x, y) => age(x) - age(y) || compareIds(x.id, y.id));
+		openings.sort(
+			(x, y) => (y.reached ?? 0) - (x.reached ?? 0) || compareIds(x.id, y.id),
+		);
+		for (let i = 0; i < Math.max(mistakes.length, openings.length); i++) {
+			const m = mistakes[i];
+			const o = openings[i];
+			if (m) fresh.push(m);
+			if (o) fresh.push(o);
+		}
+	}
 	const newLimit = Math.max(0, input.newLimit);
 	for (const d of fresh.slice(0, newLimit)) {
 		fill.offer({ drillId: d.id, reason: "new", cost: cost(d.id) }, false);

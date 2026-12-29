@@ -1,0 +1,75 @@
+{
+	"white": 52310,
+	"draws": 4870,
+	"black": 46120,
+	"moves": [
+		{
+			"uci": "e1h1",
+			"san": "O-O",
+			"averageRating": 1712,
+			"white": 21400,
+			"draws": 2010,
+			"black": 19050,
+			"game": null,
+			"opening": null
+		},
+		{
+			"uci": "c2c3",
+			"san": "c3",
+			"averageRating": 1745,
+			"white": 15200,
+			"draws": 1420,
+			"black": 13110,
+			"game": null,
+			"opening": {
+				"eco": "C54",
+				"name": "Italian Game: Classical Variation, Giuoco Pianissimo"
+			}
+		},
+		{
+			"uci": "d2d3",
+			"san": "d3",
+			"averageRating": 1698,
+			"white": 9800,
+			"draws": 980,
+			"black": 9010,
+			"game": null,
+			"opening": null
+		},
+		{
+			"uci": "b2b4",
+			"san": "b4",
+			"averageRating": 1650,
+			"white": 3100,
+			"draws": 210,
+			"black": 2700,
+			"game": null,
+			"opening": { "eco": "C51", "name": "Italian Game: Evans Gambit" }
+		},
+		{
+			"uci": "b1c3",
+			"san": "Nc3",
+			"averageRating": 1601,
+			"white": 1900,
+			"draws": 160,
+			"black": 1650,
+			"game": null,
+			"opening": null
+		}
+	],
+	"recentGames": [],
+	"topGames": [
+		{
+			"uci": "e1h1",
+			"id": "abcd1234",
+			"winner": "white",
+			"speed": "blitz",
+			"mode": "rated",
+			"white": { "name": "PlayerA", "rating": 1790 },
+			"black": { "name": "PlayerB", "rating": 1772 },
+			"year": 2026,
+			"month": "2026-11"
+		}
+	],
+	"opening": { "eco": "C50", "name": "Italian Game: Giuoco Piano" }
+}

@@ -431,7 +431,7 @@ describe("lichess explorer", () => {
 
 	test("EXPLORER_BASE_URL defaults to lichess and drops a trailing slash", () => {
 		setEnv({ EXPLORER_BASE_URL: undefined });
-		expect(explorerBaseUrl()).toBe("https://explorer.lichess.ovh");
+		expect(explorerBaseUrl()).toBe("https://explorer.lichess.org");
 		setEnv({ EXPLORER_BASE_URL: "http://127.0.0.1:4030//" });
 		expect(explorerBaseUrl()).toBe("http://127.0.0.1:4030");
 	});

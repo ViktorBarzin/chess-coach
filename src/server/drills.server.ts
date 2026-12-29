@@ -26,16 +26,18 @@ import {
 
 import { puzzleRating } from "#/domain/puzzle-rating";
 import { CANDIDATE_THEMES } from "#/domain/puzzle-themes";
+import { effectiveTrees, openingDrills } from "#/domain/repertoire-edits";
 import { localDay } from "#/domain/session";
 import {
 	type AnswerFact,
 	type AnswerPayload,
 	type DrillId,
 	type DrillInfo,
+	OPENING_SECONDS_PER_MOVE,
 	PUZZLE_RATING_BAND,
 	type PuzzleInfo,
 } from "#/domain/training-types";
-import { CANDIDATES } from "#/domain/types";
+import { CANDIDATES, type TimeClass } from "#/domain/types";
 import { queryKeys } from "#/lib/query-keys";
 import type { MistakeDrillView, TrainingView } from "#/lib/views";
 import { thresholds } from "#/server/app-settings.server";
@@ -331,8 +333,15 @@ async function puzzlePool(
 	return [...pool.values()];
 }
 
-/** `puzzle.player-rating` over the newest Games of the active account. */
-async function playerRating(db: Db | Tx, playerId: string): Promise<number> {
+/**
+ * The active account's newest Games with the Player's rating after each, as
+ * `puzzle.player-rating` reads them. The Repertoire's rating band reads the
+ * same Games (`repertoire.rating-band`).
+ */
+export async function ratingGames(
+	db: Db | Tx,
+	playerId: string,
+): Promise<{ timeClass: TimeClass; endTime: string; rating: number }[]> {
 	const games = await db
 		.select({
 			timeClass: game.timeClass,
@@ -352,13 +361,11 @@ async function playerRating(db: Db | Tx, playerId: string): Promise<number> {
 		.where(eq(playerGame.playerId, playerId))
 		.orderBy(desc(game.endTime), desc(game.id))
 		.limit(RATING_GAMES);
-	return puzzleRating(
-		games.map((g) => ({
-			timeClass: g.timeClass,
-			endTime: g.endTime.toISOString(),
-			rating: Number(g.rating),
-		})),
-	);
+	return games.map((g) => ({
+		timeClass: g.timeClass,
+		endTime: g.endTime.toISOString(),
+		rating: Number(g.rating),
+	}));
 }
 
 /** Whether a Game of the active account is Analysed (ends `firstrun.puzzle-session`). */
@@ -398,47 +405,61 @@ export async function trainingView(
 	now: Date,
 ): Promise<TrainingView> {
 	const settings = await currentSettings(db, playerId);
-	const [focus, used, rating, analysed, mistakes, others] = await Promise.all([
-		focusView(db, playerId, now),
-		thresholds(db),
-		playerRating(db, playerId),
-		hasAnalysedGame(db, playerId),
-		mistakeDrillInfos(db, playerId),
-		db
-			.select({
-				id: drill.id,
-				kind: drill.kind,
-				phase: drill.phase,
-				addedAt: drill.addedAt,
-				puzzle: puzzleColumns,
-			})
-			.from(drill)
-			.leftJoin(puzzle, sql`${puzzle.id} = ${drill.source}->>'puzzleId'`)
-			.where(
-				and(
-					eq(drill.playerId, playerId),
-					inArray(drill.kind, ["puzzle", "opening"]),
-					isNull(drill.retiredAt),
-				),
-			)
-			.orderBy(asc(drill.addedAt), asc(drill.id)),
-	]);
+	const [focus, used, rating, analysed, mistakes, others, repertoire] =
+		await Promise.all([
+			focusView(db, playerId, now),
+			thresholds(db),
+			ratingGames(db, playerId).then(puzzleRating),
+			hasAnalysedGame(db, playerId),
+			mistakeDrillInfos(db, playerId),
+			db
+				.select({
+					id: drill.id,
+					kind: drill.kind,
+					phase: drill.phase,
+					addedAt: drill.addedAt,
+					puzzle: puzzleColumns,
+				})
+				.from(drill)
+				.leftJoin(puzzle, sql`${puzzle.id} = ${drill.source}->>'puzzleId'`)
+				.where(
+					and(
+						eq(drill.playerId, playerId),
+						inArray(drill.kind, ["puzzle", "opening"]),
+						isNull(drill.retiredAt),
+					),
+				)
+				.orderBy(asc(drill.addedAt), asc(drill.id)),
+			repertoireData(db, playerId),
+		]);
 
-	// Puzzle Drills need their puzzle; Opening Drills (003) need nothing here
-	// and enter the Session like any Drill (`session.includes-openings`).
+	// Puzzle Drills need their puzzle; Opening Drills (003) enter the Session
+	// like any Drill (`session.includes-openings`), each costing one move of
+	// line play and carrying how often the Player's Games reached it
+	// (`opening-drill.new-limit`).
 	const live = others.filter((d) => d.kind === "opening" || d.puzzle !== null);
+	const reached = new Map<DrillId, number>();
+	for (const tree of effectiveTrees(repertoire))
+		for (const o of openingDrills(tree)) reached.set(o.id, o.reached);
 	const drills: DrillInfo[] = [
 		...mistakes,
-		...live.map(
-			(d): DrillInfo => ({
+		...live.map((d): DrillInfo => {
+			const info: DrillInfo = {
 				id: d.id,
 				kind: d.kind,
 				area: null,
 				phase: d.phase,
 				addedAt: d.addedAt.toISOString(),
 				gameEndTime: null,
-			}),
-		),
+			};
+			if (d.kind !== "opening") return info;
+			const r = reached.get(d.id);
+			return {
+				...info,
+				costSeconds: OPENING_SECONDS_PER_MOVE,
+				...(r === undefined ? {} : { reached: r }),
+			};
+		}),
 	];
 	const ids = new Set(drills.map((d) => d.id));
 
@@ -482,6 +503,6 @@ export async function trainingView(
 		answers,
 		puzzles: [...puzzles.values()],
 		firstRun: !analysed,
-		repertoire: await repertoireData(db, playerId),
+		repertoire,
 	};
 }
