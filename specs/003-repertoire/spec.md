@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-28
 
-**Status**: Approved (grilling session, 2026-12-28); opening names, style notes, main line, Tries, Hint, Reset and Show answer in line play added by Viktor's feedback, 2026-12-29
+**Status**: Approved (grilling session, 2026-12-28); opening names, style notes, main line, Tries, Hint, Reset and Show answer in line play added by Viktor's feedback, 2026-12-29; the Review at the end of a line and the one-screen Repertoire page added by Viktor's feedback, 2026-12-29
 
 **Input**: User description: "The Repertoire is built from the moves the Player plays most often in their Games, corrected by the Analysis where they made a Mistake, and extended with opponent replies common at the Player's rating band from the lichess opening explorer. The Player can edit any move. Opening Drills are played as whole lines from move 1, with the app playing the opponent, and each of the Player's moves is scheduled on its own. Lines go to move 12 or until the Player's Games stop reaching them."
 
@@ -13,7 +13,7 @@
 This spec covers the Repertoire: how it is built, how the Player sees and edits it, what it tells the Player about each opening, and how Opening Drills are played and judged.
 
 - **001-games-and-analysis** supplies the Games and their Analysis. The Repertoire never asks chess.com for anything itself.
-- **002-training** puts due Opening Drills into the Session, counts new ones toward the daily new limit, and schedules them with the same FSRS rules and grades as every Drill. Focus rules do not apply to Opening Drills (002 `focus-rule.not-openings`).
+- **002-training** puts due Opening Drills into the Session, gives the Review that ends a line (`review.*`) and the app-wide layout rules (`layout.*`), counts new ones toward the daily new limit, and schedules them with the same FSRS rules and grades as every Drill. Focus rules do not apply to Opening Drills (002 `focus-rule.not-openings`).
 - **004-offline** makes browsing, editing and drilling the Repertoire work with no connection, and owns how edits from several devices are merged. Building and extending the Repertoire need the server.
 
 ## User Scenarios & Testing *(mandatory)*
@@ -56,6 +56,7 @@ In the Session, an Opening Drill is a whole line played from the first move. che
 8. **US2.8** **Given** an Opening Drill line waiting for the Player's move, **When** they tap Hint once, **Then** the piece of the Repertoire move is highlighted; **When** they tap Hint again, **Then** its target square is marked too; and when they then play it with no wrong Try first, that move's Answer is graded Hard.
 9. **US2.9** **Given** an Opening Drill line played part way, **When** the Player taps Reset, **Then** the board goes back to the line's first move and the line is played again from there, and the moves already answered in this line get no second Answer.
 10. **US2.10** **Given** an Opening Drill line waiting for the Player's move, **When** they tap Show answer, **Then** the Repertoire move is played on the board, that move's Answer is graded Again, and the line goes on.
+11. **US2.11** **Given** an Opening Drill line whose last move was just played, **When** the line ends, **Then** the board stays at the line's last position and the Review opens: Back, Forward and Replay step through the line's moves one half-move per tap, Forward stops at the line's last move, and Next moves on.
 
 ---
 
@@ -106,6 +107,7 @@ On the Repertoire page the Player sees which opening a position belongs to, what
 2. **US5.2** **Given** a Repertoire position that the list does not name, **When** the Player opens it, **Then** they see the name and ECO code of the last named position on the line that leads to it.
 3. **US5.3** **Given** a position whose opening family has a style note, **When** the Player opens it, **Then** they see the 2 to 3 sentence note on the opening's style and typical plans.
 4. **US5.4** **Given** a Repertoire position, **When** the Player opens it, **Then** they see the Repertoire main line from that position as a move list, with the move they play next highlighted.
+5. **US5.5** **Given** a 390 by 844 viewport, **When** the Player opens a Repertoire position whose note and main line are long, **Then** the page does not scroll: the name, the board and the Player's move are on screen, and the main line and the note are in tabs below the board.
 
 ### Edge Cases
 
@@ -160,6 +162,7 @@ On the Repertoire page the Player sees which opening a position belongs to, what
 
 - **opening-info.name**: Each Repertoire position MUST show the opening name and ECO code of the last position named by the lichess openings list on the line that leads to it, the position itself included.
 - **opening-info.style-note**: For about 60 main opening families, a position in that family MUST show a 2 to 3 sentence note on the opening's style and typical plans; the notes are written once and stored in the app, and no text is generated while the app runs.
+- **opening-info.fits-screen**: The Repertoire page MUST follow 002 `layout.no-scroll`: the opening name and ECO code, the board and the Player's move stay on screen, and the main line and the style note go in tabs below the board, the main line open first.
 - **opening-info.main-line**: Each Repertoire position MUST show the Repertoire main line from that position to the end of the line as a move list, following the Player's move and, at each opponent position, the reply the Player's Games met most, with the Player's next move highlighted.
 
 **Opening Drills**
@@ -175,6 +178,7 @@ On the Repertoire page the Player sees which opening a position belongs to, what
 - **opening-drill.show-answer**: Show answer MUST play the Repertoire move on the board, leave that move not Solved and let the line go on.
 - **opening-drill.grades**: A move's Answer MUST be Good when its first Try is the Repertoire move with no Hint, Hard when it is after a Hint with no wrong Try first, and Again after a wrong first Try or Show answer; a later Try never improves it.
 - **opening-drill.answers-every-move**: Every Player move played in a line MUST be recorded as one Answer to its own Opening Drill, saved as soon as its grade is final; a move played again after Reset adds no second Answer in that line.
+- **opening-drill.review**: When a line ends, the board MUST stay at its last position and the line MUST end in the Review of 002 (`review.at-end`, `review.step`, `review.replay`, `review.move-list`, `review.next`), over the line's moves from its first move; a line has no engine continuation, so Forward stops at its last move.
 - **opening-drill.new-limit**: New Opening Drills MUST count toward the daily new limit of 002, in the order of how often the Player's Games reached the position, most often first.
 
 ### Key Entities *(include if feature involves data)*
@@ -201,6 +205,7 @@ On the Repertoire page the Player sees which opening a position belongs to, what
 
 - Solving an Opening Drill needs the Repertoire move itself, not any move within 5 points; the grilling settled the 5-point rule for Drills in general, and a different good move would leave the line. This is a recommended default.
 - Opening names, ECO codes, the style notes, the main line, and Tries, Hint, Reset and Show answer in line play were settled by Viktor on 2026-12-29. The lichess openings list is public domain (CC0), so it can be stored and served (research R6).
+- The Review at the end of a line, the one-screen page and the tabs for the main line and the note were settled by Viktor on 2026-12-29; opening the main line tab first is a recommended default.
 - The style notes are written once in English when the feature is built; they describe the opening family, not the Player's position, so they do not conflict with 002 `solve.no-explanations`.
 - The 5% reply share, ending an explorer branch after the Player's answer, and the minimum of 2 Games for a position are recommended defaults; the grilling settled the sources and the depth but not these numbers.
 - Engine best moves for positions that no Game reached (explorer replies, Player edits) come from the same server engine and search budget as 001.

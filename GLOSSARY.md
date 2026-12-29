@@ -22,9 +22,13 @@
 
 **Focus**: the Weakness Area a Player trains extra for one week, picked as the area that cost the Player the most win chance per game over their last 100 Analysed Games. The Player can override it. The Focus also changes how Drills are played: Rushed Moves makes the Player wait 5 seconds before moving, Time Trouble puts Drills on a clock, Missed Wins makes the Player play the winning position out against the engine until the win is safe, and Game Phase only adds Drills from the weak phase.
 
-**Solve**: finding a Drill's move on the first Try, with or without a Hint. For a Mistake Drill any move that loses at most 5 points of win chance compared with the engine's best move counts; a Puzzle Drill needs the puzzle's moves and an Opening Drill the Repertoire move. A move found only after a wrong Try, or shown with Show answer, does not Solve the Drill. When a Drill ends, the Player sees the engine's best move and its continuation.
+**Solve**: finding a Drill's move on the first Try, with or without a Hint. For a Mistake Drill any move that loses at most 5 points of win chance compared with the engine's best move counts; a Puzzle Drill needs the puzzle's moves and an Opening Drill the Repertoire move. A move found only after a wrong Try, or shown with Show answer, does not Solve the Drill. A Mistake Drill whose first move is Solved goes on as a Combination. When a Drill ends, the Player sees its Review.
 
 **Try**: one move the Player plays in search of the move a Drill asks for. A wrong Try is taken back at once and the Player can try again, but the Drill can no longer be Solved.
+
+**Combination**: the follow-up of a Mistake Drill after its first move is found: the opponent replies and the Player finds up to 3 of their own moves in turn. Any move about as good as the engine's best counts; a wrong Try, a Hint or Show answer on a later move makes the Drill Hard, and a wrong Try or Show answer there also leaves it not Solved.
+
+**Review**: the end of a Drill, where the Player steps through its moves one at a time, backwards and forwards, and on into the engine's continuation. Nothing plays by itself; the Player can replay the line from its start.
 
 **Hint**: help with the move a Drill asks for, in two steps: the first highlights the piece to move, the second also marks its target square. A Drill Solved after a Hint counts as Hard.
 

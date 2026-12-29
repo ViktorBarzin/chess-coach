@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-28
 
-**Status**: Approved (grilling session, 2026-12-28; ADR 0002)
+**Status**: Approved (grilling session, 2026-12-28; ADR 0002); Combinations offline added by Viktor's feedback, 2026-12-29 (ADR 0004)
 
 **Input**: User description: "Everything except import and analysis works with no connection. Data is mirrored to the device automatically, a 'Ready Offline' indicator shows when the device has it all, and 200 puzzles per Weakness Area are kept on the device. Answers are an append-only log with IDs made on the device, written to disk before they are shown as saved, and merged on the server by ID. Next dates are replayed from the log on both sides. Repertoire edits are logged the same way, and the later edit to a move wins."
 
@@ -32,6 +32,7 @@ The Player opens chess-coach on their phone with no connection and does their wh
 3. **US1.3** **Given** no connection, **When** the Player answers a Drill, **Then** the Answer is shown as saved only after it is stored on the device, and it survives the app being closed straight after.
 4. **US1.4** **Given** no connection, **When** the Player opens the Repertoire, Progress or an Analysed Game, **Then** they see what the device last received, with the time of the last sync.
 5. **US1.5** **Given** no connection, **When** the Player tries something that needs the server, **Then** they are told it needs a connection, and nothing they did offline is lost.
+6. **US1.6** **Given** no connection and a Mistake Drill whose Combination checks the device holds, **When** the Player plays the Combination on the engine line and then leaves it with another right move, **Then** each move is judged, each reply played and the Review shown as online, with no request to the server.
 
 ---
 
@@ -96,6 +97,7 @@ The Player can see at a glance whether their device holds everything needed to t
 
 - **mirror.automatic**: Whenever the device is online and signed in, it MUST mirror the Player's Drills, Answers, Repertoire, Analysed Games with their Mistakes, Weakness Area costs, Focus, Progress and settings, with no action from the Player.
 - **mirror.puzzle-reserve**: The device MUST keep at least 200 unseen puzzles for each Weakness Area candidate, matched to the Player's rating as in 002, and top them up when online.
+- **mirror.combination**: The device MUST hold each Mistake's Combination checks (001 `analysis.combination-checks`) with its Drill once the server has them, and the device engine of `mirror.engine` MUST judge Combination moves off the engine line, so a Combination plays offline as online (002 `combo.*`).
 - **mirror.engine**: The device MUST keep the engine used for Missed Wins play-outs, so play-outs work offline.
 - **mirror.incremental**: After the first mirror, only what changed MUST be sent to the device.
 - **mirror.lasting-storage**: The app MUST ask the browser for lasting storage and MUST tell the Player when it is refused.

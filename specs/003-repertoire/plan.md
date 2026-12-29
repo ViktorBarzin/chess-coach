@@ -83,6 +83,7 @@ Edit payload: `{colour, positionKey, op: "replace" | "add_reply" | "remove_reply
   - Reset sets the board to the line's start and replays it: the app plays the opponent's moves again and the Player plays theirs. Moves whose Answer this line play already saved are judged the same way but write nothing (`opening-drill.reset`).
   - Show answer plays the Repertoire move and the line goes on (`opening-drill.show-answer`).
   - Each Player move gives one Answer, saved when its grade is final: at the first wrong Try, at Show answer, or when the Repertoire move is played. It uses 002's payload with `rule: "none"` and `wrongTry`, `hints` and `shown` as they apply (`opening-drill.answers-every-move`, 002 `answer.when-final`). Leaving mid-line keeps the Answers saved so far.
+  - When the line's last move is on the board, `LinePlayer` shows 002's `Review` with `start` the start position, `moves` the line's moves, `drillLength` their count and no continuation, in place of the "Line done" panel; Next is the Review's Next (`opening-drill.review`). The board stays the one Session board (002 `layout.no-shift`).
 - New Opening Drills join 002's new limit, ordered by `reached` (`opening-drill.new-limit`). They take turns with new Mistake Drills, a Mistake first, and never join as Focus extras.
 - Focus rules are not applied (002 `focus-rule.not-openings`): an Opening Drill never matches a Focus, though its `drill` row carries phase `opening`.
 
@@ -103,7 +104,7 @@ openingAt(path) ─► {eco, name, family, note?} ◄── src/domain/openings/
 - **Name**: `openingAt(path)` in `src/domain/openings/index.ts` walks the line to the position backwards, the position first, and returns the first named entry, as the list's README recommends (`opening-info.name`). The line is `pathTo(tree, key)`: from the start through the most-reached parent of each position, the walk `chooseLines` already uses, moved to a shared helper in `opening-lines.ts`. The family is the name before the first colon.
 - **Notes**: `src/domain/openings/notes.ts` exports `OPENING_NOTES: Record<Family, string>` for about 60 families, 2 to 3 sentences each on the opening's style and typical plans, written once in English while building this change, plus `NOTE_FAMILY: Record<Family, Family>` that folds variants such as "King's Gambit Accepted" and "King's Gambit Declined" into "King's Gambit" (`opening-info.style-note`). The families are chosen by research R7. A test checks that every key names a family in the vendored list, that each note has 2 or 3 sentences, and that no family has two notes. No text is generated at run time.
 - **Main line**: `mainLine(tree, key)` in `opening-lines.ts` follows the effective tree from `key`: the Player's move at Player positions, and at opponent positions the reply with the highest `reached`, then the higher explorer share, then the lower UCI, until the line ends or comes back to a position it already passed (`opening-info.main-line`). The page shows it in SAN with move numbers and highlights the first Player move in it.
-- **Page**: `src/components/repertoire/position-view.tsx` shows the name and ECO above the board, the note under it, and the main line as a move list whose moves link to their positions.
+- **Page**: `src/components/repertoire/position-view.tsx` shows the name and ECO above the board, the Player's move under it, and below that two tabs, Main line (open first) and Note; the main line is a move list whose moves link to their positions. The tab panel takes the height left above the tab bar and scrolls inside itself when a main line is longer, so the page never scrolls (`opening-info.fits-screen`, 002 `layout.no-scroll`). The colour tabs and the outline fold of `repertoire-view.tsx` stay above the board, the outline closed by default; opened, it scrolls inside its own panel.
 
 ### Explorer client (`src/server/explorer.server.ts`)
 
@@ -175,12 +176,14 @@ Titles start with the scenario ID and the requirement ID.
 | US2.1, US2.6 | `src/domain/opening-lines.test.ts` | Bun |
 | US2.2, US2.3 | `e2e/opening-drill.spec.ts` | Playwright, real on-device engine |
 | US2.7 to US2.10 | `src/client/drill-player/line.test.tsx` and `e2e/opening-drill.spec.ts` | happy-dom and Playwright, real on-device engine for the good-move note |
+| US2.11 | `src/client/drill-player/line.test.tsx` | happy-dom with fake timers: nothing moves after the line ends; Back, Forward, Replay |
 | US2.5 | `src/domain/opening-lines.test.ts` | Bun, Answers per move |
 | US3.1 to US3.5 | `src/domain/repertoire-edits.test.ts` and `e2e/repertoire-edit.spec.ts` | Bun and Playwright |
 | US4.1, US4.2 | `src/server/repertoire.server.test.ts` | Bun, test database, fixture Games added between builds |
 | US5.1, US5.2 | `src/domain/openings/openings.test.ts` and `e2e/repertoire.spec.ts` | Bun and Playwright, named and unnamed fixture paths |
 | US5.3 | `src/domain/openings/notes.test.ts` | Bun |
 | US5.4 | `src/domain/opening-lines.test.ts`, `src/components/repertoire/position.test.ts` and `e2e/repertoire.spec.ts` | Bun and Playwright |
+| US5.5 | `e2e/layout.spec.ts` | Playwright at 390 by 844, a fixture position with a 12-move main line and the longest note |
 
 `src/server/explorer.server.test.ts` covers `explorer.*` with a fake explorer that answers 200 and 429. `outcome.covers-own-games` is a test on the fixture Player's 300 Games; `outcome.explorer-polite` is a Prometheus counter of explorer responses by status.
 

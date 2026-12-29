@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-28
 
-**Status**: Approved (grilling session, 2026-12-28)
+**Status**: Approved (grilling session, 2026-12-28); Combination checks added by Viktor's feedback, 2026-12-29
 
 **Input**: User description: "Anyone signs up, links one chess.com account, and chess-coach imports and analyses their Games: a Backfill of the most recent 300 blitz and rapid Games, then every new Game. The Analysis finds Mistakes, measures four Weakness Areas, picks a weekly Focus and shows Progress."
 
@@ -12,7 +12,7 @@
 
 This spec covers the data side of chess-coach: who can use it, where Games come from, how they are analysed, what counts as a Mistake, how Weakness Areas and the Focus are measured, and the Progress page.
 
-- **002-training** turns Mistakes into Mistake Drills, adds Puzzle Drills, builds the daily Session, applies the Focus play rules and sends reminders. This spec only promises the data those features read: Mistakes with their positions, the win chance of every legal move in each Mistake position, the Weakness Areas of each Mistake, and the current Focus.
+- **002-training** turns Mistakes into Mistake Drills, adds Puzzle Drills, builds the daily Session, applies the Focus play rules and sends reminders. This spec only promises the data those features read: Mistakes with their positions, the win chance of every legal move in each Mistake position, the engine's checks of each Mistake's Combination, the Weakness Areas of each Mistake, and the current Focus.
 - **003-repertoire** builds the Repertoire from the Games and Analysis this spec stores.
 - **004-offline** mirrors this spec's data to the device. Importing and analysing Games always need the server, so nothing in this spec works offline except reading data already on the device.
 
@@ -71,6 +71,8 @@ Several Players link accounts on the same day. A Player who is training sees the
 2. **US3.2** **Given** three Players are Backfilling, **When** the engine takes the next Games, **Then** it takes one Game from each Player in turn, newest first within each Player.
 3. **US3.3** **Given** the analysis service stops in the middle of a Game, **When** it starts again, **Then** that Game is analysed again from its start and no Game is skipped or counted twice.
 4. **US3.4** **Given** two Players are Backfilling and the Mistake checks of one Player's analysed Game are queued, **When** the engine takes that Player's next turn, **Then** it checks that Game's Mistakes before it analyses the Player's next Game, the other Player keeps their turn in between, and a new Game of an active Player still goes first.
+5. **US3.5** **Given** a Backfilling Player whose analysed Game has a Mistake whose first-move check is done, **When** the engine takes that Player's next turn, **Then** it runs that Mistake's Combination checks before it analyses the Player's next Game.
+6. **US3.6** **Given** Mistakes stored before Combination checks existed, **When** the checks for them are queued, **Then** they run only when no other engine job is queued, newest Game first.
 
 ---
 
@@ -86,6 +88,7 @@ Each Analysed Game yields the Player's Mistakes. Each Mistake is tagged with its
 
 1. **US4.1** **Given** an Analysed Game, **When** one of the Player's moves loses 10 or more points of win chance, **Then** it is a Mistake; a move that loses 9.9 points is not.
 2. **US4.2** **Given** a Mistake, **When** it is stored, **Then** it has its position, the move played, the engine's best move and continuation, the win chance of every legal move in that position, the clock time left and the time spent on the move.
+7. **US4.7** **Given** a Mistake whose first-move check is done, **When** its Combination checks finish, **Then** the Player's line move, the opponent's reply and the win chance of every legal move are stored for the Player's 2nd and 3rd move positions along the engine line, and fewer when the line ends sooner.
 3. **US4.3** **Given** a Mistake played in under the Rushed Moves time while more than half of the starting clock was left, **When** it is tagged, **Then** it is a Rushed Moves Mistake.
 4. **US4.4** **Given** a Mistake played with less than the Time Trouble share of the starting clock left, **When** it is tagged, **Then** it is a Time Trouble Mistake.
 5. **US4.5** **Given** a Game in which the Player reached a winning position and then drew or lost, **When** it is analysed, **Then** it counts as a Missed Win; a Mistake whose best move led to a winning position also counts as a Missed Win.
@@ -190,9 +193,12 @@ A Player can delete their account and everything chess-coach holds about them.
 - **analysis.deep-new-games**: A new Game, one analysed first under `queue.new-games-first`, MUST be searched at the new-Game budget, default 1,000,000 nodes per position. Every other Game, Backfill Games included, MUST be searched at the fast budget, default 200,000 nodes per position. A Backfill Game that an import check finds as a new Game while it still waits is a new Game.
 - **analysis.best-line**: For every position the Analysis MUST keep the engine's best move and its continuation, at least 8 half-moves when the game allows.
 - **analysis.all-moves-in-mistakes**: For every Mistake position the Analysis MUST also keep the win chance after each legal move, so a Drill answer can be judged with no engine at hand.
+- **analysis.combination-checks**: For every Mistake position the Analysis MUST also check the Combination that starts there: from the best move of `analysis.all-moves-in-mistakes`, it plays the engine's reply, keeps the win chance after each legal move in the Player's 2nd move position and takes the best of them as the line's move, then does the same for the 3rd move position. It MUST stop early when the game is over, and MUST keep the engine's continuation after the line's last move for the Review in 002.
 - **queue.new-games-first**: New Games of active Players MUST be analysed before any Backfill Game, oldest arrival first. A Game that ended more than a day before it was imported, such as one played while its account was set aside, is analysed with the Backfill Games.
 - **queue.round-robin**: Backfill Games MUST be analysed one Game at a time from each Backfilling Player in turn, newest first within each Player.
 - **queue.mistakes-before-next-game**: A Backfilling Player's queued Mistake checks, the search of every legal move in a Mistake position (`analysis.all-moves-in-mistakes`), MUST run before that Player's next Backfill Game. A Game's checks are queued only once its Analysis is derived, which happens after the Game finishes; the engine can take the Player's next Game in that gap, so a Game's checks may run one Game late, about 20 s. Each check takes one of that Player's turns under `queue.round-robin`, so the Mistakes of each Backfill Game become Drills while the Backfill continues, newest Game first.
+- **queue.combination-with-mistake-checks**: A Mistake's Combination checks MUST be queued as soon as its first-move check is done, in the same class as that check: right after a new Game's checks, or before the Backfilling Player's next Game as `queue.mistakes-before-next-game` says. Like a first-move check, they may run one Game late, and the Mistake's Drill is playable before they finish.
+- **queue.combination-backlog**: Mistakes that have no Combination checks and no queued ones, such as those stored before the checks existed, MUST get them queued behind every other engine job, newest Game first. A check that failed is not queued again.
 - **queue.survives-restart**: A Game whose Analysis was interrupted MUST be analysed again in full; no Game may be lost or produce Mistakes twice.
 - **queue.gives-up**: A Game whose Analysis fails twice MUST be marked failed and skipped, and the failure MUST be reported to the operator.
 
@@ -243,10 +249,11 @@ A Player can delete their account and everything chess-coach holds about them.
 - **outcome.signup-to-backfill-2min**: A new visitor can sign up, link their chess.com username and see the Backfill start in under 2 minutes.
 - **outcome.first-game-10min**: With 10 or fewer Players Backfilling, a new Player's newest Game is Analysed within 10 minutes of linking.
 - **outcome.first-drills-10min**: With 10 or fewer Players Backfilling, a new Player whose newest Games have Mistakes has their first Mistake Drills from their own Games ready within 10 minutes of linking.
-- **outcome.backfill-3h**: With one Player Backfilling, a 300-Game Backfill, with the checks of its Mistakes, finishes within 3 hours. Its Games alone take about 2 hours; the checks run between them (`queue.mistakes-before-next-game`), so "Your Games are analysed" shows after both. This trades a later Backfill done for `outcome.first-drills-10min`.
+- **outcome.backfill-5h**: With one Player Backfilling, a 300-Game Backfill, with the first-move and Combination checks of its Mistakes, finishes within 5 hours. Its Games alone take about 2 hours; the checks run between them (`queue.mistakes-before-next-game`, `queue.combination-with-mistake-checks`), so "Your Games are analysed" shows after all of them. This trades a later Backfill done for `outcome.first-drills-10min` and Combinations from the first Session.
 - **outcome.new-game-30min**: 95% of new Games of active Players are Analysed within 30 minutes of the Game ending.
 - **outcome.chesscom-polite**: Fewer than 1% of requests to chess.com in a week are refused, and none are made in parallel.
 - **outcome.new-game-mistake-recall**: On a reference set of 20 Games, the new-Game budget finds at least 95% of the Mistakes that a 1,000,000-node search finds, with at most 5% extra.
+- **outcome.combination-backlog-done**: With no Backfill running, the Combination checks of 1,149 existing Mistakes finish within 6 hours.
 - **outcome.no-lost-games**: Every Game in a Linked Account's import window ends Analysed or failed-and-reported; none stays waiting for more than 24 hours with the engine idle.
 
 ## Assumptions

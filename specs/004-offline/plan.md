@@ -79,7 +79,7 @@ device                                        server
   │ apply in one transaction, cursor = cursor; repeat while more
 ```
 
-- Server: one Postgres sequence `change_seq`. Every synced table (`drill`, `player_game`, `repertoire_base`, `weakness_week`, `linked_account`, `log_entry`, `app_setting`) has `seq bigint` and `tx xid8`, set by trigger on insert and on an update that changes a column the device uses. The pull cursor is not a seq: it is the `xmin` watermark of the pull's snapshot, so a row committed late under a lower seq is still sent (contracts/sync-api.md). A Game bundle is sent when its `player_game.seq` moves, which `derive` bumps when Mistakes become ready. Rows that leave a Player (account change, removed Game) write `sync_tombstone(player_id, table, key, seq)` (`mirror.incremental`).
+- Server: one Postgres sequence `change_seq`. Every synced table (`drill`, `player_game`, `repertoire_base`, `weakness_week`, `linked_account`, `log_entry`, `app_setting`) has `seq bigint` and `tx xid8`, set by trigger on insert and on an update that changes a column the device uses. The pull cursor is not a seq: it is the `xmin` watermark of the pull's snapshot, so a row committed late under a lower seq is still sent (contracts/sync-api.md). A Game bundle is sent when its `player_game.seq` moves, which `derive` bumps when Mistakes become ready and again when a Mistake's `combination` row lands; the bundle carries each Mistake's `combination`, `combination_step` and `combination_move_eval` rows as `MistakeDrillView.combination` (`mirror.combination`). That is about 70 move scores, about 1.5 KB, per Mistake, so about 1.5 MB for 1,000 Mistakes against `outcome.device-under-50mb`. The backlog of `queue.combination-backlog` resends each Game bundle once per Mistake that gets its checks; the pull is incremental, so that is at most a few hundred bundles over its hours. Rows that leave a Player (account change, removed Game) write `sync_tombstone(player_id, table, key, seq)` (`mirror.incremental`).
 - Pull returns the Player's log entries from all devices, so other devices' Answers arrive (`log.all-devices`); the device stores them as `sent`.
 - An entry for a Drill that was retired meanwhile is stored and has no effect (spec edge case).
 - A push of an entry with `v` newer than the server knows answers 409; the device keeps it and asks for an app update.
@@ -145,6 +145,7 @@ Titles start with the scenario ID and the requirement ID.
 |---|---|---|
 | US1.1 | `e2e/offline-cold-start.spec.ts` | Playwright Chromium, service worker, offline reload |
 | US1.2, US1.4, US1.5 | `e2e/offline-session.spec.ts` | Playwright, offline, every Drill kind and Focus rule |
+| US1.6 | `e2e/offline-session.spec.ts` | Playwright, offline, real Stockfish lite, a fixture Mistake with a 3-move line and a second right move at move 2; asserts no request leaves the page |
 | US1.3 | `e2e/offline-durable-answer.spec.ts` | Playwright: answer, close the context as soon as "saved" shows, reopen offline, Answer present |
 | US2.1, US2.5 | `e2e/sync-reconnect.spec.ts` | Playwright, offline then online |
 | US2.2 to US2.4, US2.6 | `src/client/sync/engine.test.ts` | Bun: named cases plus 1,000 seeded runs of two devices and a server over a transport that drops, repeats and reorders messages |
