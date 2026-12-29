@@ -7,6 +7,7 @@
 		"#/*": "./src/*"
 	},
 	"scripts": {
+		"make:icons": "bun scripts/make-icons.ts",
 		"dev": "bunx --bun vite dev --host 127.0.0.1 --port ${PORT:-3000}",
 		"build": "bun scripts/copy-engine.ts && vite build && bun run build:entrypoints",
 		"build:entrypoints": "bun build --target bun --outdir .output/entrypoints src/entrypoints/migrate.ts src/entrypoints/jobs.ts",
