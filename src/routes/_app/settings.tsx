@@ -1,26 +1,36 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
 
 import { app } from "#/app.config";
+import { STORAGE_REFUSED } from "#/client/ready";
+import { deleteDeviceStore, forgetPlayer } from "#/client/store";
+import { useSync } from "#/client/sync/runtime";
 import { Page, useCurrentMe } from "#/components/app-shell";
-import { settingEntry } from "#/components/device";
+import {
+	NeedsConnection,
+	NeedsConnectionNote,
+	needsServer,
+} from "#/components/connection";
 import { RemindersPanel } from "#/components/reminders-panel";
+import { closeReplicaStore, entryStamp, useShell } from "#/components/replica";
+import { signOut } from "#/components/sign-out";
+import { SignOutControl } from "#/components/sign-out-control";
 import type { TimeClass } from "#/domain/types";
 import { queryKeys } from "#/lib/query-keys";
 import type { MeView } from "#/lib/views";
-import {
-	deleteAccount,
-	setTargetRating,
-	setTimeZone,
-} from "#/server/coach.functions";
-import { setNewLimit } from "#/server/training.functions";
+import { getAccessStatus } from "#/server/access.functions";
+import { deleteAccount, setTimeZone } from "#/server/coach.functions";
 
 /**
  * The Player's settings: time zone (the Focus week starts on Monday 00:00
  * in it), target ratings (`progress.target-rating`), new Drills per day
- * (`schedule.new-limit`), the daily reminder (`reminder.*`) and account
- * deletion (`access.delete-account`).
+ * (`schedule.new-limit`), the daily reminder (`reminder.*`), signing out
+ * (`safety.signout-warns`) and account deletion (`access.delete-account`).
+ * Target ratings, new Drills per day and the reminder time are setting
+ * entries on the device and work offline (`settings.logged`); the time
+ * zone, turning reminders on or off and deleting the account need the
+ * server (`offline.says-needs-connection`).
  */
 export const Route = createFileRoute("/_app/settings")({
 	component: SettingsPage,
@@ -28,24 +38,31 @@ export const Route = createFileRoute("/_app/settings")({
 
 function SettingsPage() {
 	const me = useCurrentMe();
+	const { playerId } = useShell();
+	const { append } = useSync();
+	const stamp = () => entryStamp(playerId);
 	return (
 		<Page title="Settings">
 			<TimeZone me={me} />
 			<Targets me={me} />
 			<NewLimit me={me} />
-			<RemindersPanel />
+			<RemindersPanel
+				current={me.settings.reminderTime}
+				append={append}
+				stamp={stamp}
+			/>
+			<ThisDevice />
 			<DeleteAccount />
 		</Page>
 	);
 }
 
-function useSaved() {
+/** Reads the pages a setting shows on again, so the old value never flashes back. */
+function useSaved(keys: readonly (readonly unknown[])[]) {
 	const queryClient = useQueryClient();
 	return () =>
 		Promise.all(
-			[queryKeys.me, queryKeys.progress, queryKeys.focus].map((queryKey) =>
-				queryClient.invalidateQueries({ queryKey }),
-			),
+			keys.map((queryKey) => queryClient.invalidateQueries({ queryKey })),
 		);
 }
 
@@ -55,10 +72,17 @@ function timeZones(current: string): string[] {
 }
 
 function TimeZone({ me }: { me: MeView }) {
-	const saved = useSaved();
+	const { playerId } = useShell();
+	const queryClient = useQueryClient();
+	const saved = useSaved([queryKeys.me, queryKeys.progress, queryKeys.focus]);
 	const save = useMutation({
-		mutationFn: (timeZone: string) =>
-			setTimeZone({ data: { ...settingEntry(window.localStorage), timeZone } }),
+		mutationFn: async (timeZone: string) => {
+			const stamp = await entryStamp(playerId);
+			await needsServer(() => setTimeZone({ data: { ...stamp, timeZone } }));
+			// The server stored the entry: pull it, so the replica's views use it.
+			await queryClient.refetchQueries({ queryKey: queryKeys.sync });
+		},
+		networkMode: "always",
 		onSuccess: saved,
 	});
 	return (
@@ -82,7 +106,9 @@ function TimeZone({ me }: { me: MeView }) {
 					))}
 				</select>
 			</label>
-			{save.isError ? (
+			{save.error instanceof NeedsConnection ? (
+				<NeedsConnectionNote what="the time zone" />
+			) : save.isError ? (
 				<p role="alert" className="text-sm text-loss">
 					Could not save the time zone.
 				</p>
@@ -111,13 +137,13 @@ function TargetRow({
 	timeClass: TimeClass;
 	current: number | null;
 }) {
-	const saved = useSaved();
+	const { append } = useSync();
+	const saved = useSaved([queryKeys.me, queryKeys.progress]);
 	const [draft, setDraft] = useState(current === null ? "" : String(current));
 	const save = useMutation({
 		mutationFn: (rating: number | null) =>
-			setTargetRating({
-				data: { ...settingEntry(window.localStorage), timeClass, rating },
-			}),
+			append("setting", { key: `target_rating.${timeClass}`, value: rating }),
+		networkMode: "always",
 		onSuccess: saved,
 	});
 	const label = timeClass === "blitz" ? "Blitz" : "Rapid";
@@ -188,20 +214,15 @@ const NEW_LIMIT_MAX = 50;
 
 /** `schedule.new-limit`: how many new Drills a day's Session may start. */
 function NewLimit({ me }: { me: MeView }) {
-	const queryClient = useQueryClient();
+	const { append } = useSync();
+	const saved = useSaved([queryKeys.me, queryKeys.training]);
 	const current = me.settings.newLimit;
 	const [draft, setDraft] = useState(String(current));
 	const save = useMutation({
 		mutationFn: (newLimit: number) =>
-			setNewLimit({
-				data: { ...settingEntry(window.localStorage), value: newLimit },
-			}),
-		onSuccess: () =>
-			Promise.all(
-				[queryKeys.me, queryKeys.training].map((queryKey) =>
-					queryClient.invalidateQueries({ queryKey }),
-				),
-			),
+			append("setting", { key: "new_limit", value: newLimit }),
+		networkMode: "always",
+		onSuccess: saved,
 	});
 	const value = Number(draft);
 	const valid =
@@ -253,11 +274,61 @@ function NewLimit({ me }: { me: MeView }) {
 	);
 }
 
+/**
+ * What this device holds: a warning when the browser refused lasting
+ * storage (`mirror.lasting-storage`), and signing out. With entries not yet
+ * sent or refused, signing out warns first (`safety.signout-warns`); the
+ * device's data stays for the next sign-in (`safety.keep-unsent`).
+ */
+function ThisDevice() {
+	const { status } = useSync();
+	const queryClient = useQueryClient();
+	const persisted = useQuery({
+		queryKey: [...queryKeys.me, "persisted"],
+		queryFn: async () => (await navigator.storage?.persisted?.()) ?? null,
+		networkMode: "always",
+	});
+	function leave() {
+		return signOut({
+			sync: () => queryClient.refetchQueries({ queryKey: queryKeys.sync }),
+			signOutUrl: async () =>
+				(await getAccessStatus({ data: { returnTo: "/" } })).signOutUrl,
+		});
+	}
+
+	return (
+		<section className="flex flex-col gap-3" data-testid="this-device">
+			<h2 className="text-lg">This device</h2>
+			{persisted.data === false ? (
+				<p className="text-sm" data-testid="storage-refused">
+					{STORAGE_REFUSED}
+				</p>
+			) : null}
+			<SignOutControl
+				unsent={status.unsent}
+				rejected={status.rejected}
+				onSignOut={leave}
+			/>
+		</section>
+	);
+}
+
 function DeleteAccount() {
+	const { playerId } = useShell();
 	const [confirming, setConfirming] = useState(false);
 	const remove = useMutation({
-		mutationFn: () => deleteAccount(),
-		onSuccess: ({ signOutUrl }) => window.location.assign(signOutUrl ?? "/"),
+		mutationFn: () => needsServer(() => deleteAccount()),
+		networkMode: "always",
+		// The one way log entries leave the device (`log.append-only`): only
+		// once the server has deleted the account.
+		onSuccess: async ({ signOutUrl }) => {
+			forgetPlayer();
+			await closeReplicaStore(playerId);
+			await deleteDeviceStore(playerId).catch((error: unknown) =>
+				console.error("delete account: the device store stayed", error),
+			);
+			window.location.assign(signOutUrl ?? "/");
+		},
 	});
 	return (
 		<section className="mt-6 flex flex-col gap-3 border-t border-rule pt-6">
@@ -293,7 +364,9 @@ function DeleteAccount() {
 							Keep my account
 						</button>
 					</div>
-					{remove.isError ? (
+					{remove.error instanceof NeedsConnection ? (
+						<NeedsConnectionNote what="deleting the account" />
+					) : remove.isError ? (
 						<p role="alert" className="text-sm text-loss">
 							Could not delete the account. Try again.
 						</p>

@@ -1,11 +1,9 @@
 /**
  * Pure helpers of the Session page: which item is on the board, which comes
- * next, and the Answers the device knows before the server echoes them back.
+ * next, and whether the latest Answer is saved on the device.
  * The plan itself comes from `buildSession` (src/domain/session.ts).
  */
 import type {
-	AnswerFact,
-	AnswerPayload,
 	DrillId,
 	SessionItem,
 	SessionReason,
@@ -31,17 +29,6 @@ export function keyId(key: ItemKey): string {
 
 export function keyOf(item: SessionItem): ItemKey {
 	return { drillId: item.drillId, reason: item.reason };
-}
-
-/** The server's Answers plus the ones this tab gave that it has not echoed yet. */
-export function mergeAnswers(
-	server: readonly AnswerFact[],
-	local: readonly AnswerFact[],
-): readonly AnswerFact[] {
-	if (local.length === 0) return server;
-	const known = new Set(server.map((a) => a.id));
-	const extra = local.filter((a) => !known.has(a.id));
-	return extra.length === 0 ? server : [...server, ...extra];
 }
 
 export function itemAt(
@@ -105,17 +92,25 @@ export function estimateMinutes(seconds: number): number {
 	return Math.max(1, Math.round(seconds / 60));
 }
 
-/** What the scheduler and the Session builder need of an Answer just given. */
-export function answerFact(
-	answer: AnswerPayload,
-	id: string,
-	madeAt: string,
-): AnswerFact {
-	return {
-		id,
-		drillId: answer.drillId,
-		madeAt,
-		grade: answer.grade,
-		ms: answer.ms,
-	};
+/**
+ * The save of the latest Answer on the board (`log.saved-after-disk`):
+ * "saving" until the device's store has it, then "saved" or "failed".
+ * `attempt` tells one Answer's save from the next one's.
+ */
+export interface SaveState {
+	attempt: string;
+	state: "saving" | "saved" | "failed";
+}
+
+/**
+ * The state after the save `attempt` settled: unchanged when a later
+ * Answer, or a new board, has taken its place, so an old save never marks
+ * a newer Answer as saved.
+ */
+export function saveStateOf(
+	current: SaveState | null,
+	attempt: string,
+	state: "saved" | "failed",
+): SaveState | null {
+	return current?.attempt === attempt ? { attempt, state } : current;
 }

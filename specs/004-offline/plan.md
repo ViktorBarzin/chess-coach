@@ -40,13 +40,11 @@ IndexedDB database `chess-coach-<player sub>`, so two Players on one device neve
 
 | Store | Key | Holds |
 |---|---|---|
-| `log` | `id` | every log entry known to the device, own and other devices'; index `by_drill`; field `sent` for own entries |
-| `drills` | `id` | `drill` rows with `retired_at` |
-| `games` | `id` | Game summary, `position_eval` rows, Mistakes with their `move_eval` rows |
-| `repertoire` | `colour` | `repertoire_base` documents |
-| `progress` | `kind` | rating points, `weakness_week` rows, Focus |
+| `log` | `id` | every log entry known to the device, own and other devices'; indexes `by_state` (`unsent`, `sent`, `rejected`) and `by_drill` |
+| `drills`, `games`, `repertoire`, `weeks`, `accounts`, `app_settings` | the change key | one store per pulled table (`drill`, `player_game` bundle, `repertoire_base`, `weakness_week`, `linked_account`, `app_setting`), each row with its `seq` |
 | `puzzles` | `id` | reserve puzzles with their candidate |
-| `meta` | key | `deviceId`, `cursor`, `head`, `lastSyncAt`, `schemaVersion`, `persisted` |
+| `tombstones` | `table:key` | the seq that deleted a row, so a stale page cannot bring it back |
+| `meta` | key | `deviceId`, `cursor`, `head`, `seenSeq`, `passXmin`, `after`, `lastSyncAt`, `schemaVersion`, `persisted`, the write stamp and the run-out reserve candidates |
 
 Every write that the UI reports goes through `appendLog(entry)`: one `readwrite` transaction opened with `{durability: "strict"}`, resolved on `tx.done`; the "saved" tick renders only after that promise (`log.saved-after-disk`). The entry ID is a UUIDv7 made on the device, the device ID a random UUID kept in `meta` (`log.device-ids`). Nothing deletes from `log` except removing the whole database after an account deletion (`log.append-only`).
 
@@ -75,22 +73,23 @@ device                                        server
   │                                              repertoire.build for edits, settings applied
   │  ◄─── 200 {stored: [ids]}                  publishInTx(player, invalidate ["sync"])
   │ mark those ids sent
-  │ GET /api/sync/pull?cursor=c&limit=2000 ─►  rows with seq > c from every synced table
+  │ GET /api/sync/pull?cursor=c&limit=2000 ─►  rows with tx >= c from every synced table
   │                                              and sync_tombstone, in seq order
   │  ◄─── {changes, entries, cursor, head, more}
   │ apply in one transaction, cursor = cursor; repeat while more
 ```
 
-- Server: one Postgres sequence `change_seq`. Every synced table (`drill`, `player_game`, `repertoire_base`, `weakness_week`, `log_entry`, settings) has `seq bigint` set from it on insert and update by trigger. A Game bundle is sent when its `player_game.seq` moves, which `derive` bumps when Mistakes become ready. Rows that leave a Player (account change, removed Game) write `sync_tombstone(player_id, table, key, seq)` (`mirror.incremental`).
+- Server: one Postgres sequence `change_seq`. Every synced table (`drill`, `player_game`, `repertoire_base`, `weakness_week`, `linked_account`, `log_entry`, `app_setting`) has `seq bigint` and `tx xid8`, set by trigger on insert and on an update that changes a column the device uses. The pull cursor is not a seq: it is the `xmin` watermark of the pull's snapshot, so a row committed late under a lower seq is still sent (contracts/sync-api.md). A Game bundle is sent when its `player_game.seq` moves, which `derive` bumps when Mistakes become ready. Rows that leave a Player (account change, removed Game) write `sync_tombstone(player_id, table, key, seq)` (`mirror.incremental`).
 - Pull returns the Player's log entries from all devices, so other devices' Answers arrive (`log.all-devices`); the device stores them as `sent`.
 - An entry for a Drill that was retired meanwhile is stored and has no effect (spec edge case).
 - A push of an entry with `v` newer than the server knows answers 409; the device keeps it and asks for an app update.
-- Triggers: app start, the `online` event, a realtime `invalidate ["sync"]` event, 2 s after each `appendLog`, and every 60 s while visible (`log.auto-send`). Only the tab holding the Web Lock `chess-coach-sync` syncs; others hear changes on a BroadcastChannel.
+- Triggers: app start, the `online` event, a realtime `invalidate ["sync"]` event, 2 s after each `appendLog`, and every 60 s while visible (`log.auto-send`). Only the tab holding the Web Lock `chess-coach-sync` syncs; others hear changes on a BroadcastChannel. The lock and triggers live in `src/client/sync/runtime.tsx`.
+- A push answered 400 marks the refused entries rejected and sends the rest again; the sync status counts them apart from the waiting ones.
 - A 401 pauses sync and shows "sign in to sync"; nothing is cleared (`safety.keep-unsent`). Sign-in runs in a popup (tasks ADR 0004), so the app keeps its state.
 
 ### Puzzle reserve
 
-`POST /api/sync/puzzles {candidate, need, have}` returns `need` unseen puzzles chosen by 002's `pickPuzzles` on the server, excluding the IDs the device already holds. The device tops each of the six candidates up to 200 after each pull (`mirror.puzzle-reserve`). Choosing a new Puzzle Drill offline takes from the reserve, so it works with no connection.
+`POST /api/sync/puzzles {candidate, need, have}` returns `{puzzles, exhausted}`: up to `need` unseen puzzles chosen by 002's `pickPuzzles` on the server, excluding the IDs the device already holds. The device tops each of the six candidates up to 200 after each pull (`mirror.puzzle-reserve`); a candidate whose pool ran out at the Player's rating counts as full until the rating changes. Choosing a new Puzzle Drill offline takes from the reserve, so it works with no connection.
 
 ### Service worker and cold start
 
@@ -101,7 +100,7 @@ device                                        server
 
 ### Ready Offline (`src/client/ready.ts`)
 
-Ready when all hold: the worker is active and its precache complete; `meta.cursor >= meta.head`; every candidate has 200 reserve puzzles; `navigator.storage.persisted()` is true; on iPhone and iPad, `display-mode: standalone` (`ready.indicator`, `ready.ios-home-screen`, `mirror.lasting-storage`). The indicator lists each unmet item with progress. Pages that show server data print `lastSyncAt` (`offline.shows-last-sync`). Actions that need the server check `navigator.onLine` and a failed request, and say "needs a connection" (`offline.says-needs-connection`).
+Ready when all hold: the worker is active and its precache complete; a pull pass has finished, none is paging (`meta.passXmin` unset), `meta.seenSeq >= meta.head`, and no realtime `["sync"]` event arrived since the last finished pass; every candidate has 200 reserve puzzles; `navigator.storage.persisted()` is true; on iPhone and iPad, `display-mode: standalone` (`ready.indicator`, `ready.ios-home-screen`, `mirror.lasting-storage`). The indicator lists each unmet item with progress. Pages that show server data print `lastSyncAt` (`offline.shows-last-sync`). Actions that need the server check `navigator.onLine` and a failed request, and say "needs a connection" (`offline.says-needs-connection`).
 
 ### Sign-out
 
@@ -126,9 +125,10 @@ specs/004-offline/
 ```text
 src/client/
 ├── store/            # idb schema, migrations, appendLog
-├── sync/             # engine.ts (pure, injected store and transport), transport.ts, lock.ts
-├── ready.ts
-└── sw/service-worker.ts
+├── replica/views.ts  # the page views over the replica, with the src/domain functions
+├── sync/             # engine.ts (pure, injected store and transport), transport.ts, runtime.tsx (lock, triggers)
+├── ready.ts, ready-offline.tsx, pwa.ts
+└── sw/sw.ts, sw/precache.ts
 src/routes/api/sync/  # push.ts, pull.ts, puzzles.ts
 src/server/sync.server.ts
 drizzle/              # change_seq, seq columns, triggers, sync_tombstone

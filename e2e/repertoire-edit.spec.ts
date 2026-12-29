@@ -64,6 +64,8 @@ test("003 US3.1 edit.replace-move: a replaced move takes the old one's place as 
 	).toBeVisible({ timeout: 60_000 });
 	await page.getByTestId("edit-confirm").click();
 
+	// The edit shows once it is on the device (spec 004 `edits.logged`).
+	await expect.poll(async () => (await playerMove(page)).uci).toBe(replacement);
 	const now = await playerMove(page);
 	expect(now.uci).toBe(replacement);
 	expect(now.source).toBe("edit");
@@ -102,6 +104,7 @@ test("003 edit.shows-loss: a replacement 10 or more points below the engine's be
 test("003 US3.5 edit.reset: resetting an edit brings back the move the Games and Analysis give", async () => {
 	await openPosition(page, "white", [firstMove, "e7e5"]);
 	await page.getByTestId("edit-reset").click();
+	await expect.poll(async () => (await playerMove(page)).uci).toBe(built.uci);
 	const now = await playerMove(page);
 	expect(now.uci).toBe(built.uci);
 	expect(now.source).not.toBe("edit");
@@ -163,9 +166,9 @@ test("003 US3.3 edit.remove-reply: a removed reply leaves the tree with everythi
 	await page.getByTestId("reply-remove-c7c5").click();
 	await page.getByTestId("edit-remove-confirm").click();
 	await expect(page.getByTestId("reply-c7c5")).toHaveCount(0);
-	expect(Number(await tab.getAttribute("data-drills"))).toBeLessThan(
-		drillsBefore,
-	);
+	await expect
+		.poll(async () => Number(await tab.getAttribute("data-drills")))
+		.toBeLessThan(drillsBefore);
 
 	await page.goto("/session");
 	await expect

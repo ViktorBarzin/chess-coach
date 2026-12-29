@@ -28,6 +28,9 @@ import { Route as AppWeaknessAreaRouteImport } from './routes/_app/weakness/$are
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiAuthFinishRouteImport } from './routes/api/auth/finish'
 import { Route as ApiAuthStartRouteImport } from './routes/api/auth/start'
+import { Route as ApiSyncPullRouteImport } from './routes/api/sync/pull'
+import { Route as ApiSyncPushRouteImport } from './routes/api/sync/push'
+import { Route as ApiSyncPuzzlesRouteImport } from './routes/api/sync/puzzles'
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
@@ -123,6 +126,21 @@ const ApiAuthStartRoute = ApiAuthStartRouteImport.update({
   path: '/api/auth/start',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiSyncPullRoute = ApiSyncPullRouteImport.update({
+  id: '/api/sync/pull',
+  path: '/api/sync/pull',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiSyncPushRoute = ApiSyncPushRouteImport.update({
+  id: '/api/sync/push',
+  path: '/api/sync/push',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiSyncPuzzlesRoute = ApiSyncPuzzlesRouteImport.update({
+  id: '/api/sync/puzzles',
+  path: '/api/sync/puzzles',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
@@ -142,6 +160,9 @@ export interface FileRoutesByFullPath {
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/auth/finish': typeof ApiAuthFinishRoute
   '/api/auth/start': typeof ApiAuthStartRoute
+  '/api/sync/pull': typeof ApiSyncPullRoute
+  '/api/sync/push': typeof ApiSyncPushRoute
+  '/api/sync/puzzles': typeof ApiSyncPuzzlesRoute
   '/weakness/': typeof AppWeaknessIndexRoute
 }
 export interface FileRoutesByTo {
@@ -162,6 +183,9 @@ export interface FileRoutesByTo {
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/auth/finish': typeof ApiAuthFinishRoute
   '/api/auth/start': typeof ApiAuthStartRoute
+  '/api/sync/pull': typeof ApiSyncPullRoute
+  '/api/sync/push': typeof ApiSyncPushRoute
+  '/api/sync/puzzles': typeof ApiSyncPuzzlesRoute
   '/weakness': typeof AppWeaknessIndexRoute
 }
 export interface FileRoutesById {
@@ -184,6 +208,9 @@ export interface FileRoutesById {
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/auth/finish': typeof ApiAuthFinishRoute
   '/api/auth/start': typeof ApiAuthStartRoute
+  '/api/sync/pull': typeof ApiSyncPullRoute
+  '/api/sync/push': typeof ApiSyncPushRoute
+  '/api/sync/puzzles': typeof ApiSyncPuzzlesRoute
   '/_app/weakness/': typeof AppWeaknessIndexRoute
 }
 export interface FileRouteTypes {
@@ -206,6 +233,9 @@ export interface FileRouteTypes {
     | '/api/auth/$'
     | '/api/auth/finish'
     | '/api/auth/start'
+    | '/api/sync/pull'
+    | '/api/sync/push'
+    | '/api/sync/puzzles'
     | '/weakness/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -226,6 +256,9 @@ export interface FileRouteTypes {
     | '/api/auth/$'
     | '/api/auth/finish'
     | '/api/auth/start'
+    | '/api/sync/pull'
+    | '/api/sync/push'
+    | '/api/sync/puzzles'
     | '/weakness'
   id:
     | '__root__'
@@ -247,6 +280,9 @@ export interface FileRouteTypes {
     | '/api/auth/$'
     | '/api/auth/finish'
     | '/api/auth/start'
+    | '/api/sync/pull'
+    | '/api/sync/push'
+    | '/api/sync/puzzles'
     | '/_app/weakness/'
   fileRoutesById: FileRoutesById
 }
@@ -261,6 +297,9 @@ export interface RootRouteChildren {
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiAuthFinishRoute: typeof ApiAuthFinishRoute
   ApiAuthStartRoute: typeof ApiAuthStartRoute
+  ApiSyncPullRoute: typeof ApiSyncPullRoute
+  ApiSyncPushRoute: typeof ApiSyncPushRoute
+  ApiSyncPuzzlesRoute: typeof ApiSyncPuzzlesRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -398,6 +437,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAuthStartRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/sync/pull': {
+      id: '/api/sync/pull'
+      path: '/api/sync/pull'
+      fullPath: '/api/sync/pull'
+      preLoaderRoute: typeof ApiSyncPullRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/sync/push': {
+      id: '/api/sync/push'
+      path: '/api/sync/push'
+      fullPath: '/api/sync/push'
+      preLoaderRoute: typeof ApiSyncPushRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/sync/puzzles': {
+      id: '/api/sync/puzzles'
+      path: '/api/sync/puzzles'
+      fullPath: '/api/sync/puzzles'
+      preLoaderRoute: typeof ApiSyncPuzzlesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -438,6 +498,9 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiAuthFinishRoute: ApiAuthFinishRoute,
   ApiAuthStartRoute: ApiAuthStartRoute,
+  ApiSyncPullRoute: ApiSyncPullRoute,
+  ApiSyncPushRoute: ApiSyncPushRoute,
+  ApiSyncPuzzlesRoute: ApiSyncPuzzlesRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

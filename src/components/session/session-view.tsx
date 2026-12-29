@@ -1,6 +1,7 @@
 import { DrillPlayer } from "#/client/drill-player";
 import { LinePlayer } from "#/client/drill-player/line";
 import { BackfillPanel } from "#/components/backfill-panel";
+import { NeedsConnectionNote, useOnline } from "#/components/connection";
 import { Button } from "#/components/ui/button";
 import { useBackfill } from "#/components/use-coach";
 import { SessionHeader } from "./session-header";
@@ -17,6 +18,7 @@ import { useTrainingSession } from "./use-training-session";
 export function SessionView() {
 	const session = useTrainingSession();
 	const backfill = useBackfill(true);
+	const online = useOnline();
 	const { view, plan, current } = session;
 	if (session.training.isError)
 		return <p role="alert">Could not load today's Session.</p>;
@@ -29,6 +31,8 @@ export function SessionView() {
 		<>
 			{showBackfill && backfill.data ? (
 				<BackfillPanel view={backfill.data} />
+			) : view.firstRun && !online ? (
+				<NeedsConnectionNote what="import progress" />
 			) : null}
 			{view.firstRun ? (
 				<p className="text-ink-soft" data-testid="session-first-run">
@@ -39,7 +43,7 @@ export function SessionView() {
 			<SessionHeader plan={plan} />
 			{session.saveFailed ? (
 				<p role="alert" className="text-sm text-loss">
-					An Answer could not be saved. Check your connection.
+					An Answer could not be saved on this device.
 				</p>
 			) : null}
 			{current ? (
@@ -99,6 +103,11 @@ export function SessionView() {
 					) : (
 						<p className="text-ink-soft">Loading the board...</p>
 					)}
+					{session.saved ? (
+						<p className="text-sm text-ink-soft" data-testid="answer-saved">
+							Saved on this device
+						</p>
+					) : null}
 				</section>
 			) : plan.done ? (
 				<section className="flex flex-col gap-3" data-testid="session-done">

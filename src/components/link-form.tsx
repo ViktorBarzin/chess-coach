@@ -3,6 +3,11 @@ import { type FormEvent, useState } from "react";
 import { formatUtc } from "#/lib/format-time";
 import type { LinkResultView } from "#/lib/views";
 import { linkAccount } from "#/server/coach.functions";
+import {
+	NeedsConnection,
+	NeedsConnectionNote,
+	needsServer,
+} from "./connection";
 
 /** The message for a link that did not happen (`link.checks-username`). */
 export function linkFailure(result: LinkResultView): string | null {
@@ -19,13 +24,17 @@ export function linkFailure(result: LinkResultView): string | null {
 }
 
 /**
- * Link, switch to or switch back to a chess.com username. A linked result
- * refreshes every query, since every page reads the Linked Account.
+ * Link, switch to or switch back to a chess.com username. It needs the
+ * server: offline it says so and changes nothing (spec 004
+ * `offline.says-needs-connection`). A linked result refreshes every query,
+ * since every page reads the Linked Account, and starts a sync.
  */
 export function useLinkAccount(onLinked?: (result: LinkResultView) => void) {
 	const queryClient = useQueryClient();
 	return useMutation({
-		mutationFn: (username: string) => linkAccount({ data: { username } }),
+		mutationFn: (username: string) =>
+			needsServer(() => linkAccount({ data: { username } })),
+		networkMode: "always",
 		onSuccess: async (result) => {
 			if (result.kind !== "linked") return;
 			await queryClient.invalidateQueries();
@@ -79,7 +88,9 @@ export function LinkForm({
 					{failure}
 				</p>
 			) : null}
-			{link.isError ? (
+			{link.error instanceof NeedsConnection ? (
+				<NeedsConnectionNote what="linking an account" />
+			) : link.isError ? (
 				<p role="alert" className="text-sm text-loss">
 					Could not link the account. Try again.
 				</p>

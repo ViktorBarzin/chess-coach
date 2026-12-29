@@ -4,17 +4,20 @@
  * change, keeping the items already shown in place, so a refetch (new
  * Mistakes from the Backfill, an Answer from another tab) inserts new Drills
  * after the current one (`firstrun.mistakes-join`) and skips Drills answered
- * elsewhere, with no reload. Answers live on the server, so leaving and
- * coming back the same day resumes (`session.resume`).
+ * elsewhere, with no reload. Everything comes from the device's replica
+ * (spec 004), so a whole Session runs with no connection
+ * (`offline.full-training`): an Answer is a log entry written to the device
+ * before it shows as saved (`log.saved-after-disk`), and the replica's
+ * Answers, sent or not, are the ones the plan counts, so leaving and coming
+ * back the same day resumes (`session.resume`).
  */
-import { useMutation, useQuery } from "@tanstack/react-query";
 import { track } from "@viktorbarzin/telemetry/browser";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { app } from "#/app.config";
 import type { PlayableDrill } from "#/client/drill-player";
+import { mistakeDrillViewsOf, trainingViewOf } from "#/client/replica/views";
+import { useSync } from "#/client/sync/runtime";
 import { useCurrentMe } from "#/components/app-shell";
-import { deviceId } from "#/components/device";
-import { useRealtimeOn } from "#/components/realtime-context";
+import { useReplicaQuery } from "#/components/replica";
 import { parseDrillId } from "#/domain/drill-id";
 import { effectiveTrees } from "#/domain/repertoire-edits";
 import type { Line } from "#/domain/repertoire-types";
@@ -27,20 +30,15 @@ import type {
 } from "#/domain/training-types";
 import { queryKeys } from "#/lib/query-keys";
 import type { MistakeDrillView, TrainingView } from "#/lib/views";
-import {
-	getMistakeDrills,
-	getTraining,
-	submitAnswer,
-} from "#/server/training.functions";
 import { isOpening, itemFor, lineKey, openingLines } from "./opening-run";
 import {
-	answerFact,
 	boardMissing,
 	type ItemKey,
 	itemAt,
 	keyId,
-	mergeAnswers,
 	nextOpen,
+	type SaveState,
+	saveStateOf,
 } from "./session-state";
 
 /** Boards fetched ahead of the current item. */
@@ -52,12 +50,7 @@ export function deviceTimeZone(): string {
 }
 
 export function useTraining() {
-	const realtime = useRealtimeOn();
-	return useQuery({
-		queryKey: queryKeys.training,
-		queryFn: () => getTraining(),
-		refetchInterval: realtime ? false : app.pollMs,
-	});
+	return useReplicaQuery(queryKeys.training, trainingViewOf);
 }
 
 function plan(
@@ -154,7 +147,12 @@ export function useTrainingSession() {
 	const me = useCurrentMe();
 	const training = useTraining();
 	const view = training.data;
-	const [local, setLocal] = useState<AnswerFact[]>([]);
+	const { append } = useSync();
+	/** How many Answers this visit gave and saved on the device. */
+	const [given, setGiven] = useState(0);
+	/** The save of the latest Answer on the board shown now. */
+	const [save, setSave] = useState<SaveState | null>(null);
+	const [saveFailed, setSaveFailed] = useState(false);
 	const [more, askMore] = useMore();
 	const [playing, setPlaying] = useState(false);
 	const [current, setCurrent] = useState<ItemKey | null>(null);
@@ -171,17 +169,18 @@ export function useTrainingSession() {
 	const [run, setRun] = useState<LineRun | null>(null);
 	const runs = useRef(0);
 
-	const answers = useMemo(
-		() => (view ? mergeAnswers(view.answers, local) : []),
-		[view, local],
-	);
-
 	useEffect(() => {
 		if (!view) return;
 		setPlan((previous) =>
-			plan(view, me.playerId, answers, more, previous, currentRef.current),
+			plan(view, me.playerId, view.answers, more, previous, currentRef.current),
 		);
-	}, [view, answers, more, me.playerId]);
+	}, [view, more, me.playerId]);
+
+	// A new board starts with no save shown.
+	const currentId = current ? keyId(current) : null;
+	useEffect(() => {
+		if (currentId !== null) setSave(null);
+	}, [currentId]);
 
 	// Pick the item to play, and skip one another tab answered meanwhile.
 	useEffect(() => {
@@ -244,11 +243,11 @@ export function useTrainingSession() {
 			.filter((id) => id.startsWith("m:") && !boards.has(id));
 		return [...new Set(ahead)].sort();
 	}, [sessionPlan, current, boards]);
-	const prefetch = useQuery({
-		queryKey: [...queryKeys.training, "mistake-drills", missing],
-		queryFn: () => getMistakeDrills({ data: { ids: missing } }),
-		enabled: missing.length > 0,
-	});
+	const prefetch = useReplicaQuery(
+		[...queryKeys.training, "mistake-drills", missing],
+		(s) => mistakeDrillViewsOf(s, missing),
+		{ enabled: missing.length > 0 },
+	);
 	useEffect(() => {
 		const got = prefetch.data;
 		if (!got || got.length === 0) return;
@@ -259,19 +258,9 @@ export function useTrainingSession() {
 		});
 	}, [prefetch.data]);
 
-	const submit = useMutation({
-		mutationFn: (entry: {
-			id: string;
-			madeAt: string;
-			deviceId: string;
-			payload: AnswerPayload;
-		}) => submitAnswer({ data: entry }),
-		retry: 3,
-	});
-
 	const finishedSent = useRef(new Set<string>());
 	useEffect(() => {
-		if (!sessionPlan?.done || local.length === 0) return;
+		if (!sessionPlan?.done || given === 0) return;
 		const key = `${sessionPlan.day}/${more}`;
 		if (finishedSent.current.has(key)) return;
 		finishedSent.current.add(key);
@@ -281,21 +270,25 @@ export function useTrainingSession() {
 			estimated_seconds: sessionPlan.estimatedSeconds,
 			more,
 		});
-	}, [sessionPlan, local.length, more]);
+	}, [sessionPlan, given, more]);
 
 	const onAnswer = useCallback(
 		(key: ItemKey, answer: AnswerPayload) => {
 			answeredHere.current.add(keyId(key));
-			const id = crypto.randomUUID();
-			const madeAt = new Date().toISOString();
-			// At once, so the retry item and the progress move before the round trip.
-			setLocal((l) => [...l, answerFact(answer, id, madeAt)]);
-			submit.mutate({
-				id,
-				madeAt,
-				deviceId: deviceId(window.localStorage),
-				payload: answer,
-			});
+			// The entry's own id is made by append; this one tells the saves apart.
+			const attempt = crypto.randomUUID();
+			setSave({ attempt, state: "saving" });
+			append("answer", answer).then(
+				() => {
+					setGiven((n) => n + 1);
+					setSave((s) => saveStateOf(s, attempt, "saved"));
+				},
+				(error: unknown) => {
+					console.error("session: an Answer was not stored", error);
+					setSaveFailed(true);
+					setSave((s) => saveStateOf(s, attempt, "failed"));
+				},
+			);
 			track("answer.given", {
 				drill_kind: parseDrillId(answer.drillId)?.kind ?? "unknown",
 				reason: key.reason,
@@ -306,7 +299,7 @@ export function useTrainingSession() {
 				timed_out: answer.timedOut === true,
 			});
 		},
-		[submit.mutate],
+		[append],
 	);
 
 	/** One Player step of a line: an Answer to that move's own Opening Drill (US2.5). */
@@ -411,7 +404,9 @@ export function useTrainingSession() {
 		onSkip,
 		retryBoards: prefetch.refetch,
 		askForMore,
-		saveFailed: submit.isError,
+		saveFailed,
+		/** The latest Answer on this board: shown as saved only once on disk. */
+		saved: save?.state === "saved",
 	};
 }
 

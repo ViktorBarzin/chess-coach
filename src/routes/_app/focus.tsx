@@ -1,9 +1,10 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 
+import { useSync } from "#/client/sync/runtime";
+
 import { Page } from "#/components/app-shell";
 import { CostBars } from "#/components/cost-bars";
-import { settingEntry } from "#/components/device";
 import {
 	CANDIDATE_LABEL,
 	CANDIDATE_MEANING,
@@ -13,7 +14,6 @@ import { useFocus } from "#/components/use-coach";
 import type { Candidate } from "#/domain/types";
 import { queryKeys } from "#/lib/query-keys";
 import type { FocusView } from "#/lib/views";
-import { setFocusOverride } from "#/server/coach.functions";
 
 /**
  * This week's Focus: every candidate's cost side by side
@@ -119,17 +119,16 @@ function Summary({ view }: { view: FocusView }) {
 }
 
 function Picker({ view }: { view: FocusView }) {
+	const { append } = useSync();
 	const queryClient = useQueryClient();
+	// A setting entry on the device (`settings.logged`), then the Focus read
+	// again from the replica, so the old choice never flashes back.
 	const save = useMutation({
 		mutationFn: (candidate: Candidate | null) =>
-			setFocusOverride({
-				data: { ...settingEntry(window.localStorage), candidate },
-			}),
+			append("setting", { key: "focus_override", value: candidate }),
+		networkMode: "always",
 		onSuccess: () =>
-			Promise.all([
-				queryClient.invalidateQueries({ queryKey: queryKeys.focus }),
-				queryClient.invalidateQueries({ queryKey: queryKeys.me }),
-			]),
+			queryClient.invalidateQueries({ queryKey: queryKeys.focus }),
 	});
 	// The tapped choice shows at once, while it saves and the Focus reloads.
 	const selected = save.isPending ? save.variables : view.override;

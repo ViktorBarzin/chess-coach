@@ -54,6 +54,19 @@ process.env.E2E_CHESSCOM_PORT ??= String(await freePort());
 process.env.E2E_EXPLORER_PORT ??= String(await freePort());
 const port = Number(process.env.E2E_PORT);
 
+/**
+ * Every page registers the app's service worker (spec 004). Chromium refuses
+ * a worker script fetched over a certificate error, even with
+ * ignoreHTTPSErrors ("An SSL certificate error occurred when fetching the
+ * script"), and the stack's certificate is self-signed; this flag lets it
+ * register, as it does in production over a real certificate.
+ */
+const CHROMIUM_ARGS = ["--ignore-certificate-errors"];
+
+/** The spec 004 files, run by `offline-chromium` only. */
+const OFFLINE_SPECS =
+	/(offline-cold-start|offline-session|offline-durable-answer|sync-reconnect|ready-offline)\.spec\.ts/;
+
 export default defineConfig({
 	testDir: "./e2e",
 	// Locally under the RAM TMPDIR set above. CI keeps test-results/, which it
@@ -74,14 +87,30 @@ export default defineConfig({
 	projects: [
 		{
 			name: "desktop-chromium",
-			use: { ...devices["Desktop Chrome"] },
-			testIgnore: /reminders-ios\.spec\.ts/,
+			use: {
+				...devices["Desktop Chrome"],
+				launchOptions: { args: CHROMIUM_ARGS },
+			},
+			testIgnore: [/-ios\.spec\.ts/, OFFLINE_SPECS],
 		},
-		/** Safari on an iPhone, for the home-screen reminder steps (US5.3). */
+		/** Spec 004: the offline specs, with the service worker allowed. */
+		{
+			name: "offline-chromium",
+			use: {
+				...devices["Desktop Chrome"],
+				serviceWorkers: "allow",
+				launchOptions: { args: CHROMIUM_ARGS },
+			},
+			testMatch: OFFLINE_SPECS,
+		},
+		/**
+		 * Safari on an iPhone, for the home-screen reminder steps (US5.3) and
+		 * the home-screen rule of Ready Offline (`ready.ios-home-screen`).
+		 */
 		{
 			name: "ios-webkit",
 			use: { ...devices["iPhone 13"] },
-			testMatch: /reminders-ios\.spec\.ts/,
+			testMatch: /-ios\.spec\.ts/,
 		},
 	],
 	webServer: [

@@ -22,7 +22,9 @@ import { migratedTestDatabase } from "@viktorbarzin/pg/testing";
 import { drizzle } from "drizzle-orm/bun-sql";
 
 import { makeGame } from "../scripts/make-chesscom-fixtures";
+import { seedOfflinePlayer } from "../scripts/seed-offline";
 import { app } from "../src/app.config";
+import type { Candidate } from "../src/domain/types";
 import * as schema from "../src/server/db/schema.server";
 import { importPuzzles } from "../src/server/puzzles.server";
 
@@ -231,6 +233,9 @@ async function listenPid(): Promise<number | null> {
 const control = Bun.serve({
 	hostname: "127.0.0.1",
 	port: controlPort,
+	// Seeding a 300-Game Player takes minutes; Bun's default closes a
+	// connection idle for 10 s.
+	idleTimeout: 0,
 	async fetch(request) {
 		const { pathname } = new URL(request.url);
 		const body =
@@ -298,6 +303,85 @@ const control = Bun.serve({
 				if (!res.ok) return new Response("add-game failed", { status: 502 });
 			}
 			return Response.json({ username, count });
+		}
+		if (pathname === "/seed-offline-player") {
+			// A Player after a full Backfill (scripts/seed-offline.ts). The
+			// username gets one Game two years old on the fake chess.com, so a
+			// check of it answers 200 and imports nothing.
+			const username = String(body.username).toLowerCase();
+			const old = makeGame({
+				seed: Number(BigInt(Bun.hash(`${username}:old`)) % 1_000_000n),
+				white: username,
+				black: "Rival0",
+				endTime: new Date(Date.now() - 730 * 86400_000),
+			});
+			const res = await fetch(`${chesscomUrl}/_control/add-game`, {
+				method: "POST",
+				headers: { "content-type": "application/json" },
+				body: JSON.stringify({ username, game: old }),
+			});
+			if (!res.ok) return new Response("add-game failed", { status: 502 });
+			const db = drizzle({ client: database.client, schema }) as never;
+			return slowJson(
+				seedOfflinePlayer(db, {
+					playerId: String(body.playerId),
+					username,
+					games: Number(body.games ?? 300),
+					mistakesPerGame: Number(body.mistakesPerGame ?? 4),
+					focus: (body.focus as Candidate | null | undefined) ?? null,
+					answers: Number(body.answers ?? 0),
+				}),
+			);
+		}
+		if (pathname === "/new-chesscom-game") {
+			// A Game the Player just finished on chess.com, and their last check
+			// moved two days back, so the every-minute cron checks the username
+			// and the real import, engine and derive bring it in.
+			const username = String(body.username).toLowerCase();
+			const game = makeGame({
+				seed: Number(
+					BigInt(Bun.hash(`${username}:${Date.now()}`)) % 1_000_000n,
+				),
+				white: username,
+				black: "Rival3",
+				endTime: new Date(Date.now() - 60_000),
+				plies: 60,
+			});
+			const res = await fetch(`${chesscomUrl}/_control/add-game`, {
+				method: "POST",
+				headers: { "content-type": "application/json" },
+				body: JSON.stringify({ username, game }),
+			});
+			if (!res.ok) return new Response("add-game failed", { status: 502 });
+			await database.client`
+				update linked_account set last_check_at = now() - interval '2 days'
+				where player_id = ${String(body.playerId)} and username = ${username}`;
+			return Response.json({ url: game.url });
+		}
+		if (pathname === "/player-games") {
+			// A Player's Games with how each came in and whether it is Analysed.
+			const rows = await database.client`
+				select pg.game_id as "gameId", pg.source, a.state
+				from player_game pg left join analysis a on a.game_id = pg.game_id
+				where pg.player_id = ${String(body.playerId)}
+				order by pg.game_id`;
+			return Response.json(rows);
+		}
+		if (pathname === "/log-count") {
+			// A Player's log_entry rows: how many, of which kind, and their ids.
+			const rows = (await database.client`
+				select id::text as id, kind from log_entry
+				where player_id = ${String(body.playerId)} order by seq`) as {
+				id: string;
+				kind: string;
+			}[];
+			const byKind: Record<string, number> = {};
+			for (const r of rows) byKind[r.kind] = (byKind[r.kind] ?? 0) + 1;
+			return Response.json({
+				count: rows.length,
+				byKind,
+				ids: rows.map((r) => r.id),
+			});
 		}
 		if (pathname === "/import-puzzles") {
 			// A lichess puzzle CSV (e2e/fixtures/puzzles.csv), through the real import.
@@ -419,3 +503,36 @@ for (const [name, child] of Object.entries(children))
 			void stop();
 		}
 	});
+
+/**
+ * A JSON answer to work that can outlast the test runner's fetch, which
+ * gives up after 300 s without headers or without a body chunk (seeding 300
+ * Games on a loaded machine). Headers go at once, a space every 5 s keeps
+ * the body alive, and JSON.parse skips the spaces. A failure arrives as
+ * `{controlError}`, which `call` in fixtures.ts throws.
+ */
+function slowJson(work: Promise<unknown>): Response {
+	const text = new TextEncoder();
+	let tick: ReturnType<typeof setInterval> | undefined;
+	let gone = false;
+	const body = new ReadableStream<Uint8Array>({
+		start(controller) {
+			tick = setInterval(() => controller.enqueue(text.encode(" ")), 5_000);
+			const end = (value: unknown) => {
+				clearInterval(tick);
+				if (gone) return;
+				controller.enqueue(text.encode(JSON.stringify(value)));
+				controller.close();
+			};
+			work.then(end, (error: unknown) => end({ controlError: String(error) }));
+		},
+		// The runner hung up: stop writing to a closed stream.
+		cancel() {
+			gone = true;
+			clearInterval(tick);
+		},
+	});
+	return new Response(body, {
+		headers: { "content-type": "application/json" },
+	});
+}

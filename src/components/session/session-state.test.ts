@@ -1,19 +1,15 @@
 import { describe, expect, test } from "bun:test";
 
-import type {
-	AnswerFact,
-	AnswerPayload,
-	SessionItem,
-} from "#/domain/training-types";
+import type { SessionItem } from "#/domain/training-types";
 import {
-	answerFact,
 	boardMissing,
 	estimateMinutes,
 	itemAt,
 	keyId,
-	mergeAnswers,
 	nextOpen,
 	progressOf,
+	type SaveState,
+	saveStateOf,
 } from "./session-state";
 
 const item = (
@@ -22,27 +18,23 @@ const item = (
 	answered = false,
 ): SessionItem => ({ drillId, reason, answered });
 
-const fact = (id: string, drillId: string, madeAt: string): AnswerFact => ({
-	id,
-	drillId,
-	madeAt,
-	grade: "good",
-	ms: 1000,
-});
-
-describe("mergeAnswers", () => {
-	test("keeps one copy of an Answer the server already has, and adds the ones it does not", () => {
-		const server = [fact("a", "m:1:3", "2026-12-28T10:00:00Z")];
-		const local = [
-			fact("a", "m:1:3", "2026-12-28T10:00:00Z"),
-			fact("b", "p:x", "2026-12-28T10:01:00Z"),
-		];
-		expect(mergeAnswers(server, local).map((f) => f.id)).toEqual(["a", "b"]);
+describe("saveStateOf", () => {
+	test("log.saved-after-disk: an Answer shows saved only when its own save settles", () => {
+		const saving: SaveState = { attempt: "a1", state: "saving" };
+		expect(saveStateOf(saving, "a1", "saved")).toEqual({
+			attempt: "a1",
+			state: "saved",
+		});
+		expect(saveStateOf(saving, "a1", "failed")).toEqual({
+			attempt: "a1",
+			state: "failed",
+		});
 	});
 
-	test("returns the server list itself when nothing is local, so memos stay stable", () => {
-		const server = [fact("a", "m:1:3", "2026-12-28T10:00:00Z")];
-		expect(mergeAnswers(server, [])).toBe(server);
+	test("an earlier Answer's save never marks a later one, or a new board, as saved", () => {
+		const later: SaveState = { attempt: "a2", state: "saving" };
+		expect(saveStateOf(later, "a1", "saved")).toBe(later);
+		expect(saveStateOf(null, "a1", "saved")).toBeNull();
 	});
 });
 
@@ -114,24 +106,6 @@ test("estimateMinutes rounds to whole minutes and shows at least 1 for a non-emp
 	expect(estimateMinutes(900)).toBe(15);
 	expect(estimateMinutes(20)).toBe(1);
 	expect(estimateMinutes(0)).toBe(0);
-});
-
-test("answerFact keeps what the scheduler needs of an Answer", () => {
-	const answer: AnswerPayload = {
-		drillId: "p:x",
-		moves: ["e2e4"],
-		ms: 4200,
-		solved: false,
-		grade: "again",
-		rule: "none",
-	};
-	expect(answerFact(answer, "id-1", "2026-12-28T10:00:00.000Z")).toEqual({
-		id: "id-1",
-		drillId: "p:x",
-		madeAt: "2026-12-28T10:00:00.000Z",
-		grade: "again",
-		ms: 4200,
-	});
 });
 
 describe("boardMissing", () => {

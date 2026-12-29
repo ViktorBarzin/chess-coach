@@ -1,91 +1,112 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
-
-import { settingEntry } from "#/components/device";
 import { queryKeys } from "#/lib/query-keys";
+import type { LogEntry, SettingPayload } from "#/lib/sync-types";
 import {
 	getReminders,
 	subscribeReminders,
 	unsubscribeReminders,
 } from "#/server/reminders.functions";
+import {
+	NeedsConnection,
+	NeedsConnectionNote,
+	needsServer,
+} from "./connection";
+import type { EntryStamp } from "./replica";
 
 /**
  * The daily reminder on /settings (spec 002 US5): a switch and a time of
  * day. Turning it on subscribes this browser to web push and stores the
  * time (`reminder.opt-in`); turning it off drops this browser's
- * subscription and the time (`reminder.off`). Safari on an iPhone or iPad
- * can only receive push from a home-screen app, so there it explains how
- * to add one first (`reminder.ios-install`).
+ * subscription and the time (`reminder.off`). Both need the server and say
+ * so offline (spec 004 `offline.says-needs-connection`). Moving the time
+ * while reminders are on is a setting entry on the device, so it works
+ * offline (`settings.logged`). Safari on an iPhone or iPad can only
+ * receive push from a home-screen app, so there it explains how to add one
+ * first (`reminder.ios-install`).
  */
-export function RemindersPanel() {
+export function RemindersPanel({
+	current,
+	append,
+	stamp,
+}: {
+	/** The reminder time the device knows, HH:MM; null when off. */
+	current: string | null;
+	/** `useSync().append`: resolves once the entry is on the device. */
+	append: (kind: "setting", payload: SettingPayload) => Promise<LogEntry>;
+	/** The stamp of a change the server stores itself (`entryStamp`). */
+	stamp: () => Promise<EntryStamp>;
+}) {
 	const queryClient = useQueryClient();
-	const reminders = useQuery({
-		queryKey: queryKeys.reminders,
-		queryFn: () => getReminders(),
-	});
 	const [draft, setDraft] = useState<string | null>(null);
 	const [iosHelp, setIosHelp] = useState(false);
 	/** The save a blur of the time field started, while it runs. */
 	const timeSave = useRef<Promise<unknown> | null>(null);
 	const [offQueued, setOffQueued] = useState(false);
-	const saved = () =>
-		Promise.all(
-			[queryKeys.reminders, queryKeys.me].map((queryKey) =>
-				queryClient.invalidateQueries({ queryKey }),
-			),
-		);
+	/** The server changed the setting: pull it into the replica, then show it. */
+	const savedOnServer = async () => {
+		await queryClient.refetchQueries({ queryKey: queryKeys.sync });
+		await queryClient.invalidateQueries({ queryKey: queryKeys.me });
+	};
 	const turnOn = useMutation({
 		mutationFn: async (time: string) => {
-			const publicKey = reminders.data?.publicKey ?? null;
+			const { publicKey } = await needsServer(() => getReminders());
 			if (publicKey === null)
 				throw new Problem("Reminders are not available yet.");
 			const sub = await pushSubscription(publicKey);
 			const { endpoint, keys } = sub.toJSON();
 			if (!endpoint || !keys?.p256dh || !keys.auth)
 				throw new Problem("This browser gave no push subscription.");
-			await subscribeReminders({
-				data: {
-					...settingEntry(window.localStorage),
-					endpoint,
-					keys: { p256dh: keys.p256dh, auth: keys.auth },
-					time,
-				},
-			});
+			const data = {
+				...(await stamp()),
+				endpoint,
+				keys: { p256dh: keys.p256dh, auth: keys.auth },
+				time,
+			};
+			await needsServer(() => subscribeReminders({ data }));
 		},
-		onSuccess: saved,
+		networkMode: "always",
+		onSuccess: savedOnServer,
+	});
+	const moveTime = useMutation({
+		mutationFn: (time: string) =>
+			append("setting", { key: "reminder_time", value: time }),
+		networkMode: "always",
+		onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.me }),
 	});
 	const turnOff = useMutation({
 		mutationFn: async () => {
-			const registration =
-				await navigator.serviceWorker?.getRegistration("/sw.js");
+			const registration = await needsServer(async () =>
+				navigator.serviceWorker?.getRegistration("/sw.js"),
+			);
 			const sub = await registration?.pushManager.getSubscription();
-			await unsubscribeReminders({
-				data: {
-					...settingEntry(window.localStorage),
-					endpoint: sub?.endpoint ?? null,
-				},
-			});
+			const stamped = await stamp();
+			await needsServer(() =>
+				unsubscribeReminders({
+					data: {
+						...stamped,
+						endpoint: sub?.endpoint ?? null,
+					},
+				}),
+			);
 			await sub?.unsubscribe();
 		},
-		onSuccess: saved,
+		networkMode: "always",
+		onSuccess: savedOnServer,
 	});
 
-	if (reminders.isPending)
-		return <p className="text-ink-soft">Loading reminders...</p>;
-	if (reminders.isError)
-		return <p role="alert">Could not load the reminder setting.</p>;
-	const current = reminders.data.time;
 	const on = current !== null;
 	const time = draft ?? current ?? "19:00";
-	const busy = turnOn.isPending || turnOff.isPending || offQueued;
+	const busy =
+		turnOn.isPending || turnOff.isPending || moveTime.isPending || offQueued;
 	// A time save keeps the switch live: the tap that blurred the time field
 	// is often the tap on the switch, and a disabled switch would drop it.
 	const switchBusy = offQueued || (busy && timeSave.current === null);
-	const failure = turnOn.error ?? turnOff.error;
+	const failure = turnOn.error ?? turnOff.error ?? moveTime.error;
 
 	function saveTime(next: string) {
-		const save = turnOn.mutateAsync(next).catch(() => {
-			// Shown from turnOn.error.
+		const save = moveTime.mutateAsync(next).catch(() => {
+			// Shown from moveTime.error.
 		});
 		timeSave.current = save;
 		void save.finally(() => {
@@ -165,7 +186,9 @@ export function RemindersPanel() {
 						? `Reminders are on, every day at ${current}.`
 						: "Reminders are off."}
 			</p>
-			{failure ? (
+			{failure instanceof NeedsConnection ? (
+				<NeedsConnectionNote what="turning reminders on or off" />
+			) : failure ? (
 				<p role="alert" className="text-sm text-loss">
 					{failure instanceof Problem
 						? failure.message

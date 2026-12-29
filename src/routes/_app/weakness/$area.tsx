@@ -1,7 +1,5 @@
-import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 
-import { app } from "#/app.config";
 import { Page } from "#/components/app-shell";
 import {
 	CANDIDATE_LABEL,
@@ -9,10 +7,8 @@ import {
 	isCandidate,
 } from "#/components/labels";
 import { MistakeCard } from "#/components/mistake-card";
-import { useRealtimeOn } from "#/components/realtime-context";
+import { useMistakes } from "#/components/use-coach";
 import type { Candidate } from "#/domain/types";
-import { queryKeys } from "#/lib/query-keys";
-import { getMistakes } from "#/server/coach.functions";
 
 /** The Mistakes behind one Weakness Area (`weakness.visible`). */
 export const Route = createFileRoute("/_app/weakness/$area")({
@@ -36,12 +32,7 @@ function AreaPage() {
 }
 
 function Mistakes({ area }: { area: Candidate }) {
-	const realtime = useRealtimeOn();
-	const mistakes = useQuery({
-		queryKey: [...queryKeys.mistakes, area],
-		queryFn: () => getMistakes({ data: { area } }),
-		refetchInterval: realtime ? false : app.pollMs,
-	});
+	const mistakes = useMistakes(area);
 	return (
 		<>
 			<p className="text-ink-soft">{CANDIDATE_MEANING[area]}</p>

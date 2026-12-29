@@ -1,6 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 
 import { Page, useCurrentMe } from "#/components/app-shell";
+import { NeedsConnection, NeedsConnectionNote } from "#/components/connection";
 import { LinkForm, linkFailure, useLinkAccount } from "#/components/link-form";
 import { formatUtc } from "#/lib/format-time";
 
@@ -76,6 +77,9 @@ function LinkBody() {
 							</li>
 						))}
 					</ul>
+					{switchBack.error instanceof NeedsConnection ? (
+						<NeedsConnectionNote what="switching account" />
+					) : null}
 					{switchFailure ? (
 						<p role="alert" className="text-sm text-loss">
 							{switchFailure}

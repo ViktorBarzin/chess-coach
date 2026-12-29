@@ -318,6 +318,8 @@ describe.skipIf(!testDatabaseUrl)("derive", () => {
 					["mistakes"],
 					["progress"],
 					["training"],
+					// Every invalidate also tells devices to pull (spec 004 mirror.automatic).
+					["sync"],
 				],
 				source: null,
 			},

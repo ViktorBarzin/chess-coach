@@ -57,8 +57,8 @@ export function RepertoireView({
 			) : null}
 			{repertoire.saveFailed ? (
 				<p role="alert" className="text-sm text-loss">
-					An edit could not be saved, so it was undone. Check your connection
-					and make it again.
+					An edit could not be saved on this device, so it was not made. Make it
+					again.
 				</p>
 			) : null}
 			{isEmpty(tree) ? (

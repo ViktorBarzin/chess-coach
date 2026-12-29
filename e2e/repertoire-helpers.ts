@@ -36,7 +36,17 @@ export async function openingPlayer(
 				await page.reload();
 				const white = page.getByTestId("repertoire-tree-white");
 				const black = page.getByTestId("repertoire-tree-black");
-				if ((await white.count()) === 0) return false;
+				// The page draws from the device store after the reload.
+				await page
+					.getByRole("heading", { level: 1, name: "Repertoire" })
+					.waitFor();
+				if (
+					!(await white
+						.waitFor({ timeout: 5_000 })
+						.then(() => true)
+						.catch(() => false))
+				)
+					return false;
 				const drills = async (tab: typeof white) =>
 					Number((await tab.getAttribute("data-drills")) ?? "0");
 				return (await drills(white)) > 0 && (await drills(black)) > 0;

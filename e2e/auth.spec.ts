@@ -53,9 +53,13 @@ test("the tab bar fits a phone and every tab opens its page", async ({
 	const errors = collectErrors(page);
 	await page.setViewportSize({ width: 390, height: 844 });
 	const nav = page.getByRole("navigation", { name: "Sections" });
-	const box = await nav.boundingBox();
-	if (!box) throw new Error("tab bar not laid out");
-	expect(box.x + box.width).toBeLessThanOrEqual(390);
+	// The app shell draws the page in the browser and draws it again once
+	// the device store opens, so the tab bar may be between layouts.
+	await expect(async () => {
+		const box = await nav.boundingBox();
+		if (!box) throw new Error("tab bar not laid out");
+		expect(box.x + box.width).toBeLessThanOrEqual(390);
+	}).toPass();
 	for (const [tab, heading] of [
 		["Weakness", "Weakness Areas"],
 		["Focus", "Focus"],

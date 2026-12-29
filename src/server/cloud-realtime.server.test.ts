@@ -14,6 +14,7 @@ import { migratedTestDatabase } from "@viktorbarzin/pg/testing";
 import { SQL } from "bun";
 
 import { app } from "#/app.config";
+import { callServerFn, serverFnId } from "#/test/server-fn";
 
 const APP_DIR = resolve(import.meta.dir, "../..");
 const ENTRY = resolve(APP_DIR, ".output/server/index.mjs");
@@ -107,10 +108,23 @@ describe.skipIf(!ready)("the built server in cloud mode, realtime on", () => {
 	});
 
 	test("the pod holds at most two connections under concurrent requests", async () => {
+		// Every page is the same shell (TSS_SHELL, spec 004) and never touches
+		// the database on the server; the server functions behind it do.
+		const call = (name: string, method: "GET" | "POST", data?: unknown) =>
+			callServerFn(server.origin, serverFnId(APP_DIR, name), {
+				method,
+				data,
+				headers: {
+					...USER,
+					origin: PUBLIC_URL,
+					"sec-fetch-site": "same-origin",
+				},
+			});
+		expect((await call("openApp", "POST", { timeZone: "UTC" })).status).toBe(
+			200,
+		);
 		const results = await Promise.all(
-			Array.from({ length: 8 }, () =>
-				fetch(`${server.origin}/`, { headers: USER }),
-			),
+			Array.from({ length: 8 }, () => call("getBackfill", "GET")),
 		);
 		expect(results.map((r) => r.status)).toEqual(Array(8).fill(200));
 		const connections = await appConnections();

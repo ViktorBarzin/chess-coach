@@ -12,6 +12,7 @@ import {
 	authUser,
 	memberChecks,
 	player,
+	syncTombstone,
 } from "#/server/db/schema.server";
 import type { Db } from "#/server/db.server";
 import { retireGoneDrills } from "#/server/drills.server";
@@ -20,7 +21,8 @@ import type { JobDeps, JobPayloads, Send } from "#/server/jobs/queues.server";
 /**
  * Delete the Player and their sign-in identity, then queue `cleanup`. The
  * `player` row cascades to linked_account, player_game, weakness_week and
- * log_entry. Its engine jobs outlive it, because another Player may share
+ * log_entry; sync_tombstone has no foreign key (a tombstone outlives its
+ * row), so its rows go by hand. Its engine jobs outlive it, because another Player may share
  * the Game: each passes to a Player who holds that Game, so it keeps its
  * place in that Player's turn (`queue.round-robin`). A job no one else holds
  * is left with a null Player, which the claim serves after every Player's
@@ -44,6 +46,7 @@ export async function deleteAccount(
 			where j.player_id = ${playerId}
 		`);
 		await tx.delete(player).where(eq(player.id, playerId));
+		await tx.delete(syncTombstone).where(eq(syncTombstone.playerId, playerId));
 		const users = tx
 			.select({ id: authAccount.userId })
 			.from(authAccount)

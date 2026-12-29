@@ -19,6 +19,8 @@ import {
 import { migratedTestDatabase } from "@viktorbarzin/pg/testing";
 
 import { app } from "#/app.config";
+import type { PageAccess } from "#/server/access.functions";
+import { callServerFn, serverFnId } from "#/test/server-fn";
 
 const APP_DIR = resolve(import.meta.dir, "../..");
 const ENTRY = resolve(APP_DIR, ".output/server/index.mjs");
@@ -102,9 +104,35 @@ async function eventsStatus(
 	return res;
 }
 
-/** The href of the page's "Sign in" link, or null when there is none. */
-function signInHref(html: string): string | null {
-	return /<a\b[^>]*\bhref="([^"]*)"[^>]*>Sign in<\/a>/.exec(html)?.[1] ?? null;
+/**
+ * A server function called as the page calls it, past the CSRF check.
+ * Every page is the same client-only shell (TSS_SHELL, spec 004), so what a
+ * person sees is decided on the device from these answers.
+ */
+function fromPage<T>(
+	name: string,
+	jar: CookieJar | null,
+	data?: unknown,
+	method: "GET" | "POST" = "GET",
+) {
+	return callServerFn<T>(server.origin, serverFnId(APP_DIR, name), {
+		method,
+		data,
+		headers: {
+			...(jar ? { cookie: jar.header() } : {}),
+			origin: server.origin,
+			"sec-fetch-site": "same-origin",
+		},
+	});
+}
+
+/** What getAccessStatus, the check every page starts with, answers. */
+async function access(jar: CookieJar | null, returnTo = "/") {
+	const answer = await fromPage<PageAccess>("getAccessStatus", jar, {
+		returnTo,
+	});
+	expect(answer.status).toBe(200);
+	return answer.value;
 }
 
 describe.skipIf(!ready)("the built server", () => {
@@ -167,10 +195,11 @@ describe.skipIf(!ready)("the built server", () => {
 	test("the home page shows a signed-out visitor a sign-in link, with 200", async () => {
 		const res = await get("/", null);
 		expect(res.status).toBe(200);
-		const html = await res.text();
-		expect(html).toContain(app.displayName);
-		expect(signInHref(html)).toBe("/api/auth/start?return=%2F");
-		expect(html).not.toContain('data-testid="app-shell"');
+		expect(await res.text()).toContain(app.displayName);
+		// The landing page renders on the device from these two answers.
+		expect((await access(null)).signedIn).toBe(false);
+		const links = await fromPage<{ page: string }>("getSignInLinks", null);
+		expect(links.value.page).toBe("/api/auth/start?return=%2F");
 	});
 
 	test("pages and redirects refuse to be framed", async () => {
@@ -212,14 +241,20 @@ describe.skipIf(!ready)("the built server", () => {
 		);
 		expect(session?.toLowerCase()).toContain("httponly");
 		expect(session?.toLowerCase()).not.toContain("domain=");
-		expect(await response.text()).toContain("member@example.com");
+		const status = await access(jar);
+		expect(status.signedIn).toBe(true);
+		expect(status.member).toBe(true);
+		expect(status.username).toBe("member@example.com");
 		expect((await eventsStatus(jar)).status).toBe(200);
 	});
 
 	test("a non-member gets 403 access_pending and an access request; approval lets them in", async () => {
 		const user = mock.addUser({ username: "stranger@example.com", groups: [] });
-		const { jar, hops } = await signIn("stranger@example.com");
-		expect(hops.at(-1)?.url).toBe(`${server.origin}/pending`);
+		const { jar } = await signIn("stranger@example.com");
+		// The _app loader sends a non-member to /pending, on the device.
+		const status = await access(jar);
+		expect(status.signedIn).toBe(true);
+		expect(status.member).toBe(false);
 		const res = await eventsStatus(jar);
 		expect(res.status).toBe(403);
 		expect((await res.json()).error.code).toBe("access_pending");
@@ -241,17 +276,25 @@ describe.skipIf(!ready)("the built server", () => {
 			"/api/auth/start?return=%2Fadmin",
 		);
 		expect(admin.hops.at(-1)?.url).toBe(`${server.origin}/admin`);
-		const html = await admin.response.text();
-		expect(html).toContain('data-testid="admin-home"');
-		expect(html).toContain('href="/admin/requests"');
+		const overview = await fromPage<{
+			username: string;
+			pendingRequests: number | null;
+		}>("getAdminOverview", admin.jar);
+		expect(overview.status).toBe(200);
+		expect(overview.value).toEqual({
+			username: "chief@example.com",
+			pendingRequests: expect.any(Number),
+		});
 		mock.addUser({ username: "worker@example.com", groups: [app.usersGroup] });
 		const member = await signIn(
 			"worker@example.com",
 			"/api/auth/start?return=%2Fadmin",
 		);
-		const refused = await member.response.text();
-		expect(refused).toContain("admins only");
-		expect(refused).not.toContain('data-testid="admin-home"');
+		const refused = await fromPage("getAdminOverview", member.jar);
+		expect(refused.value).toBeUndefined();
+		expect(
+			String((refused.error as Error)?.message ?? refused.error),
+		).toContain("admins only");
 	});
 
 	test("bearer tokens work for /api/events, and a bad one does not fall back to the cookie", async () => {

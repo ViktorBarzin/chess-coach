@@ -5,11 +5,15 @@ import {
 	Outlet,
 	Scripts,
 } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 
 import { app } from "#/app.config";
+import { registerAppWorker } from "#/client/pwa";
 import { Telemetry } from "#/components/telemetry";
-import { getTelemetrySettings } from "#/server/telemetry.functions";
+import {
+	type BrowserTelemetrySettings,
+	getTelemetrySettings,
+} from "#/server/telemetry.functions";
 import appCss from "../styles.css?url";
 
 interface RouterContext {
@@ -49,17 +53,36 @@ export const Route = createRootRouteWithContext<RouterContext>()({
 			{ rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
 		],
 	}),
-	// Telemetry settings, once per document load (sign-in reloads the page).
-	loader: () => getTelemetrySettings(),
-	staleTime: Number.POSITIVE_INFINITY,
 	shellComponent: RootDocument,
 	component: Root,
 });
 
+/**
+ * The server renders only this root, as a client-only shell (TSS_SHELL in
+ * vite.config.ts), and the service worker answers every navigation with a
+ * precached copy of it, offline included. So nothing here may depend on who
+ * asked: telemetry settings, which name the signed-in person, load on the
+ * device after start, and with no connection telemetry stays off.
+ */
 function Root() {
+	const [telemetry, setTelemetry] = useState<BrowserTelemetrySettings | null>(
+		null,
+	);
+	useEffect(() => {
+		void registerAppWorker();
+		let live = true;
+		getTelemetrySettings()
+			.catch(() => null)
+			.then((settings) => {
+				if (live) setTelemetry(settings);
+			});
+		return () => {
+			live = false;
+		};
+	}, []);
 	return (
 		<>
-			<Telemetry settings={Route.useLoaderData()} />
+			<Telemetry settings={telemetry} />
 			<Outlet />
 		</>
 	);

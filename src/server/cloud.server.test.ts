@@ -5,6 +5,10 @@
  * edge's links, no access-request pages, realtime off and a pool of one.
  * chess-coach is not on Cloud (ADR 0001); the mode stays covered because the
  * template's auth code still ships it.
+ *
+ * Every page is the same client-only shell (TSS_SHELL, spec 004), so what a
+ * person sees is decided on the device from the access server functions;
+ * the identity checks call those, as the page does.
  */
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { existsSync } from "node:fs";
@@ -14,6 +18,8 @@ import { migratedTestDatabase } from "@viktorbarzin/pg/testing";
 import { SQL } from "bun";
 
 import { app } from "#/app.config";
+import type { PageAccess } from "#/server/access.functions";
+import { callServerFn, serverFnId } from "#/test/server-fn";
 
 const APP_DIR = resolve(import.meta.dir, "../..");
 const ENTRY = resolve(APP_DIR, ".output/server/index.mjs");
@@ -75,9 +81,36 @@ function get(path: string, headers: Record<string, string> = {}) {
 	return fetch(`${server.origin}${path}`, { redirect: "manual", headers });
 }
 
-/** The href of the page's "Sign in" link, or null when there is none. */
-function signInHref(html: string): string | null {
-	return /<a\b[^>]*\bhref="([^"]*)"[^>]*>Sign in<\/a>/.exec(html)?.[1] ?? null;
+/** What getAccessStatus, the check every page starts with, answers. */
+async function access(
+	headers: Record<string, string>,
+	returnTo = "/",
+): Promise<PageAccess> {
+	const answer = await callServerFn<PageAccess>(
+		server.origin,
+		serverFnId(APP_DIR, "getAccessStatus"),
+		{ method: "GET", data: { returnTo }, headers },
+	);
+	expect(answer.status).toBe(200);
+	return answer.value;
+}
+
+/** A server function call from the page, past the CSRF check. */
+function fromPage(
+	name: string,
+	headers: Record<string, string>,
+	method: "GET" | "POST" = "GET",
+	data?: unknown,
+) {
+	return callServerFn<unknown>(server.origin, serverFnId(APP_DIR, name), {
+		method,
+		data,
+		headers: {
+			...headers,
+			origin: PUBLIC_URL,
+			"sec-fetch-site": "same-origin",
+		},
+	});
 }
 
 async function errorCode(res: Response): Promise<string> {
@@ -101,7 +134,10 @@ describe.skipIf(!ready)("the built server in cloud mode", () => {
 	test("the edge's headers sign the visitor in on the home page", async () => {
 		const res = await get("/", { ...OWNER, ...EDGE });
 		expect(res.status).toBe(200);
-		expect(await res.text()).toContain('data-testid="app-shell"');
+		const status = await access({ ...OWNER, ...EDGE });
+		expect(status.signedIn).toBe(true);
+		expect(status.member).toBe(true);
+		expect(status.username).toBe("owner");
 	});
 
 	test("identity headers without the edge secret, or with a wrong one, are anonymous", async () => {
@@ -112,18 +148,22 @@ describe.skipIf(!ready)("the built server in cloud mode", () => {
 		]) {
 			const res = await get("/", headers);
 			expect(res.status).toBe(200);
-			expect(await res.text()).not.toContain('data-testid="app-shell"');
+			const status = await access(headers);
+			expect(status.signedIn).toBe(false);
+			expect(status.username).toBeNull();
 		}
 	});
 
 	test("the home page shows a signed-out visitor the edge's sign-in link, with 200", async () => {
 		// A public App's edge passes anonymous requests through, so the home
-		// page answers them itself (parity check P01: 200 on /).
+		// page answers them itself (parity check P01: 200 on /). The landing
+		// page renders on the device from these two answers.
 		const res = await get("/", EDGE);
 		expect(res.status).toBe(200);
-		const html = await res.text();
-		expect(signInHref(html)).toBe("/oauth2/start?rd=%2F");
-		expect(html).not.toContain('data-testid="app-shell"');
+		expect((await access(EDGE)).signedIn).toBe(false);
+		const links = await fromPage("getSignInLinks", EDGE);
+		expect(links.status).toBe(200);
+		expect((links.value as { page: string }).page).toBe("/oauth2/start?rd=%2F");
 	});
 
 	test("the app's own sign-in route forwards to the edge too", async () => {
@@ -135,26 +175,42 @@ describe.skipIf(!ready)("the built server in cloud mode", () => {
 	test("a signed-in visitor sees the home page with a sign-out link", async () => {
 		const res = await get("/", { ...GUEST, ...EDGE });
 		expect(res.status).toBe(200);
-		const html = await res.text();
-		expect(html).toContain("guest@example.com");
-		expect(html).toContain("/oauth2/sign_out?rd=%2F");
+		const status = await access({ ...GUEST, ...EDGE });
+		expect(status.signedIn).toBe(true);
+		expect(status.username).toBe("guest@example.com");
+		expect(status.signOutUrl).toBe("/oauth2/sign_out?rd=%2F");
 	});
 
 	test("the pending and access-request pages redirect away", async () => {
-		const pending = await get("/pending", { ...GUEST, ...EDGE });
-		expect([302, 307]).toContain(pending.status);
-		expect(pending.headers.get("location")).toMatch(/\/$/);
-		const requests = await get("/admin/requests", { ...OWNER, ...EDGE });
-		expect([302, 307]).toContain(requests.status);
-		expect(requests.headers.get("location")).toMatch(/\/admin$/);
+		// Both pages' loaders redirect on `cloud`, on the device: the server
+		// answers them with the shell.
+		for (const [path, headers] of [
+			["/pending", GUEST],
+			["/admin/requests", OWNER],
+		] as const) {
+			expect((await get(path, { ...headers, ...EDGE })).status).toBe(200);
+			expect((await access({ ...headers, ...EDGE }, path)).cloud).toBe(true);
+		}
+		// And there is nothing to request or approve on Cloud.
+		const requests = await fromPage("listAccessRequests", {
+			...OWNER,
+			...EDGE,
+		});
+		expect(requests.status).toBe(200);
+		expect(requests.value).toEqual([]);
 	});
 
 	test("the admin page is the owner's, matched without case", async () => {
-		const owner = await get("/admin", { ...OWNER, ...EDGE });
+		const owner = await fromPage("getAdminOverview", { ...OWNER, ...EDGE });
 		expect(owner.status).toBe(200);
-		expect(await owner.text()).toContain('data-testid="admin-home"');
-		const guest = await get("/admin", { ...GUEST, ...EDGE });
-		expect(await guest.text()).toContain("admins only");
+		expect(owner.value).toEqual({ username: "owner", pendingRequests: null });
+		const guest = await fromPage("getAdminOverview", { ...GUEST, ...EDGE });
+		// A server function that throws answers with the error, as the page
+		// shows it.
+		expect(guest.value).toBeUndefined();
+		expect(String((guest.error as Error)?.message ?? guest.error)).toContain(
+			"admins only",
+		);
 	});
 
 	test("a cross-origin POST with identity headers is refused", async () => {
@@ -194,8 +250,16 @@ describe.skipIf(!ready)("the built server in cloud mode", () => {
 	});
 
 	test("the pool holds one connection under concurrent requests", async () => {
+		// The pages no longer touch the database on the server; the server
+		// functions behind them do.
+		const opened = await fromPage("openApp", { ...OWNER, ...EDGE }, "POST", {
+			timeZone: "UTC",
+		});
+		expect(opened.status).toBe(200);
 		const results = await Promise.all(
-			Array.from({ length: 8 }, () => get("/", { ...OWNER, ...EDGE })),
+			Array.from({ length: 8 }, () =>
+				fromPage("getBackfill", { ...OWNER, ...EDGE }),
+			),
 		);
 		expect(results.map((r) => r.status)).toEqual(Array(8).fill(200));
 		expect((await appConnections()).total).toBeLessThanOrEqual(1);

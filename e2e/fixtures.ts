@@ -14,7 +14,10 @@ export async function call(
 	});
 	if (!res.ok)
 		throw new Error(`${path} answered ${res.status}: ${await res.text()}`);
-	return res.json();
+	const value = await res.json();
+	if (value && typeof value === "object" && "controlError" in value)
+		throw new Error(`${path} failed: ${value.controlError}`);
+	return value;
 }
 
 /** A mock Authentik user; returns its uid, which is the OIDC `sub` and the Player id. */
@@ -292,10 +295,67 @@ export async function puzzlePlayer(
 	const errors = collectErrors(page);
 	await linkFromHome(page, "emptyplayer");
 	await expect(page.getByTestId("linked-username")).toHaveText("emptyplayer");
-	if (focus) await setSetting(playerId, "focus_override", focus);
+	if (focus) {
+		await setSetting(playerId, "focus_override", focus);
+		// The Session reads the Focus from the device (spec 004): wait until
+		// the device has pulled the setting.
+		await page.reload();
+		await expect
+			.poll(() => deviceSetting(page, playerId, "focus_override"), {
+				timeout: 70_000,
+			})
+			.toBe(focus);
+	}
 	await beforeSession?.(page);
 	await page.goto("/session");
 	return { page, playerId, errors };
+}
+
+/**
+ * The latest value of a setting in the device's log (spec 004 device store,
+ * database `chess-coach-<player id>`), by (madeAt, id); undefined if none.
+ */
+export async function deviceSetting(
+	page: Page,
+	playerId: string,
+	key: string,
+): Promise<unknown> {
+	return page.evaluate(
+		async ({ name, key }) => {
+			const db = await new Promise<IDBDatabase>((resolve, reject) => {
+				const open = indexedDB.open(name);
+				open.onsuccess = () => resolve(open.result);
+				open.onerror = () => reject(open.error);
+			});
+			try {
+				if (!db.objectStoreNames.contains("log")) return undefined;
+				const req = db.transaction("log").objectStore("log").getAll();
+				const all = await new Promise<
+					{
+						id: string;
+						kind: string;
+						madeAt: string;
+						payload: { key?: string; value?: unknown };
+					}[]
+				>((resolve, reject) => {
+					req.onsuccess = () => resolve(req.result);
+					req.onerror = () => reject(req.error);
+				});
+				const latest = all
+					.filter((e) => e.kind === "setting" && e.payload.key === key)
+					.sort(
+						(a, b) =>
+							Date.parse(a.madeAt) - Date.parse(b.madeAt) ||
+							a.id.localeCompare(b.id),
+					)
+					.at(-1);
+				return latest?.payload.value;
+			} finally {
+				db.close();
+			}
+		},
+		{ name: `chess-coach-${playerId}`, key },
+	);
 }
 
 /** The requests the fake lichess explorer received, oldest first. */

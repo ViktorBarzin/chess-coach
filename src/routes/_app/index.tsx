@@ -3,6 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { app } from "#/app.config";
 import { Page, useCurrentMe } from "#/components/app-shell";
 import { BackfillPanel } from "#/components/backfill-panel";
+import { NeedsConnectionNote, useOnline } from "#/components/connection";
 import { LinkForm } from "#/components/link-form";
 import { progressOf } from "#/components/session/session-state";
 import { useTodaysPlan } from "#/components/session/use-training-session";
@@ -22,6 +23,7 @@ export const Route = createFileRoute("/_app/")({
 function Home() {
 	const me = useCurrentMe();
 	const backfill = useBackfill(me.account !== null);
+	const online = useOnline();
 	if (!me.account)
 		return (
 			<Page title="Which chess.com account is yours?">
@@ -37,7 +39,11 @@ function Home() {
 	return (
 		<Page title="Your Games">
 			<TodayLink />
-			{backfill.data ? <BackfillPanel view={backfill.data} /> : null}
+			{!online && me.account.backfillState === "running" ? (
+				<NeedsConnectionNote what="import progress" />
+			) : backfill.data ? (
+				<BackfillPanel view={backfill.data} />
+			) : null}
 			<nav
 				aria-label="Your analysis"
 				className="flex flex-col divide-y divide-rule border-y border-rule"
