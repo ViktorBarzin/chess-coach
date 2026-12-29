@@ -115,6 +115,7 @@ The Player can ask for one notification a day at a time they choose, telling the
 - The Player's time zone changes: the day boundary follows the device's current time zone.
 - The Player changes their Linked Account: Drills from the old account's Games leave the Session and keep their Answers; they return with their schedule intact if the Player links that account again (`link.switch-back` in 001). When the Player deletes their account, Drills and Answers go with it.
 - A Missed Wins play-out is left half way: the Drill is not Solved.
+- The stored win chance after the Solving move is already 90% or more: the play-out still runs. The 90% line is judged by the device engine after each of the Player's play-out moves, so one move that keeps the win Solves it.
 - A reminder delivery fails because the subscription expired: the subscription is dropped and the Player sees that reminders are off.
 
 ## Requirements *(mandatory)*

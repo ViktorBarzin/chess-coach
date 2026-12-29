@@ -419,6 +419,49 @@ describe("Focus play rules", () => {
 		);
 	});
 
+	test("002 US2.3 focus-rule.missed-wins-playout: the engine's quiet reply is marked on the board and the prompt says it is the Player's turn", async () => {
+		// Live Drill m:9c676ff5-...:27: Black plays Bxd5 (91% by the stored
+		// scores) and the engine answers a2-a3, one square of a rook pawn.
+		const { engine, calls } = fakeEngine({ replies: ["a2a3"] });
+		const { answers } = setup(
+			mistakeDrill({
+				colour: "black",
+				fen: "2krr3/ppp2ppp/3bbn2/q2P4/2P1p3/1P2Q2P/P2N1PP1/R1B1KB1R b KQ - 0 14",
+				played: "e6f5",
+				best: "e6d5",
+				pv: ["e6d5", "a2a3"],
+				moveEvals: [ev("e6d5", -644), ev("e6f5", -291), ev("c8b8", -335)],
+				winBefore: 90.7,
+			}),
+			{ focus: "missed_wins", engine },
+		);
+		tap("e6d5");
+		expect(screen.getByTestId("drill-prompt")).toHaveTextContent(
+			"The engine is replying as White",
+		);
+		expect(board()).toHaveAttribute("data-last-move", "e6d5");
+		await flush();
+		expect(calls).toEqual(["bestMove 300"]);
+		expect(answers).toHaveLength(0);
+		expect(board().getAttribute("data-fen")).toStartWith(
+			"2krr3/ppp2ppp/3b1n2/q2b4/2P1p3/PP2Q2P/3N1PP1/",
+		);
+		expect(board()).toHaveAttribute("data-last-move", "a2a3");
+		expect(screen.getByTestId("drill-playout")).toHaveAttribute(
+			"data-turn",
+			"player",
+		);
+		expect(screen.getByTestId("drill-prompt")).toHaveTextContent(
+			"Your move as Black: reach 90% within 15 moves",
+		);
+		// react-chessboard draws a square's style on the layer over its colour.
+		const mark = (at: string) =>
+			(square(at).lastElementChild as HTMLElement).style.background;
+		expect(mark("a2")).not.toBe("");
+		expect(mark("a3")).toBe(mark("a2"));
+		expect(mark("b3")).toBe("");
+	});
+
 	test("002 US2.3 focus-rule.missed-wins-playout: when the device engine fails, the Solving move is still answered, so the Drill does not stay open", async () => {
 		const broken: Engine = {
 			bestMove: () => Promise.reject(new Error("the engine failed")),

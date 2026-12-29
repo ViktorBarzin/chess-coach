@@ -66,6 +66,8 @@ export const PUZZLE_REPLY_MS = 400;
 /** One move of the best line every this often. */
 export const LINE_STEP_MS = 800;
 const TICK_MS = 100;
+/** The last move's squares: --brass at 40%, over the square's colour. */
+const LAST_MOVE_TINT = "rgba(154, 115, 24, 0.4)";
 const PROMOTIONS = ["q", "r", "b", "n"] as const;
 const PROMOTION_LABEL = { q: "Queen", r: "Rook", b: "Bishop", n: "Knight" };
 
@@ -111,7 +113,7 @@ export function DrillPlayer({
 	const [rule] = useState<FocusRule>(() => focusRuleFor(drill.kind, focus));
 	const getEngine = useEngine();
 	const colour = playerColour(drill);
-	const { lineStart, line, startFen } = useMemo(
+	const { lineStart, line, startFen, introMove } = useMemo(
 		() => drillLine(drill),
 		[drill],
 	);
@@ -127,6 +129,8 @@ export function DrillPlayer({
 		to: string;
 	} | null>(null);
 	const [lineStep, setLineStep] = useState(0);
+	/** The move that made the board's position, marked on its squares. */
+	const [lastMove, setLastMove] = useState<string | null>(null);
 	const [playoutView, setPlayoutView] = useState<{
 		moves: string[];
 		win: number;
@@ -196,6 +200,7 @@ export function DrillPlayer({
 				const next = move === null ? null : play(at, move);
 				if (next === null) return finishPlayout(false);
 				setFen(next);
+				setLastMove(move);
 				if (gameEnd(next) !== null) return finishPlayout(false);
 				setStage({ name: "playout", turn: "player" });
 			}, engineFailed);
@@ -234,6 +239,7 @@ export function DrillPlayer({
 		const before = fen;
 		r.moves.push(uci);
 		setFen(next);
+		setLastMove(uci);
 		if (drill.kind === "mistake") {
 			const { mistake } = drill;
 			const judged = judgeMistake(mistake.moveEvals, uci, mistake.colour);
@@ -261,6 +267,7 @@ export function DrillPlayer({
 			const after = play(next, reply);
 			if (after === null) throw new Error(`${reply} is not legal in ${next}`);
 			setFen(after);
+			setLastMove(reply);
 			r.turnAt = Date.now();
 			setNow(r.turnAt);
 			setStage({ name: "play" });
@@ -271,6 +278,7 @@ export function DrillPlayer({
 		const r = run.current;
 		r.playoutMoves.push(uci);
 		setFen(next);
+		setLastMove(uci);
 		const end = gameEnd(next);
 		if (end === "draw") return finishPlayout(false);
 		const judge = (win: number) => {
@@ -334,10 +342,11 @@ export function DrillPlayer({
 			r.turnAt = r.shownAt;
 			setNow(r.shownAt);
 			setFen(lineStart);
+			setLastMove(introMove);
 			setStage({ name: "play" });
 		}, PUZZLE_INTRO_MS);
 		return () => clearTimeout(timer);
-	}, [drill.kind, lineStart]);
+	}, [drill.kind, lineStart, introMove]);
 
 	// Countdown and clock ticks (focus-rule.rushed-wait, focus-rule.time-trouble-clock).
 	const ticking = waitLeft > 0 || clockLeft !== null;
@@ -387,7 +396,14 @@ export function DrillPlayer({
 
 	const boardFen =
 		stage.name === "verdict" ? (positions[lineStep] ?? lineStart) : fen;
+	const boardLastMove =
+		stage.name === "verdict" ? (line[lineStep - 1] ?? null) : lastMove;
 	const squareStyles: Record<string, CSSProperties> = {};
+	// The engine's play-out reply is often a quiet move: without the mark
+	// the Player cannot tell it was played and that it is their turn.
+	if (boardLastMove)
+		for (const at of [boardLastMove.slice(0, 2), boardLastMove.slice(2, 4)])
+			squareStyles[at] = { background: LAST_MOVE_TINT };
 	if (selected) {
 		squareStyles[selected] = { boxShadow: "inset 0 0 0 4px var(--ring)" };
 		for (const to of targets(fen, selected))
@@ -410,6 +426,7 @@ export function DrillPlayer({
 				data-testid="drill-board"
 				data-orientation={colour}
 				data-fen={boardFen}
+				data-last-move={boardLastMove ?? ""}
 			>
 				<Chessboard
 					options={{
@@ -467,6 +484,7 @@ export function DrillPlayer({
 					className="num text-sm"
 					data-testid="drill-playout"
 					data-moves={playoutView.moves.join(" ")}
+					data-turn={stage.name === "playout" ? stage.turn : ""}
 				>
 					Play-out: {playoutView.moves.length} of 15 moves, win chance{" "}
 					{Math.round(playoutView.win)}%
@@ -549,11 +567,14 @@ function Prompt({
 	clockLeft: number | null;
 }) {
 	const side = colour === "white" ? "White" : "Black";
+	const engineSide = colour === "white" ? "Black" : "White";
 	return (
 		<div className="flex min-h-9 items-center justify-between gap-3">
-			<p className="font-book text-lg">
+			<p className="font-book text-lg" data-testid="drill-prompt">
 				{stage.name === "playout"
-					? `Play it out as ${side}: reach 90% within 15 moves`
+					? stage.turn === "engine"
+						? `The engine is replying as ${engineSide}`
+						: `Your move as ${side}: reach 90% within 15 moves`
 					: stage.name === "verdict"
 						? null
 						: `Find the best move for ${side}`}
@@ -655,12 +676,14 @@ function playerColour(drill: PlayableDrill): Colour {
 
 /**
  * Where the Player starts, and the line shown after the verdict from the
- * position the Player moved in (solve.shows-line).
+ * position the Player moved in (solve.shows-line). `introMove` is the
+ * puzzle's first move, the opponent's, which leads to `lineStart`.
  */
 function drillLine(drill: PlayableDrill): {
 	startFen: string;
 	lineStart: string;
 	line: string[];
+	introMove: string | null;
 } {
 	if (drill.kind === "mistake") {
 		const { mistake } = drill;
@@ -668,6 +691,7 @@ function drillLine(drill: PlayableDrill): {
 			startFen: mistake.fen,
 			lineStart: mistake.fen,
 			line: mistake.pv.length > 0 ? mistake.pv : [mistake.best],
+			introMove: null,
 		};
 	}
 	const { puzzle } = drill;
@@ -676,5 +700,5 @@ function drillLine(drill: PlayableDrill): {
 	const lineStart = play(puzzle.fen, first);
 	if (lineStart === null)
 		throw new Error(`puzzle ${puzzle.id}: ${first} is not legal`);
-	return { startFen: puzzle.fen, lineStart, line: solution };
+	return { startFen: puzzle.fen, lineStart, line: solution, introMove: first };
 }

@@ -122,6 +122,14 @@ test("002 US2.3 focus-rule.missed-wins-playout: with Missed Wins, a Solving move
 	const before = await playerTurn(page, "white");
 	// The engine played Black's reply: the bare king moved.
 	expect(new Chess(before).get("e6")?.type).not.toBe("k");
+	// The reply is marked on the board and the prompt hands the turn back.
+	await expect(page.getByTestId("drill-board")).toHaveAttribute(
+		"data-last-move",
+		/^e6/,
+	);
+	await expect(page.getByTestId("drill-prompt")).toHaveText(
+		"Your move as White: reach 90% within 15 moves",
+	);
 	expect(errors).toEqual([]);
 });
 
