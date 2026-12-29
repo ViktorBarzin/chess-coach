@@ -2,7 +2,12 @@ import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, render, waitFor } from "@testing-library/react";
 import type { AnswerPayload } from "#/domain/training-types";
-import { type LogEntry, PUSH_DELAY_MS, SYNC_LOCK } from "#/lib/sync-types";
+import {
+	LOG_ENTRY_VERSION,
+	type LogEntry,
+	PUSH_DELAY_MS,
+	SYNC_LOCK,
+} from "#/lib/sync-types";
 import { FakeServer, type MemoryStore, memoryStore } from "./fakes";
 import type { SyncApi } from "./runtime";
 
@@ -131,7 +136,7 @@ describe("SyncProvider", () => {
 		expect(done).not.toBeNull();
 		const entry = done as unknown as LogEntry;
 		expect(entry).toMatchObject({
-			v: 1,
+			v: LOG_ENTRY_VERSION,
 			kind: "answer",
 			deviceId: "device-1",
 			payload: answer,

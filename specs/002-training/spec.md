@@ -158,7 +158,7 @@ The Player can ask for one notification a day at a time they choose, telling the
 
 - **solve.within-5-points**: A move MUST count as right in a Mistake Drill when its win chance is at most 5 points below the win chance of the engine's best move, using the win chances 001 stored for every legal move.
 - **solve.puzzle-moves**: In a Puzzle Drill a move MUST count as right only when it is the solution's move at that step, and on the last move any mate in one also counts; chess-coach plays the opponent's moves; the Drill is found when every move of the solution is found.
-- **solve.first-try**: A Drill MUST be Solved only when the first Try at each move the Player must find is right and Show answer was not used; a Drill whose right move is found only on a later Try ends not Solved.
+- **solve.first-try**: A Drill MUST be Solved only when the first Try at each move the Player must find is right and Show answer was not used; a Drill whose right move is found only on a later Try ends not Solved. Its verdict MUST say why: "Your first Try was not the best move, so this counts as Not solved."
 - **solve.wrong-try**: A Try that is not right MUST be taken back at once: the board returns to the position before it, shows "Not the best move. Try again." and waits for another Try; no line is played.
 - **solve.hint**: Hint MUST work in two steps for the move the Player must find next: the first tap highlights the piece that makes the right move, which is the engine's best move or the solution's move, and the second tap also marks its target square.
 - **solve.reset**: Reset MUST put the board back to the Drill's start position, also in the middle of a Puzzle Drill, after which the Player plays from the first move again; Reset adds no Answer and changes no grade.

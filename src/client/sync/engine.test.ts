@@ -384,7 +384,7 @@ describe("sync engine", () => {
 		await phone.store.appendLog({
 			...(phone.made[0] as LogEntry),
 			id: seededId(T0 + 1, phone.rand),
-			v: 2 as 1,
+			v: LOG_ENTRY_VERSION + 1,
 		});
 		const s = await phone.engine.syncOnce();
 		expect(s).toMatchObject({ state: "upgrade", unsent: 2 });
@@ -401,7 +401,7 @@ describe("sync engine", () => {
 		await phone.store.appendLog({
 			...(phone.made[0] as LogEntry),
 			id: seededId(T0 + 2, phone.rand),
-			v: 2 as 1,
+			v: LOG_ENTRY_VERSION + 1,
 		});
 		const s = await phone.engine.syncOnce();
 		expect(s).toMatchObject({ state: "upgrade", unsent: 2 });

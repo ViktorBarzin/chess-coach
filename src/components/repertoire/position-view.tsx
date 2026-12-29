@@ -146,11 +146,6 @@ export function PositionView({
 				orientation={colour}
 				best={move?.uci}
 			/>
-			{opening?.note ? (
-				<p className="text-sm" data-testid="opening-note">
-					{opening.note}
-				</p>
-			) : null}
 			{node ? (
 				<p
 					className="num text-sm"
@@ -234,6 +229,12 @@ export function PositionView({
 			)}
 			{mainLine.length > 0 ? (
 				<MainLine colour={colour} rows={mainLine} />
+			) : null}
+			{/* Below the move and main line, so they stay in view on a phone. */}
+			{opening?.note ? (
+				<p className="text-sm" data-testid="opening-note">
+					{opening.note}
+				</p>
 			) : null}
 			<EditSheet
 				key={position.key}

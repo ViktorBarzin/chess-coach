@@ -168,7 +168,7 @@ On the Repertoire page the Player sees which opening a position belongs to, what
 - **opening-drill.new-move-new-drill**: When a Repertoire move changes, by rebuild or edit, the old move's Opening Drill MUST leave the Session with its Answers kept, and the new move MUST become a new Opening Drill.
 - **opening-drill.line-play**: Opening Drills MUST be played as whole lines from move 1, with chess-coach playing the opponent's moves from the line.
 - **opening-drill.cover-due**: The Session MUST play the fewest lines that cover all due Opening Drills, and MUST NOT play branches that hold none.
-- **opening-drill.solve**: A Player move in a line MUST be Solved only when the first Try at it is the Repertoire move and Show answer was not used.
+- **opening-drill.solve**: A Player move in a line MUST be Solved only when the first Try at it is the Repertoire move and Show answer was not used. After a wrong first Try, its verdict MUST say why: "Your first Try was not the best move, so this counts as Not solved."
 - **opening-drill.wrong-try**: A Try that is not the Repertoire move MUST be taken back at once, with the board staying at that position, "Not your repertoire move. Try again." shown and the Repertoire move not revealed; when the Try is within 5 points of win chance of the Repertoire move, the message MUST also say it was a good move.
 - **opening-drill.hint**: Hint MUST work in two steps for the Player's next move in a line: the first tap highlights the piece of the Repertoire move, the second also marks its target square.
 - **opening-drill.reset**: Reset MUST put the board back to the line's first move, after which the line is played again from there.

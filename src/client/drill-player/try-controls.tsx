@@ -12,6 +12,13 @@ import type { CSSProperties, ReactNode } from "react";
 import { Button } from "#/components/ui/button";
 import type { HintStep } from "#/domain/training-types";
 
+/**
+ * The verdict's reason when the move was found after a wrong first Try
+ * (spec 002 `solve.first-try`, spec 003 `opening-drill.solve`).
+ */
+export const FIRST_TRY_WRONG =
+	"Your first Try was not the best move, so this counts as Not solved.";
+
 export function TryControls(props: {
 	/** "Not the best move. Try again." and the like; null shows none. */
 	message: string | null;

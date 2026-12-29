@@ -25,6 +25,7 @@ import { Button } from "#/components/ui/button";
 import { focusRuleFor, playoutVerdict } from "#/domain/focus-rule";
 import {
 	attemptFields,
+	bestMoveScore,
 	gradeDrill,
 	type HintSource,
 	hintMove,
@@ -56,7 +57,7 @@ import {
 	sideToMove,
 	targets,
 } from "./moves";
-import { hintSquareStyles, TryControls } from "./try-controls";
+import { FIRST_TRY_WRONG, hintSquareStyles, TryControls } from "./try-controls";
 
 /** A Drill the board can play. Opening Drills come with spec 003. */
 export type PlayableDrill =
@@ -113,7 +114,10 @@ type Stage =
 
 /** What async steps and the unmount cleanup read; render reads state. */
 interface Run {
-	/** Every Try the Player made, in order, up to the save. */
+	/**
+	 * The first Try at each move to find, in order, up to the save. Tries
+	 * after a Reset replay moves already tried and are not added again.
+	 */
 	moves: string[];
 	shownAt: number;
 	/** When the Time Trouble clock of the move to find started. */
@@ -341,7 +345,7 @@ export function DrillPlayer({
 		const before = fen;
 		const first = !r.tried.has(step);
 		r.tried.add(step);
-		if (!r.answer) r.moves.push(uci);
+		if (!r.answer && first) r.moves.push(uci);
 		setMessage(null);
 		if (drill.kind === "mistake") {
 			const { mistake } = drill;
@@ -363,6 +367,9 @@ export function DrillPlayer({
 		if (judged === "wrong") return wrongTry(uci, before, next, first);
 		setFen(next);
 		setLastMove(uci);
+		// A right Try clears the Hint marks (`solve.hint`); the next move
+		// to find, after the reply, has none.
+		setMarks(0);
 		if (puzzle.moves[index] !== uci) r.attempt.best = false;
 		if (judged === "found") return found(next, null);
 		setStage({ name: "busy" });
@@ -373,9 +380,7 @@ export function DrillPlayer({
 			if (after === null) throw new Error(`${reply} is not legal in ${next}`);
 			setFen(after);
 			setLastMove(reply);
-			// A new move to find clears the Hint marks (`solve.hint`) and,
-			// the first time it is reached, starts its own clock.
-			setMarks(0);
+			// A new move to find, the first time it is reached, starts its own clock.
 			setStep(step + 1);
 			if (step + 1 > r.reached) {
 				r.reached = step + 1;
@@ -716,7 +721,10 @@ function buildAnswer(
 
 function hintSource(drill: PlayableDrill): HintSource {
 	return drill.kind === "mistake"
-		? { kind: "mistake", best: drill.mistake.best }
+		? {
+				kind: "mistake",
+				best: bestMoveScore(drill.mistake.moveEvals, drill.mistake.colour).uci,
+			}
 		: { kind: "puzzle", puzzle: drill.puzzle };
 }
 
@@ -791,6 +799,11 @@ function Verdict({
 			{answer.timedOut ? (
 				<p className="text-sm text-ink-soft">The clock ran out.</p>
 			) : null}
+			{answer.wrongTry ? (
+				<p className="text-sm text-ink-soft" data-testid="drill-verdict-reason">
+					{FIRST_TRY_WRONG}
+				</p>
+			) : null}
 			<p
 				className="font-book"
 				data-testid="drill-best-line"
@@ -852,10 +865,13 @@ function drillLine(drill: PlayableDrill): {
 } {
 	if (drill.kind === "mistake") {
 		const { mistake } = drill;
+		// The line starts with the move the Drill judges best and the Hint
+		// marks; the stored line is used only when it starts with that move.
+		const best = bestMoveScore(mistake.moveEvals, mistake.colour).uci;
 		return {
 			startFen: mistake.fen,
 			lineStart: mistake.fen,
-			line: mistake.pv.length > 0 ? mistake.pv : [mistake.best],
+			line: mistake.pv[0] === best ? mistake.pv : [best],
 			introMove: null,
 		};
 	}

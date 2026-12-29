@@ -39,7 +39,7 @@ import {
 import { useEngine } from "../engine/context";
 import { moveGap } from "./line-engine";
 import { isPromotion, ownPiece, play, targets } from "./moves";
-import { hintSquareStyles, TryControls } from "./try-controls";
+import { FIRST_TRY_WRONG, hintSquareStyles, TryControls } from "./try-controls";
 
 export const START_FEN =
 	"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
@@ -93,9 +93,12 @@ export function LinePlayer({ line, onAnswer, onDone }: LinePlayerProps) {
 	const [wrong, setWrong] = useState<WrongTry | null>(null);
 	/** Hint marks on the board now; Reset and the next move clear them. */
 	const [shownHint, setShownHint] = useState<HintStep>(0);
-	const [last, setLast] = useState<{ step: number; solved: boolean } | null>(
-		null,
-	);
+	/** The move just played; `wrongTry`: its first Try was wrong. */
+	const [last, setLast] = useState<{
+		step: number;
+		solved: boolean;
+		wrongTry: boolean;
+	} | null>(null);
 	const [selected, setSelected] = useState<string | null>(null);
 	const states = useRef(new Map<number, StepState>());
 	const wrongTries = useRef(0);
@@ -162,7 +165,11 @@ export function LinePlayer({ line, onAnswer, onDone }: LinePlayerProps) {
 	/** The move is played on the board: the line goes on. */
 	function finish(i: number, s: StepState, next: string) {
 		answer(i, s);
-		setLast({ step: i, solved: s.answered?.solved ?? false });
+		setLast({
+			step: i,
+			solved: s.answered?.solved ?? false,
+			wrongTry: s.wrongTry,
+		});
 		advance(next);
 	}
 
@@ -328,6 +335,11 @@ export function LinePlayer({ line, onAnswer, onDone }: LinePlayerProps) {
 					data-step={last.step}
 				>
 					{last.solved ? "Solved" : "Not solved"}
+				</p>
+			) : null}
+			{last?.wrongTry && !wrong ? (
+				<p className="text-sm text-ink-soft" data-testid="line-verdict-reason">
+					{FIRST_TRY_WRONG}
 				</p>
 			) : null}
 			{done ? (

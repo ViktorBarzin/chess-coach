@@ -2,6 +2,7 @@ import { expect, type Page, test } from "@playwright/test";
 import { Chess } from "chess.js";
 
 import { app } from "../src/app.config";
+import { bestMoveScore } from "../src/domain/solve";
 import {
 	answerAndNext,
 	chesscomPlayer,
@@ -95,9 +96,13 @@ function positions(fen: string, line: readonly string[]): string[] {
 	return out;
 }
 
-/** The best line a Mistake Drill plays when it ends. */
+/**
+ * The best line a Mistake Drill plays when it ends: the stored line when it
+ * starts with the move the Drill judges best, else that move alone.
+ */
 function lineOf(mistake: MistakeRow): string[] {
-	return mistake.pv.length > 0 ? mistake.pv : [mistake.best];
+	const best = bestMoveScore(mistake.moveEvals, mistake.colour).uci;
+	return mistake.pv[0] === best ? mistake.pv : [best];
 }
 
 /** The device's Answers to one Drill, oldest first (spec 004 device log). */

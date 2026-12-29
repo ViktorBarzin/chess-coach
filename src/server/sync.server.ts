@@ -555,7 +555,7 @@ export async function pullPage(
 					seq: e.seq,
 					build: () => ({
 						id: e.id,
-						v: e.v as LogEntry["v"],
+						v: e.v,
 						kind: e.kind as LogEntry["kind"],
 						madeAt: e.madeAt.toISOString(),
 						deviceId: e.deviceId,

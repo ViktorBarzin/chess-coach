@@ -27,8 +27,12 @@ import {
 	type TimeClass,
 } from "#/domain/types";
 
-/** The log entry format this build writes and reads. */
-export const LOG_ENTRY_VERSION = 1;
+/**
+ * The log entry format this build writes; it reads every older one too.
+ * 2: an Answer may carry `wrongTry`, `hints` and `shown` (spec 002). A server
+ * on 1 answers 409 upgrade to them instead of refusing the entry for good.
+ */
+export const LOG_ENTRY_VERSION = 2;
 /** Entries per push. */
 export const PUSH_MAX = 500;
 export const PULL_LIMIT_DEFAULT = 500;
@@ -56,7 +60,8 @@ export interface SettingPayload {
 export interface LogEntry {
 	/** UUIDv7, made on the device. */
 	id: string;
-	v: 1;
+	/** The format version, 1 to `LOG_ENTRY_VERSION`. */
+	v: number;
 	kind: LogKind;
 	/** The device clock, ISO 8601 with offset. */
 	madeAt: string;

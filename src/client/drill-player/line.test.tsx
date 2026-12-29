@@ -258,6 +258,9 @@ test("003 US2.7 opening-drill.wrong-try: another move is taken back, the board s
 		"false",
 	);
 	expect(screen.getByTestId("line-verdict")).toHaveAttribute("data-step", "2");
+	expect(screen.getByTestId("line-verdict-reason")).toHaveTextContent(
+		"Your first Try was not the best move, so this counts as Not solved.",
+	);
 	expect(screen.getByTestId("line-done")).toHaveTextContent("1 of 2 moves");
 });
 

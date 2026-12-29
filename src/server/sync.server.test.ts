@@ -35,11 +35,12 @@ import { CANDIDATE_THEMES } from "#/domain/puzzle-themes";
 import { PUZZLE_RATING_BAND } from "#/domain/training-types";
 import { CANDIDATES, type Candidate } from "#/domain/types";
 import { queryKeys } from "#/lib/query-keys";
-import type {
-	Change,
-	LogEntry,
-	PullQuery,
-	PullResponse,
+import {
+	type Change,
+	LOG_ENTRY_VERSION,
+	type LogEntry,
+	type PullQuery,
+	type PullResponse,
 } from "#/lib/sync-types";
 import * as schema from "#/server/db/schema.server";
 import {
@@ -347,7 +348,10 @@ describe.skipIf(!testDatabaseUrl)("sync.server", () => {
 		const result = await pushEntries(
 			t.db,
 			p.playerId,
-			[answer(p.mistakeDrill), { ...answer(p.mistakeDrill), v: 2 }],
+			[
+				answer(p.mistakeDrill),
+				{ ...answer(p.mistakeDrill), v: LOG_ENTRY_VERSION + 1 },
+			],
 			recordingDeps(t.db).send,
 		);
 		expect(result).toEqual({ kind: "upgrade" });
@@ -768,7 +772,12 @@ describe.skipIf(!httpReady)("/api/sync over HTTP", () => {
 		).toEqual([bad.id]);
 
 		const newer = await call("POST", "/api/sync/push", jar, {
-			entries: [{ ...wire("setting", { key: "new_limit", value: 3 }), v: 2 }],
+			entries: [
+				{
+					...wire("setting", { key: "new_limit", value: 3 }),
+					v: LOG_ENTRY_VERSION + 1,
+				},
+			],
 		});
 		expect(newer.status).toBe(409);
 		expect(await newer.json()).toEqual({ upgrade: true });

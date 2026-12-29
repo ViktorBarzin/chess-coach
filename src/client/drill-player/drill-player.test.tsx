@@ -59,6 +59,21 @@ function ev(uci: string, cp: number | null, mate: number | null = null) {
 	return { uci, cp, mate } satisfies MoveScore;
 }
 
+/**
+ * BACK_RANK with a stored line that starts with a quiet move, g3 then Rd8#,
+ * and move scores that put that move on top, so the line plays in full.
+ */
+const QUIET_LINE = {
+	best: "g2g3",
+	pv: ["g2g3", "g8h8", "d1d8"],
+	moveEvals: [
+		ev("g2g3", null, 2),
+		ev("d1e1", 800),
+		ev("g1f1", 0),
+		ev("h2h3", 20),
+	],
+} satisfies Partial<MistakeDrillView>;
+
 /** Black to move: Black plays a7a6, White mates with Rd8+ Rxd8 Rxe8#. */
 const PUZZLE: PuzzleInfo = {
 	id: "abc12",
@@ -248,12 +263,32 @@ describe("Mistake Drill", () => {
 		tap("d1d8");
 		expect(answers).toHaveLength(1);
 		expect(screen.getByTestId("drill-verdict")).toHaveTextContent("Not solved");
+		expect(screen.getByTestId("drill-verdict-reason")).toHaveTextContent(
+			"Your first Try was not the best move, so this counts as Not solved.",
+		);
+	});
+
+	test("002 US1.10 solve.hint solve.within-5-points: when the stored best line starts with another move, the Hint marks the judged best move, which Solves it and starts the line", () => {
+		// The position's own best (pv, best) is Re1; the move scores put Rd8# on top.
+		const { answers } = setup(
+			mistakeDrill({ best: "d1e1", pv: ["d1e1", "h7h6"] }),
+		);
+		fireEvent.click(screen.getByTestId("drill-hint"));
+		fireEvent.click(screen.getByTestId("drill-hint"));
+		expect(board()).toHaveAttribute("data-hint-from", "d1");
+		expect(board()).toHaveAttribute("data-hint-to", "d8");
+		tap("d1d8");
+		expect(answers[0]).toMatchObject({ solved: true, grade: "hard", hints: 2 });
+		expect(screen.getByTestId("drill-best-line")).toHaveAttribute(
+			"data-line",
+			"d1d8",
+		);
 	});
 
 	test("002 US1.13 solve.line-on-end drill.game-context solve.no-explanations: a right move plays the best line from the start, and the Game move and its link show", () => {
-		const line = ["g2g3", "g8h8", "d1d8"];
-		setup(mistakeDrill({ pv: line }));
-		tap("d1d8");
+		const line = QUIET_LINE.pv;
+		setup(mistakeDrill(QUIET_LINE));
+		tap("g2g3");
 		expect(screen.getByTestId("drill-best-line")).toHaveAttribute(
 			"data-line",
 			line.join(" "),
@@ -326,8 +361,7 @@ describe("Mistake Drill", () => {
 	});
 
 	test("002 US1.12 solve.show-answer solve.line-on-end: Show answer ends the Drill not Solved and plays the best line from the start", () => {
-		const line = ["g2g3", "g8h8", "d1d8"];
-		const { answers } = setup(mistakeDrill({ pv: line }));
+		const { answers } = setup(mistakeDrill(QUIET_LINE));
 		fireEvent.click(screen.getByTestId("drill-show-answer"));
 		expect(answers).toHaveLength(1);
 		expect(answers[0]).toMatchObject({
@@ -510,6 +544,8 @@ describe("Puzzle Drill", () => {
 		fireEvent.click(screen.getByTestId("drill-hint"));
 		expect(board()).toHaveAttribute("data-hint-from", "f7");
 		tap("f7h6");
+		// The marks go with the right Try, not with the reply after it.
+		expect(board()).toHaveAttribute("data-hint-from", "");
 		advance(PUZZLE_REPLY_MS);
 		expect(board()).toHaveAttribute("data-hint-from", "");
 		expect(screen.getByTestId("drill-hint")).toHaveAttribute("data-steps", "0");
@@ -547,6 +583,25 @@ describe("Puzzle Drill", () => {
 			hints: 1,
 		});
 		expect(answers[0]?.wrongTry).toBeUndefined();
+	});
+
+	test("002 US1.11 answer.records: Tries replayed after Resets are recorded once per move, so many Resets cannot push the moves past the server's 64", () => {
+		const { answers } = setup(mate3Drill);
+		advance(PUZZLE_INTRO_MS);
+		for (let i = 0; i < 3; i++) {
+			tap("f7h6");
+			advance(PUZZLE_REPLY_MS);
+			tap("b3g8");
+			advance(PUZZLE_REPLY_MS);
+			fireEvent.click(screen.getByTestId("drill-reset"));
+		}
+		tap("f7h6");
+		advance(PUZZLE_REPLY_MS);
+		tap("b3g8");
+		advance(PUZZLE_REPLY_MS);
+		tap("h6f7");
+		expect(answers).toHaveLength(1);
+		expect(answers[0]?.moves).toEqual(["f7h6", "b3g8", "h6f7"]);
 	});
 
 	test("002 US1.12 solve.show-answer solve.line-on-end: Show answer mid puzzle goes back to the start and plays the solution", () => {

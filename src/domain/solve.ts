@@ -47,6 +47,27 @@ function engineKey(score: MoveScore, colour: Colour): number {
 }
 
 /**
+ * The move a Mistake Drill judges as best: the top of `moveEvals` in engine
+ * order for `colour`. The Hint points at this move too, so a hinted move is
+ * always judged right and best (`solve.hint`).
+ */
+export function bestMoveScore(
+	moveEvals: readonly MoveScore[],
+	colour: Colour,
+): MoveScore {
+	let best: MoveScore | undefined;
+	for (const m of moveEvals) {
+		if (best === undefined || engineKey(m, colour) > engineKey(best, colour)) {
+			best = m;
+		}
+	}
+	if (best === undefined) {
+		throw new Error("bestMoveScore: a Mistake Drill needs its move scores");
+	}
+	return best;
+}
+
+/**
  * `solve.within-5-points`, for one Try: `right` when the played move is
  * within 5 points of the best, `best` when it is the engine's best move.
  * `gap` is the best move's win chance minus the played move's, for
@@ -58,15 +79,7 @@ export function judgeMistake(
 	played: string,
 	colour: Colour,
 ): { right: boolean; best: boolean; bestUci: string; gap: number } {
-	let best: MoveScore | undefined;
-	for (const m of moveEvals) {
-		if (best === undefined || engineKey(m, colour) > engineKey(best, colour)) {
-			best = m;
-		}
-	}
-	if (best === undefined) {
-		throw new Error("judgeMistake: a Mistake Drill needs its move scores");
-	}
+	const best = bestMoveScore(moveEvals, colour);
 	const uci = moveEvals.some((m) => m.uci === played)
 		? played
 		: (KING_ONTO_ROOK[played] ?? played);
