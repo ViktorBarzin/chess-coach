@@ -3,7 +3,7 @@
  * server builds the base trees, and the device derives the effective trees,
  * Opening Drills and lines from them.
  */
-import type { DrillId, Grade } from "./training-types";
+import type { DrillId } from "./training-types";
 import type { Colour } from "./types";
 
 /** First four FEN fields; en passant square kept only when an en passant capture is legal. A valid FEN once " 0 1" is appended. */
@@ -150,9 +150,9 @@ export interface Line {
 	steps: LineStep[];
 }
 
+/** One Try at a line's Player move: `right` when it is the Repertoire move `expected`. */
 export interface LineJudgement {
-	solved: boolean;
-	grade: Grade;
+	right: boolean;
 	expected: string;
 }
 

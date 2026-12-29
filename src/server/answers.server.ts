@@ -34,6 +34,9 @@ export const answerPayloadSchema = z.strictObject({
 	grade: z.enum(["again", "hard", "good"]),
 	rule: z.enum(["none", "rushed_wait", "clock", "playout"]),
 	timedOut: z.literal(true).optional(),
+	wrongTry: z.literal(true).optional(),
+	hints: z.union([z.literal(1), z.literal(2)]).optional(),
+	shown: z.literal(true).optional(),
 	playout: z
 		.strictObject({
 			moves: z.array(uciMove).max(64),

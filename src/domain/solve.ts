@@ -4,6 +4,8 @@
  */
 import { Chess, type Square } from "chess.js";
 import {
+	type AnswerPayload,
+	type Attempt,
 	type Grade,
 	type MoveScore,
 	type PuzzleInfo,
@@ -45,15 +47,17 @@ function engineKey(score: MoveScore, colour: Colour): number {
 }
 
 /**
- * `solve.within-5-points`, `schedule.grades`: `gap` is the best move's
- * win chance minus the played move's, for `colour`. Each score is of the
- * position after its move, so the opponent is to move there.
+ * `solve.within-5-points`, for one Try: `right` when the played move is
+ * within 5 points of the best, `best` when it is the engine's best move.
+ * `gap` is the best move's win chance minus the played move's, for
+ * `colour`. Each score is of the position after its move, so the opponent
+ * is to move there.
  */
 export function judgeMistake(
 	moveEvals: readonly MoveScore[],
 	played: string,
 	colour: Colour,
-): { solved: boolean; grade: Grade; best: string; gap: number } {
+): { right: boolean; best: boolean; bestUci: string; gap: number } {
 	let best: MoveScore | undefined;
 	for (const m of moveEvals) {
 		if (best === undefined || engineKey(m, colour) > engineKey(best, colour)) {
@@ -72,10 +76,12 @@ export function judgeMistake(
 	}
 	const win = (m: MoveScore) => winChance(m, colour, OTHER[colour]);
 	const gap = win(best) - win(move);
-	const solved = gap <= SOLVE_POINTS + FLOAT_SLACK;
-	const grade: Grade =
-		move.uci === best.uci ? "good" : solved ? "hard" : "again";
-	return { solved, grade, best: best.uci, gap };
+	return {
+		right: gap <= SOLVE_POINTS + FLOAT_SLACK,
+		best: move.uci === best.uci,
+		bestUci: best.uci,
+		gap,
+	};
 }
 
 /** `played` with castling given as king-onto-rook turned into king-two-squares. */
@@ -89,15 +95,16 @@ function normaliseCastling(chess: Chess, played: string): string {
 /**
  * `solve.puzzle-moves`: `step` is the index in `puzzle.moves` of the
  * Player's move (odd: the opponent plays the even ones), `fen` is the
- * position the Player moved in. On the last move any mate in one also
- * solves the puzzle.
+ * position the Player moved in. One Try: "continue" when it is the
+ * solution's move and more follow, "found" when it ends the solution, and
+ * on the last move any mate in one is also "found".
  */
 export function judgePuzzleStep(
 	puzzle: PuzzleInfo,
 	step: number,
 	played: string,
 	fen: string,
-): "continue" | "solved" | "failed" {
+): "continue" | "found" | "wrong" {
 	const expected = puzzle.moves[step];
 	if (expected === undefined || step % 2 !== 1) {
 		throw new Error(`judgePuzzleStep: ${step} is not a Player move`);
@@ -105,9 +112,9 @@ export function judgePuzzleStep(
 	const chess = new Chess(fen);
 	const uci = normaliseCastling(chess, played);
 	const last = step === puzzle.moves.length - 1;
-	if (uci === expected) return last ? "solved" : "continue";
-	if (last && isMateInOne(chess, uci)) return "solved";
-	return "failed";
+	if (uci === expected) return last ? "found" : "continue";
+	if (last && isMateInOne(chess, uci)) return "found";
+	return "wrong";
 }
 
 function isMateInOne(chess: Chess, uci: string): boolean {
@@ -122,4 +129,73 @@ function isMateInOne(chess: Chess, uci: string): boolean {
 		return false;
 	}
 	return chess.isCheckmate();
+}
+
+/** Where the move a Hint points at comes from (`solve.hint`, `opening-drill.hint`). */
+export type HintSource =
+	| { kind: "mistake"; best: string }
+	| { kind: "puzzle"; puzzle: PuzzleInfo }
+	| { kind: "line"; uci: string };
+
+/**
+ * `solve.hint`: the move the Player must find next. For a puzzle `step` is
+ * the 0-based index of the Player move to find, so the move is
+ * `puzzle.moves[2 * step + 1]`; a Mistake or a line move has one move to
+ * find and ignores `step`.
+ */
+export function hintMove(
+	source: HintSource,
+	step: number,
+): { from: string; to: string } {
+	let uci: string | undefined;
+	switch (source.kind) {
+		case "mistake":
+			uci = source.best;
+			break;
+		case "line":
+			uci = source.uci;
+			break;
+		case "puzzle":
+			uci = source.puzzle.moves[2 * step + 1];
+			break;
+	}
+	if (uci === undefined) {
+		throw new Error(`hintMove: no Player move ${step} to find`);
+	}
+	return { from: uci.slice(0, 2), to: uci.slice(2, 4) };
+}
+
+/**
+ * `solve.first-try`, `schedule.grades-tries`: Again when the first Try was
+ * wrong, Show answer was used, the clock ran out or the play-out failed;
+ * else Hard after any Hint or with a right move that is not the best; else
+ * Good. Solved is every grade but Again.
+ */
+export function gradeDrill(a: Attempt): { solved: boolean; grade: Grade } {
+	const grade: Grade =
+		a.wrongTry || a.shown || a.timedOut || a.playout === "failed"
+			? "again"
+			: a.hints > 0 || !a.best
+				? "hard"
+				: "good";
+	return { solved: grade !== "again", grade };
+}
+
+/**
+ * The Attempt's fields of an Answer (`answer.records`), only those that are
+ * true or non-zero, so an Answer with none of them stays byte-identical to
+ * one written before they existed.
+ */
+export function attemptFields(
+	a: Attempt,
+): Pick<AnswerPayload, "wrongTry" | "hints" | "shown" | "timedOut"> {
+	const fields: Pick<
+		AnswerPayload,
+		"wrongTry" | "hints" | "shown" | "timedOut"
+	> = {};
+	if (a.wrongTry) fields.wrongTry = true;
+	if (a.hints !== 0) fields.hints = a.hints;
+	if (a.shown) fields.shown = true;
+	if (a.timedOut) fields.timedOut = true;
+	return fields;
 }

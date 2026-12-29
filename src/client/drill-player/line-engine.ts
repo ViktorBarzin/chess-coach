@@ -1,7 +1,7 @@
 /**
- * The on-device engine checks of spec 003: whether a move in an Opening
- * Drill line is within 5 points of the Repertoire move
- * (`opening-drill.wrong-move`), and how much a replacement move loses
+ * The on-device engine checks of spec 003: whether a wrong Try in an
+ * Opening Drill line is within 5 points of the Repertoire move, so the
+ * Player hears it was a good move (`opening-drill.wrong-try`), and how much a replacement move loses
  * against the engine's best before an edit is confirmed (`edit.shows-loss`).
  * Each position is searched to JUDGE_NODES, as play-outs are judged.
  */

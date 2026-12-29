@@ -366,7 +366,8 @@ export async function playMissedWin(page: Page, best: string): Promise<string> {
  * with its solution, anything else with legal moves (a play-out is
  * stopped). The seeded Players' puzzles are real lichess ones of several
  * moves, and a legal move picked blind is sometimes the right one: the
- * puzzle then goes on, so this keeps moving until the verdict comes.
+ * puzzle then goes on, so this keeps moving until the verdict comes. A
+ * wrong Try is taken back (`solve.wrong-try`), so Show answer ends it.
  * Returns the Drill ID and kind.
  */
 export async function answerCurrent(
@@ -387,6 +388,7 @@ export async function answerCurrent(
 	}
 	const verdict = page.getByTestId("drill-verdict");
 	const stop = page.getByTestId("drill-playout-stop");
+	const tryMessage = page.getByTestId("drill-try-message");
 	if (!puzzle) {
 		const board = page.getByTestId("drill-board");
 		const side =
@@ -408,6 +410,8 @@ export async function answerCurrent(
 					async () => {
 						if ((await verdict.isVisible()) || (await stop.isVisible()))
 							state = "answered";
+						// A wrong Try is taken back (solve.wrong-try): Show answer ends it.
+						else if (await tryMessage.isVisible()) state = "wrong";
 						else {
 							// The puzzle answered the right move with its reply.
 							const fen = (await board.getAttribute("data-fen")) ?? "";
@@ -424,6 +428,10 @@ export async function answerCurrent(
 				)
 				.not.toBe("");
 			if (state === "answered") break;
+			if (state === "wrong") {
+				await page.getByTestId("drill-show-answer").click();
+				break;
+			}
 		}
 	}
 	await expect(verdict.or(stop)).toBeVisible({ timeout: ENGINE_MS });

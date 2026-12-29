@@ -52,7 +52,7 @@ describe("scheduler", () => {
 		);
 	});
 
-	test("002 US1.6 schedule.grades: again gives an earlier date than hard, and hard than good, for the same history", () => {
+	test("002 US1.6 schedule.grades-tries: again gives an earlier date than hard, and hard than good, for the same history", () => {
 		const history = [
 			answer("a", "2026-11-01T10:00:00.000Z", "good"),
 			answer("b", "2026-11-03T10:00:00.000Z", "good"),

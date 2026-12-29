@@ -1,6 +1,9 @@
 import { type Browser, expect, type Page } from "@playwright/test";
 import { Chess } from "chess.js";
 
+import { judgeMistake } from "../src/domain/solve";
+import { type MoveScore, SOLVE_POINTS } from "../src/domain/training-types";
+
 const control = `http://127.0.0.1:${process.env.E2E_CONTROL_PORT}`;
 
 export async function call(
@@ -168,6 +171,31 @@ export interface MistakeRow {
 	best: string;
 	url: string;
 	pv: string[];
+	/** The stored score of every legal move in the position (001 `move_eval`). */
+	moveEvals: MoveScore[];
+}
+
+/**
+ * A legal move that is not right (`solve.within-5-points`): the one that
+ * loses the most, so the Try is wrong whatever the scores' rounding.
+ */
+export function wrongMoveOf(m: MistakeRow): string {
+	let worst: { uci: string; gap: number } | null = null;
+	for (const e of m.moveEvals) {
+		const { gap } = judgeMistake(m.moveEvals, e.uci, m.colour);
+		if (gap > SOLVE_POINTS && (worst === null || gap > worst.gap))
+			worst = { uci: e.uci, gap };
+	}
+	if (worst === null)
+		throw new Error(
+			`no move more than ${SOLVE_POINTS} points worse in ${m.fen}`,
+		);
+	return worst.uci;
+}
+
+/** The engine's best move, which is always right. */
+export function rightMoveOf(m: MistakeRow): string {
+	return m.best;
 }
 
 /** The Mistake a Mistake Drill ID (`m:<gameId>:<ply>`) names. */
@@ -194,6 +222,11 @@ export const FIXTURE_PUZZLES: Record<string, { fen: string; moves: string[] }> =
 		"p:e2eCrush2": {
 			fen: "3r4/8/4k3/8/Q7/8/8/7K b - - 0 1",
 			moves: ["d8d4", "a4d4"],
+		},
+		// Three Player moves: a double check, a queen sacrifice and a smothered mate.
+		"p:e2eMate3": {
+			fen: "r4rk1/pp3Npp/2p5/q7/8/1Q6/PPP2PPP/R3R1K1 b - - 0 1",
+			moves: ["a5b6", "f7h6", "g8h8", "b3g8", "f8g8", "h6f7"],
 		},
 	};
 
@@ -281,11 +314,31 @@ export async function answerAndNext(page: Page): Promise<string> {
 	}
 	const verdict = page.getByTestId("drill-verdict");
 	const stop = page.getByTestId("drill-playout-stop");
-	await expect(verdict.or(stop)).toBeVisible({ timeout: 20_000 });
+	const tryMessage = page.getByTestId("drill-try-message");
+	await expect(verdict.or(stop).or(tryMessage)).toBeVisible({
+		timeout: 20_000,
+	});
 	if (await stop.isVisible()) await stop.click();
+	// A wrong Try is taken back: Show answer ends the Drill.
+	else if (await tryMessage.isVisible()) await tapShowAnswer(page);
 	await expect(verdict).toBeVisible();
 	await next(page);
 	return id;
+}
+
+/** Tap Hint once: the first tap marks the piece, the second its target square. */
+export async function tapHint(page: Page): Promise<void> {
+	await page.getByTestId("drill-hint").click();
+}
+
+/** Tap Reset: the board goes back to the Drill's (or the line's) start. */
+export async function tapReset(page: Page): Promise<void> {
+	await page.getByTestId("drill-reset").click();
+}
+
+/** Tap Show answer. */
+export async function tapShowAnswer(page: Page): Promise<void> {
+	await page.getByTestId("drill-show-answer").click();
 }
 
 /** Click Next and wait until another item (or the done screen) replaces the Drill. */

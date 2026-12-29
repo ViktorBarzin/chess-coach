@@ -4,6 +4,12 @@
  */
 import { uciToSan } from "#/components/format";
 import { openingDrillId } from "#/domain/drill-id";
+import { mainLine, pathTo } from "#/domain/opening-lines";
+import {
+	type OpeningInfo,
+	type OpeningsTable,
+	openingAt,
+} from "#/domain/openings";
 import { childKey, START_KEY, sideToMoveAt } from "#/domain/position-key";
 import type {
 	EffectiveNode,
@@ -138,4 +144,58 @@ export function outline(tree: EffectiveTree): OutlineRow[] {
 	}
 	walk(START_KEY, 0);
 	return rows;
+}
+
+export interface MainLineRow {
+	/** The position the move is played in. */
+	key: PositionKey;
+	uci: string;
+	san: string;
+	/** The move number before the move: "1." for White, "1..." for Black when the list starts with it, else empty. */
+	number: string;
+	by: "player" | "opponent";
+	/** The position after the move, which the move links to. */
+	child: PositionKey | null;
+	/** The first Player move of the line: the move the Player plays next. */
+	next: boolean;
+}
+
+export interface OpeningView {
+	/** Null until the table loads, and where no position on the line is named. */
+	opening: OpeningInfo | null;
+	mainLine: MainLineRow[];
+}
+
+/**
+ * What the page tells about the opening at `key` (spec 003 US5): its name,
+ * ECO code and note, by the line `pathTo` gives (`opening-info.name`,
+ * `opening-info.style-note`), and the main line from it with the Player's
+ * next move marked (`opening-info.main-line`).
+ */
+export function openingView(
+	tree: EffectiveTree,
+	key: PositionKey,
+	table: OpeningsTable | null,
+): OpeningView {
+	const path = table === null ? null : pathTo(tree, key);
+	const opening =
+		table === null || path === null ? null : openingAt(path, table);
+	let marked = false;
+	const rows = mainLine(tree, key).map((move, i): MainLineRow => {
+		const ply = tree.nodes[move.positionKey]?.ply ?? 0;
+		const white = sideToMoveAt(move.positionKey) === "white";
+		const moveNo = Math.floor(ply / 2) + 1;
+		const next = !marked && move.by === "player";
+		if (next) marked = true;
+		return {
+			key: move.positionKey,
+			uci: move.uci,
+			san: move.san,
+			number: white ? `${moveNo}.` : i === 0 ? `${moveNo}...` : "",
+			by: move.by,
+			child: childKey(move.positionKey, move.uci),
+			next,
+		};
+	});
+	return { opening, mainLine: rows };
 }

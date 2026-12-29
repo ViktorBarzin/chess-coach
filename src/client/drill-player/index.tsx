@@ -1,9 +1,16 @@
 /**
- * Plays one Mistake or Puzzle Drill on the device: the board, the Focus
- * rule, the verdict and the line replay (plan 002, "Solve" and "Focus play
- * rules"). No network call sits between a move and its verdict
- * (`outcome.instant-verdict`): Mistake Drills are judged on the stored win
- * chances, Puzzle Drills on the solution, play-outs by the device engine.
+ * Plays one Mistake or Puzzle Drill on the device: the board, the Tries,
+ * Hint, Reset and Show answer, the Focus rule, the verdict and the line
+ * replay (plan 002, "Solve" and "Focus play rules"). No network call sits
+ * between a move and its verdict (`outcome.instant-verdict`): Mistake Drills
+ * are judged on the stored win chances, Puzzle Drills on the solution,
+ * play-outs by the device engine.
+ *
+ * One Answer per showing (`answer.one-per-showing`), saved as soon as its
+ * grade is final (`answer.when-final`): at the first wrong Try, at Show
+ * answer, at clock zero, or when the Drill is found (after the play-out for
+ * Missed Wins). The Drill stays on the board until the Player ends it and
+ * taps Next; Tries after the save write nothing.
  */
 import {
 	type CSSProperties,
@@ -16,13 +23,21 @@ import { Chessboard } from "react-chessboard";
 import { uciToSan } from "#/components/format";
 import { Button } from "#/components/ui/button";
 import { focusRuleFor, playoutVerdict } from "#/domain/focus-rule";
-import { judgeMistake, judgePuzzleStep } from "#/domain/solve";
+import {
+	attemptFields,
+	gradeDrill,
+	type HintSource,
+	hintMove,
+	judgeMistake,
+	judgePuzzleStep,
+} from "#/domain/solve";
 import {
 	type AnswerPayload,
+	type Attempt,
 	CLOCK_MS,
 	type DrillId,
 	type FocusRule,
-	type Grade,
+	type HintStep,
 	type PuzzleInfo,
 	RUSHED_WAIT_MS,
 } from "#/domain/training-types";
@@ -41,6 +56,7 @@ import {
 	sideToMove,
 	targets,
 } from "./moves";
+import { hintSquareStyles, TryControls } from "./try-controls";
 
 /** A Drill the board can play. Opening Drills come with spec 003. */
 export type PlayableDrill =
@@ -53,7 +69,7 @@ export interface DrillPlayerProps {
 	focus: Candidate | null;
 	/** Win chance at or above which a Missed Wins play-out starts. */
 	winningLine: number;
-	/** Called once with the Answer when the verdict is known. */
+	/** Called once per showing, with the Answer, as soon as its grade is final. */
 	onAnswer: (answer: AnswerPayload) => void;
 	/** The Player moves on after the verdict and line replay. */
 	onNext: () => void;
@@ -65,6 +81,10 @@ export const PUZZLE_INTRO_MS = 600;
 export const PUZZLE_REPLY_MS = 400;
 /** One move of the best line every this often. */
 export const LINE_STEP_MS = 800;
+/** A wrong Try stays on the board this long (about one frame), then is taken back. */
+export const TAKE_BACK_MS = 16;
+/** `solve.wrong-try` */
+export const WRONG_TRY_MESSAGE = "Not the best move. Try again.";
 const TICK_MS = 100;
 /** The last move's squares: --brass at 40%, over the square's colour. */
 const LAST_MOVE_TINT = "rgba(154, 115, 24, 0.4)";
@@ -74,10 +94,14 @@ const PROMOTION_LABEL = { q: "Queen", r: "Rook", b: "Bishop", n: "Knight" };
 type Stage =
 	| { name: "intro" }
 	| { name: "play" }
-	/** The app is replying or the engine is judging. */
-	| { name: "busy" }
+	/**
+	 * The app is replying, a wrong Try is being taken back (`takeBack`: the
+	 * Time Trouble clock runs on), or the engine is judging.
+	 */
+	| { name: "busy"; takeBack?: true }
 	| { name: "playout"; turn: "player" | "engine" }
 	/**
+	 * The Drill has ended; `answer` is the one saved for this showing.
 	 * `engineFailed`: the device engine failed `before` the play-out started
 	 * (graded on the first move) or `during` it (Not solved).
 	 */
@@ -89,15 +113,22 @@ type Stage =
 
 /** What async steps and the unmount cleanup read; render reads state. */
 interface Run {
+	/** Every Try the Player made, in order, up to the save. */
 	moves: string[];
 	shownAt: number;
+	/** When the Time Trouble clock of the move to find started. */
 	turnAt: number;
 	firstMoveAt: number | null;
-	grade: Grade;
+	/** The furthest puzzle step reached; a Reset replays up to it without a new clock. */
+	reached: number;
+	/** The puzzle steps (or the Mistake's one move) that have had a Try. */
+	tried: Set<number>;
+	attempt: Attempt;
 	playoutMoves: string[];
 	winChances: number[];
 	startWin: number;
-	answered: boolean;
+	/** The Answer of this showing, once saved. */
+	answer: AnswerPayload | null;
 	alive: boolean;
 }
 
@@ -122,7 +153,13 @@ export function DrillPlayer({
 	const [stage, setStage] = useState<Stage>(
 		drill.kind === "puzzle" ? { name: "intro" } : { name: "play" },
 	);
+	/** The Player move to find: 0 for a Mistake, the puzzle's Player-move index. */
+	const [step, setStep] = useState(0);
 	const [now, setNow] = useState(() => Date.now());
+	/** The Rushed Moves wait ends at this instant (`focus-rule.rushed-each-try`). */
+	const [waitUntil, setWaitUntil] = useState(() => Date.now() + RUSHED_WAIT_MS);
+	const [marks, setMarks] = useState<HintStep>(0);
+	const [message, setMessage] = useState<string | null>(null);
 	const [selected, setSelected] = useState<string | null>(null);
 	const [promotion, setPromotion] = useState<{
 		from: string;
@@ -141,40 +178,78 @@ export function DrillPlayer({
 		shownAt: Date.now(),
 		turnAt: Date.now(),
 		firstMoveAt: null,
-		grade: "again",
+		reached: 0,
+		tried: new Set(),
+		attempt: {
+			wrongTry: false,
+			shown: false,
+			timedOut: false,
+			hints: 0,
+			best: true,
+		},
 		playoutMoves: [],
 		winChances: [],
 		startWin: 0,
-		answered: false,
+		answer: null,
 		alive: true,
 	});
+	const timers = useRef(new Set<ReturnType<typeof setTimeout>>());
 	const stageRef = useRef(stage);
 	stageRef.current = stage;
 	const onAnswerRef = useRef(onAnswer);
 	onAnswerRef.current = onAnswer;
 
-	function finish(result: AnswerResult, engineFailed?: "before" | "during") {
-		const r = run.current;
-		if (r.answered) return;
-		r.answered = true;
-		const answer = buildAnswer(r, drill.id, rule, result);
-		onAnswerRef.current(answer);
-		setSelected(null);
-		setPromotion(null);
-		setLineStep(0);
-		setFen(lineStart);
-		setStage({ name: "verdict", answer, engineFailed });
+	function later(fn: () => void, ms: number) {
+		const timer = setTimeout(() => {
+			timers.current.delete(timer);
+			if (run.current.alive) fn();
+		}, ms);
+		timers.current.add(timer);
 	}
 
-	function finishPlayout(solved: boolean, engineFailed?: "during") {
-		finish(
-			{
-				solved,
-				grade: solved ? run.current.grade : "again",
-				playout: true,
-			},
-			engineFailed,
-		);
+	function clearLater() {
+		for (const timer of timers.current) clearTimeout(timer);
+		timers.current.clear();
+	}
+
+	/** Saves this showing's Answer once (`answer.one-per-showing`); later calls write nothing. */
+	function save(playout?: boolean): AnswerPayload {
+		const r = run.current;
+		if (r.answer) return r.answer;
+		r.answer = buildAnswer(r, drill.id, rule, playout);
+		onAnswerRef.current(r.answer);
+		return r.answer;
+	}
+
+	function restartWait() {
+		const at = Date.now();
+		setNow(at);
+		setWaitUntil(at + RUSHED_WAIT_MS);
+	}
+
+	/**
+	 * The Drill ends (found, Show answer, clock zero, play-out over): the
+	 * Answer is saved if it was not yet, and the board goes back to the
+	 * start and plays the line (`solve.line-on-end`).
+	 */
+	function end(playout?: boolean, engineFailed?: "before" | "during") {
+		if (stageRef.current.name === "verdict") return;
+		clearLater();
+		const answer = save(playout);
+		setSelected(null);
+		setPromotion(null);
+		setMessage(null);
+		setMarks(0);
+		setLineStep(0);
+		setFen(lineStart);
+		const verdict: Stage = { name: "verdict", answer, engineFailed };
+		stageRef.current = verdict;
+		setStage(verdict);
+	}
+
+	function endPlayout(reached: boolean, engineFailed?: "during") {
+		run.current.attempt.playout = reached ? "reached" : "failed";
+		end(true, engineFailed);
 	}
 
 	/**
@@ -186,9 +261,8 @@ export function DrillPlayer({
 	function engineFailed(error: unknown) {
 		if (!run.current.alive) return;
 		console.error("drill player: the device engine failed", error);
-		if (run.current.playoutMoves.length > 0)
-			return finishPlayout(false, "during");
-		finish({ solved: true, grade: run.current.grade }, "before");
+		if (run.current.playoutMoves.length > 0) return endPlayout(false, "during");
+		end(false, "before");
 	}
 
 	function engineReply(at: string) {
@@ -196,80 +270,118 @@ export function DrillPlayer({
 		getEngine()
 			.bestMove(at, REPLY_MOVETIME_MS)
 			.then((move) => {
-				if (!run.current.alive || run.current.answered) return;
+				if (!run.current.alive || run.current.answer) return;
 				const next = move === null ? null : play(at, move);
-				if (next === null) return finishPlayout(false);
+				if (next === null) return endPlayout(false);
 				setFen(next);
 				setLastMove(move);
-				if (gameEnd(next) !== null) return finishPlayout(false);
+				if (gameEnd(next) !== null) return endPlayout(false);
 				setStage({ name: "playout", turn: "player" });
 			}, engineFailed);
 	}
 
-	function startPlayout(at: string, startWin: number, grade: Grade) {
-		const r = run.current;
-		r.grade = grade;
-		r.startWin = startWin;
+	function startPlayout(at: string, startWin: number) {
+		run.current.startWin = startWin;
 		setPlayoutView({ moves: [], win: startWin });
 		engineReply(at);
 	}
 
-	/** After a Solving move: a play-out when the rule asks and the position is won. */
-	function afterSolve(at: string, grade: Grade, win: number | null) {
-		run.current.grade = grade;
-		if (rule !== "playout") return finish({ solved: true, grade });
-		if (gameEnd(at) === "checkmate") return finish({ solved: true, grade });
+	/**
+	 * The Drill is found. A play-out follows only for a right first Try,
+	 * with or without a Hint, when the rule asks and the position is won
+	 * (`focus-rule.missed-wins-playout`).
+	 */
+	function found(at: string, win: number | null) {
+		setMarks(0);
+		const a = run.current.attempt;
+		const firstTry = !a.wrongTry && !a.shown && !a.timedOut;
+		if (rule !== "playout" || !firstTry || gameEnd(at) === "checkmate")
+			return end();
 		if (win !== null) {
-			if (win >= winningLine) return startPlayout(at, win, grade);
-			return finish({ solved: true, grade });
+			if (win >= winningLine) return startPlayout(at, win);
+			return end();
 		}
 		setStage({ name: "busy" });
 		getEngine()
 			.evaluate(at, JUDGE_NODES)
 			.then((score) => {
-				if (!run.current.alive || run.current.answered) return;
+				if (!run.current.alive || stageRef.current.name === "verdict") return;
 				const w = winChance(score, colour, sideToMove(at));
-				if (w >= winningLine) startPlayout(at, w, grade);
-				else finish({ solved: true, grade });
+				if (w >= winningLine) startPlayout(at, w);
+				else end();
 			}, engineFailed);
+	}
+
+	/**
+	 * `solve.wrong-try`: the move shows for about one frame, then the board
+	 * goes back to the position before it; no line plays. The first wrong
+	 * Try at a step makes the grade final, so the Answer is saved now.
+	 */
+	function wrongTry(uci: string, before: string, next: string, first: boolean) {
+		const r = run.current;
+		if (first) {
+			r.attempt.wrongTry = true;
+			save();
+		}
+		const lastBefore = lastMove;
+		setFen(next);
+		setLastMove(uci);
+		setMessage(WRONG_TRY_MESSAGE);
+		setStage({ name: "busy", takeBack: true });
+		later(() => {
+			setFen(before);
+			setLastMove(lastBefore);
+			setStage({ name: "play" });
+			restartWait();
+		}, TAKE_BACK_MS);
 	}
 
 	function solveMove(uci: string, next: string) {
 		const r = run.current;
 		const before = fen;
-		r.moves.push(uci);
-		setFen(next);
-		setLastMove(uci);
+		const first = !r.tried.has(step);
+		r.tried.add(step);
+		if (!r.answer) r.moves.push(uci);
+		setMessage(null);
 		if (drill.kind === "mistake") {
 			const { mistake } = drill;
 			const judged = judgeMistake(mistake.moveEvals, uci, mistake.colour);
-			if (!judged.solved) return finish({ solved: false, grade: "again" });
+			if (!judged.right) return wrongTry(uci, before, next, first);
+			setFen(next);
+			setLastMove(uci);
+			r.attempt.best = judged.best;
 			const score = mistake.moveEvals.find((m) => m.uci === uci);
 			if (!score) throw new Error(`${uci} has no stored score`);
-			return afterSolve(
+			return found(
 				next,
-				judged.grade,
 				winChance(score, mistake.colour, otherColour(mistake.colour)),
 			);
 		}
 		const { puzzle } = drill;
-		const index = 2 * (r.moves.length - 1) + 1;
-		const step = judgePuzzleStep(puzzle, index, uci, before);
-		if (step === "failed") return finish({ solved: false, grade: "again" });
-		if (step === "solved") {
-			const exact = r.moves.every((m, i) => puzzle.moves[2 * i + 1] === m);
-			return afterSolve(next, exact ? "good" : "hard", null);
-		}
+		const index = 2 * step + 1;
+		const judged = judgePuzzleStep(puzzle, index, uci, before);
+		if (judged === "wrong") return wrongTry(uci, before, next, first);
+		setFen(next);
+		setLastMove(uci);
+		if (puzzle.moves[index] !== uci) r.attempt.best = false;
+		if (judged === "found") return found(next, null);
 		setStage({ name: "busy" });
 		const reply = puzzle.moves[index + 1];
-		setTimeout(() => {
-			if (!r.alive || r.answered || reply === undefined) return;
+		later(() => {
+			if (reply === undefined) return;
 			const after = play(next, reply);
 			if (after === null) throw new Error(`${reply} is not legal in ${next}`);
 			setFen(after);
 			setLastMove(reply);
-			r.turnAt = Date.now();
-			setNow(r.turnAt);
+			// A new move to find clears the Hint marks (`solve.hint`) and,
+			// the first time it is reached, starts its own clock.
+			setMarks(0);
+			setStep(step + 1);
+			if (step + 1 > r.reached) {
+				r.reached = step + 1;
+				r.turnAt = Date.now();
+			}
+			setNow(Date.now());
 			setStage({ name: "play" });
 		}, PUZZLE_REPLY_MS);
 	}
@@ -279,37 +391,68 @@ export function DrillPlayer({
 		r.playoutMoves.push(uci);
 		setFen(next);
 		setLastMove(uci);
-		const end = gameEnd(next);
-		if (end === "draw") return finishPlayout(false);
+		const ended = gameEnd(next);
+		if (ended === "draw") return endPlayout(false);
 		const judge = (win: number) => {
 			r.winChances.push(win);
 			setPlayoutView({ moves: [...r.playoutMoves], win });
 			const verdict = playoutVerdict(r.winChances);
 			if (verdict === "continue") engineReply(next);
-			else finishPlayout(verdict === "solved");
+			else endPlayout(verdict === "solved");
 		};
-		if (end === "checkmate") return judge(100);
+		if (ended === "checkmate") return judge(100);
 		setStage({ name: "playout", turn: "engine" });
 		getEngine()
 			.evaluate(next, JUDGE_NODES)
 			.then((score) => {
-				if (!r.alive || r.answered) return;
+				if (!r.alive || r.answer) return;
 				judge(winChance(score, colour, sideToMove(next)));
 			}, engineFailed);
 	}
 
+	/** `solve.hint`: step 1 marks the piece, step 2 also its target square. */
+	function hint() {
+		const steps = Math.min(marks + 1, 2) as HintStep;
+		setMarks(steps);
+		const a = run.current.attempt;
+		if (steps > a.hints) a.hints = steps;
+	}
+
+	/**
+	 * `solve.reset`: back to the Drill's start, step 0, no Hint marks. The
+	 * Hints used and a wrong Try still count; no Answer is added. The Time
+	 * Trouble clock runs on (`focus-rule.clock-across-tries`); the Rushed
+	 * Moves wait starts again (`focus-rule.rushed-each-try`).
+	 */
+	function reset() {
+		clearLater();
+		setFen(lineStart);
+		setLastMove(introMove);
+		setStep(0);
+		setMarks(0);
+		setMessage(null);
+		setSelected(null);
+		setPromotion(null);
+		setStage({ name: "play" });
+		restartWait();
+	}
+
+	/** `solve.show-answer`: ends the Drill not Solved. */
+	function showAnswer() {
+		run.current.attempt.shown = true;
+		end();
+	}
+
 	const waitLeft =
-		rule === "rushed_wait" &&
-		stage.name === "play" &&
-		run.current.moves.length === 0
-			? run.current.shownAt + RUSHED_WAIT_MS - now
-			: 0;
+		rule === "rushed_wait" && stage.name === "play" ? waitUntil - now : 0;
 	const clockLeft =
-		rule === "clock" && stage.name === "play"
+		rule === "clock" &&
+		(stage.name === "play" || (stage.name === "busy" && stage.takeBack))
 			? run.current.turnAt + CLOCK_MS - now
 			: null;
+	const playing = stage.name === "play";
 	const canMove =
-		(stage.name === "play" && waitLeft <= 0) ||
+		(playing && waitLeft <= 0) ||
 		(stage.name === "playout" && stage.turn === "player");
 
 	function move(uci: string): boolean {
@@ -341,6 +484,7 @@ export function DrillPlayer({
 			r.shownAt = Date.now();
 			r.turnAt = r.shownAt;
 			setNow(r.shownAt);
+			setWaitUntil(r.shownAt + RUSHED_WAIT_MS);
 			setFen(lineStart);
 			setLastMove(introMove);
 			setStage({ name: "play" });
@@ -356,12 +500,15 @@ export function DrillPlayer({
 		return () => clearInterval(timer);
 	}, [ticking]);
 
+	// Clock zero ends the Drill not Solved and plays the line.
 	useEffect(() => {
-		if (clockLeft !== null && clockLeft <= 0)
-			finish({ solved: false, grade: "again", timedOut: true });
+		if (clockLeft !== null && clockLeft <= 0) {
+			run.current.attempt.timedOut = true;
+			end();
+		}
 	});
 
-	// The best line plays out after the verdict (solve.shows-line).
+	// The line plays out once the Drill has ended (solve.line-on-end).
 	const positions = useMemo(
 		() => linePositions(lineStart, line),
 		[lineStart, line],
@@ -378,32 +525,31 @@ export function DrillPlayer({
 	// Leaving a play-out half way is not Solved (focus-rule.missed-wins-playout).
 	useEffect(() => {
 		const r = run.current;
+		const pending = timers.current;
 		r.alive = true;
 		return () => {
 			r.alive = false;
-			if (stageRef.current.name === "playout" && !r.answered) {
-				r.answered = true;
-				onAnswerRef.current(
-					buildAnswer(r, drill.id, rule, {
-						solved: false,
-						grade: "again",
-						playout: true,
-					}),
-				);
+			for (const timer of pending) clearTimeout(timer);
+			pending.clear();
+			if (stageRef.current.name === "playout" && !r.answer) {
+				r.attempt.playout = "failed";
+				r.answer = buildAnswer(r, drill.id, rule, true);
+				onAnswerRef.current(r.answer);
 			}
 		};
 	}, [drill.id, rule]); // rule is fixed per Drill (useState above)
 
-	const boardFen =
-		stage.name === "verdict" ? (positions[lineStep] ?? lineStart) : fen;
-	const boardLastMove =
-		stage.name === "verdict" ? (line[lineStep - 1] ?? null) : lastMove;
+	const ended = stage.name === "verdict";
+	const boardFen = ended ? (positions[lineStep] ?? lineStart) : fen;
+	const boardLastMove = ended ? (line[lineStep - 1] ?? null) : lastMove;
+	const hinted = marks > 0 && !ended ? hintMove(hintSource(drill), step) : null;
 	const squareStyles: Record<string, CSSProperties> = {};
 	// The engine's play-out reply is often a quiet move: without the mark
 	// the Player cannot tell it was played and that it is their turn.
 	if (boardLastMove)
 		for (const at of [boardLastMove.slice(0, 2), boardLastMove.slice(2, 4)])
 			squareStyles[at] = { background: LAST_MOVE_TINT };
+	Object.assign(squareStyles, hintSquareStyles(hinted, marks));
 	if (selected) {
 		squareStyles[selected] = { boxShadow: "inset 0 0 0 4px var(--ring)" };
 		for (const to of targets(fen, selected))
@@ -412,6 +558,8 @@ export function DrillPlayer({
 					"radial-gradient(circle, rgb(0 0 0 / 0.25) 22%, transparent 24%)",
 			};
 	}
+	const trying =
+		stage.name === "intro" || stage.name === "play" || stage.name === "busy";
 
 	return (
 		<section className="flex flex-col gap-3" data-testid="drill-player">
@@ -427,6 +575,8 @@ export function DrillPlayer({
 				data-orientation={colour}
 				data-fen={boardFen}
 				data-last-move={boardLastMove ?? ""}
+				data-hint-from={hinted && marks >= 1 ? hinted.from : ""}
+				data-hint-to={hinted && marks >= 2 ? hinted.to : ""}
 			>
 				<Chessboard
 					options={{
@@ -479,6 +629,18 @@ export function DrillPlayer({
 					</div>
 				) : null}
 			</div>
+			{trying ? (
+				<TryControls
+					message={message}
+					hints={marks}
+					canHint={playing}
+					canReset={playing}
+					canShow={playing}
+					onHint={hint}
+					onReset={reset}
+					onShowAnswer={showAnswer}
+				/>
+			) : null}
 			{playoutView && stage.name !== "intro" ? (
 				<p
 					className="num text-sm"
@@ -494,7 +656,7 @@ export function DrillPlayer({
 				<Button
 					variant="outline"
 					data-testid="drill-playout-stop"
-					onClick={() => finishPlayout(false)}
+					onClick={() => endPlayout(false)}
 				>
 					Stop the play-out
 				</Button>
@@ -524,35 +686,38 @@ export function DrillPlayer({
 	);
 }
 
-interface AnswerResult {
-	solved: boolean;
-	grade: Grade;
-	timedOut?: boolean;
-	playout?: boolean;
-}
-
-/** `answer.records`: `ms` is the time to the first move. */
+/**
+ * `answer.records`: `ms` is the time to the first Try; the grade comes from
+ * the whole attempt (`schedule.grades-tries`).
+ */
 function buildAnswer(
 	r: Run,
 	drillId: DrillId,
 	rule: FocusRule,
-	result: AnswerResult,
+	playout?: boolean,
 ): AnswerPayload {
+	const { solved, grade } = gradeDrill(r.attempt);
 	const answer: AnswerPayload = {
 		drillId,
 		moves: [...r.moves],
 		ms: (r.firstMoveAt ?? Date.now()) - r.shownAt,
-		solved: result.solved,
-		grade: result.grade,
+		solved,
+		grade,
 		rule,
+		...attemptFields(r.attempt),
 	};
-	if (result.timedOut) answer.timedOut = true;
-	if (result.playout)
+	if (playout)
 		answer.playout = {
 			moves: [...r.playoutMoves],
 			peakWin: Math.max(r.startWin, ...r.winChances),
 		};
 	return answer;
+}
+
+function hintSource(drill: PlayableDrill): HintSource {
+	return drill.kind === "mistake"
+		? { kind: "mistake", best: drill.mistake.best }
+		: { kind: "puzzle", puzzle: drill.puzzle };
 }
 
 function Prompt({
@@ -676,7 +841,7 @@ function playerColour(drill: PlayableDrill): Colour {
 
 /**
  * Where the Player starts, and the line shown after the verdict from the
- * position the Player moved in (solve.shows-line). `introMove` is the
+ * position the Player moved in (solve.line-on-end). `introMove` is the
  * puzzle's first move, the opponent's, which leads to `lineStart`.
  */
 function drillLine(drill: PlayableDrill): {

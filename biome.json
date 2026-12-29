@@ -11,6 +11,7 @@
 			"**",
 			"!**/dist",
 			"!**/routeTree.gen.ts",
+			"!**/src/domain/openings/openings.gen.json",
 			"!**/src/styles.css",
 			"!**/drizzle/meta",
 			"!**/.output",

@@ -123,7 +123,7 @@ export interface MistakeDrillView {
 	/** The move the Player made in the Game. */
 	played: string;
 	best: string;
-	/** The engine's line from the position, best move first (`solve.shows-line`). */
+	/** The engine's line from the position, best move first (`solve.line-on-end`). */
 	pv: string[];
 	/** Every legal move's stored score, from White's side (`solve.within-5-points`). */
 	moveEvals: MoveScore[];

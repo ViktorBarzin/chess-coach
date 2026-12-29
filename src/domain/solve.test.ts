@@ -1,6 +1,18 @@
 import { describe, expect, test } from "bun:test";
-import { judgeMistake, judgePuzzleStep } from "./solve";
-import type { MoveScore, PuzzleInfo } from "./training-types";
+import {
+	attemptFields,
+	gradeDrill,
+	hintMove,
+	judgeMistake,
+	judgePuzzleStep,
+} from "./solve";
+import type {
+	Attempt,
+	Grade,
+	HintStep,
+	MoveScore,
+	PuzzleInfo,
+} from "./training-types";
 
 const K = 0.00368208;
 /** The White-side cp whose win chance for White is `w` points. */
@@ -27,21 +39,21 @@ describe("judgeMistake", () => {
 		];
 		const v = judgeMistake(evals, "d2d4", "white");
 		expect(v.gap).toBeCloseTo(5, 9);
-		expect(v).toMatchObject({ solved: true, grade: "hard", best: "e2e4" });
+		expect(v).toMatchObject({ right: true, best: false, bestUci: "e2e4" });
 		const w = judgeMistake(
 			[cp("e2e4", cpFor(70)), cp("d2d4", cpFor(65))],
 			"d2d4",
 			"white",
 		);
-		expect(w).toMatchObject({ solved: true, grade: "hard" });
+		expect(w).toMatchObject({ right: true, best: false });
 	});
 
-	test("002 US1.3 schedule.grades: the best move Solves with grade good", () => {
+	test("002 US1.3 solve.within-5-points: the best move is right and best", () => {
 		const evals = [cp("e2e4", 40), cp("d2d4", 35), cp("a2a3", -200)];
 		expect(judgeMistake(evals, "e2e4", "white")).toEqual({
-			solved: true,
-			grade: "good",
-			best: "e2e4",
+			right: true,
+			best: true,
+			bestUci: "e2e4",
 			gap: 0,
 		});
 	});
@@ -50,16 +62,16 @@ describe("judgeMistake", () => {
 		// For Black, -150 cp is better than -100 cp.
 		const evals = [cp("e7e5", -150), cp("d7d5", -130), cp("h7h5", 200)];
 		expect(judgeMistake(evals, "e7e5", "black")).toMatchObject({
-			grade: "good",
-			best: "e7e5",
+			best: true,
+			bestUci: "e7e5",
 		});
 		expect(judgeMistake(evals, "d7d5", "black")).toMatchObject({
-			solved: true,
-			grade: "hard",
+			right: true,
+			best: false,
 		});
 		expect(judgeMistake(evals, "h7h5", "black")).toMatchObject({
-			solved: false,
-			grade: "again",
+			right: false,
+			best: false,
 		});
 	});
 
@@ -70,13 +82,13 @@ describe("judgeMistake", () => {
 			"white",
 		);
 		expect(v.gap).toBeCloseTo(5.1, 9);
-		expect(v).toMatchObject({ solved: false, grade: "again", best: "e2e4" });
+		expect(v).toMatchObject({ right: false, best: false, bestUci: "e2e4" });
 		const w = judgeMistake(
 			[cp("e2e4", cpFor(70)), cp("d2d4", cpFor(64.9))],
 			"d2d4",
 			"white",
 		);
-		expect(w.solved).toBe(false);
+		expect(w.right).toBe(false);
 	});
 
 	test("002 US1.4 solve.within-5-points: mate scores; keeping a forced mate Solves, dropping it does not", () => {
@@ -88,33 +100,33 @@ describe("judgeMistake", () => {
 			mate("g1f1", -3),
 		];
 		expect(judgeMistake(evals, "h5f7", "white")).toMatchObject({
-			solved: true,
-			grade: "good",
-			best: "h5f7",
+			right: true,
+			best: true,
+			bestUci: "h5f7",
 		});
 		expect(judgeMistake(evals, "h5h7", "white")).toMatchObject({
-			solved: true,
-			grade: "hard",
+			right: true,
+			best: false,
 		});
-		expect(judgeMistake(evals, "a2a3", "white")).toMatchObject({
-			solved: false,
-			grade: "again",
-		});
-		expect(judgeMistake(evals, "g1f1", "white").solved).toBe(false);
+		expect(judgeMistake(evals, "a2a3", "white").right).toBe(false);
+		expect(judgeMistake(evals, "g1f1", "white").right).toBe(false);
 		// mate = 0 after the move: it delivers mate, the best there is.
 		const black = [mate("d8h4", 0), mate("d8d4", -3)];
 		expect(judgeMistake(black, "d8h4", "black")).toMatchObject({
-			grade: "good",
-			best: "d8h4",
+			best: true,
+			bestUci: "d8h4",
 		});
-		expect(judgeMistake(black, "d8d4", "black").grade).toBe("hard");
+		expect(judgeMistake(black, "d8d4", "black")).toMatchObject({
+			right: true,
+			best: false,
+		});
 	});
 
 	test("002 US1.3 solve.within-5-points: castling given as king onto rook is the castling move", () => {
 		const evals = [cp("e1g1", 60), cp("d2d4", 20)];
 		expect(judgeMistake(evals, "e1h1", "white")).toMatchObject({
-			grade: "good",
-			best: "e1g1",
+			best: true,
+			bestUci: "e1g1",
 		});
 	});
 });
@@ -131,17 +143,17 @@ describe("judgePuzzleStep", () => {
 		themes: ["mateIn1", "endgame"],
 	};
 
-	test("002 US3.2 solve.puzzle-moves: the solution move on the last step Solves", () => {
-		expect(judgePuzzleStep(mateInOne, 1, "a1a8", afterD6)).toBe("solved");
+	test("002 US3.2 solve.puzzle-moves: the solution move on the last step is found", () => {
+		expect(judgePuzzleStep(mateInOne, 1, "a1a8", afterD6)).toBe("found");
 	});
 
-	test("002 US3.2 solve.puzzle-moves: another mate in one on the last move also Solves", () => {
-		expect(judgePuzzleStep(mateInOne, 1, "b1b8", afterD6)).toBe("solved");
+	test("002 US3.2 solve.puzzle-moves: another mate in one on the last move is also found", () => {
+		expect(judgePuzzleStep(mateInOne, 1, "b1b8", afterD6)).toBe("found");
 	});
 
-	test("002 US3.2 solve.puzzle-moves: a move off the solution fails", () => {
-		expect(judgePuzzleStep(mateInOne, 1, "a1a7", afterD6)).toBe("failed");
-		expect(judgePuzzleStep(mateInOne, 1, "g1f2", afterD6)).toBe("failed");
+	test("002 US3.2 solve.puzzle-moves: a move off the solution is wrong", () => {
+		expect(judgePuzzleStep(mateInOne, 1, "a1a7", afterD6)).toBe("wrong");
+		expect(judgePuzzleStep(mateInOne, 1, "g1f2", afterD6)).toBe("wrong");
 	});
 
 	test("002 US3.2 solve.puzzle-moves: each Player move must be found; a mate before the last step does not count", () => {
@@ -150,14 +162,146 @@ describe("judgePuzzleStep", () => {
 			moves: ["d7d6", "b1b2", "d6d5", "a1a8"],
 		};
 		expect(judgePuzzleStep(longer, 1, "b1b2", afterD6)).toBe("continue");
-		expect(judgePuzzleStep(longer, 1, "a1a8", afterD6)).toBe("failed");
+		expect(judgePuzzleStep(longer, 1, "a1a8", afterD6)).toBe("wrong");
 		const atLast = "7k/6pp/8/3p4/8/8/1R6/R5K1 w - - 0 2";
-		expect(judgePuzzleStep(longer, 3, "a1a8", atLast)).toBe("solved");
-		expect(judgePuzzleStep(longer, 3, "b2b8", atLast)).toBe("solved");
+		expect(judgePuzzleStep(longer, 3, "a1a8", atLast)).toBe("found");
+		expect(judgePuzzleStep(longer, 3, "b2b8", atLast)).toBe("found");
 	});
 
 	test("002 US3.2 solve.puzzle-moves: an opponent's index is not a Player step", () => {
 		expect(() => judgePuzzleStep(mateInOne, 0, "d7d6", fen)).toThrow();
 		expect(() => judgePuzzleStep(mateInOne, 3, "a1a8", afterD6)).toThrow();
+	});
+});
+
+describe("gradeDrill", () => {
+	/** Every Attempt: 2^4 flags, 3 Hint counts, 3 play-out outcomes. */
+	function every(): Attempt[] {
+		const out: Attempt[] = [];
+		for (const wrongTry of [false, true])
+			for (const shown of [false, true])
+				for (const timedOut of [false, true])
+					for (const best of [false, true])
+						for (const hints of [0, 1, 2] as HintStep[])
+							for (const playout of [undefined, "reached", "failed"] as const)
+								out.push({ wrongTry, shown, timedOut, best, hints, playout });
+		return out;
+	}
+
+	/** The rule as the spec states it, written out apart from the code. */
+	function expected(a: Attempt): Grade {
+		const notSolved =
+			a.wrongTry || a.shown || a.timedOut || a.playout === "failed";
+		if (notSolved) return "again";
+		if (a.hints > 0 || !a.best) return "hard";
+		return "good";
+	}
+
+	test("002 US1.14 schedule.grades-tries: the right move after a Hint with no wrong Try is Solved as Hard; with no Hint and the best move Good", () => {
+		const base: Attempt = {
+			wrongTry: false,
+			shown: false,
+			timedOut: false,
+			hints: 0,
+			best: true,
+		};
+		expect(gradeDrill(base)).toEqual({ solved: true, grade: "good" });
+		expect(gradeDrill({ ...base, hints: 1 })).toEqual({
+			solved: true,
+			grade: "hard",
+		});
+		expect(gradeDrill({ ...base, hints: 2 })).toEqual({
+			solved: true,
+			grade: "hard",
+		});
+		expect(gradeDrill({ ...base, best: false })).toEqual({
+			solved: true,
+			grade: "hard",
+		});
+		expect(gradeDrill({ ...base, hints: 1, playout: "reached" })).toEqual({
+			solved: true,
+			grade: "hard",
+		});
+	});
+
+	test("002 US1.15 solve.first-try: a wrong first Try, Show answer, clock zero or a failed play-out is Again, whatever came after", () => {
+		const base: Attempt = {
+			wrongTry: false,
+			shown: false,
+			timedOut: false,
+			hints: 0,
+			best: true,
+		};
+		for (const a of [
+			{ ...base, wrongTry: true },
+			{ ...base, wrongTry: true, hints: 2 as const },
+			{ ...base, wrongTry: true, shown: true },
+			{ ...base, shown: true },
+			{ ...base, timedOut: true },
+			{ ...base, playout: "failed" as const },
+		])
+			expect(gradeDrill(a)).toEqual({ solved: false, grade: "again" });
+	});
+
+	test("002 US1.14 US1.15 schedule.grades-tries: the table over every combination", () => {
+		const all = every();
+		expect(all).toHaveLength(2 ** 4 * 3 * 3);
+		for (const a of all) {
+			const grade = expected(a);
+			expect({ a, ...gradeDrill(a) }).toEqual({
+				a,
+				grade,
+				solved: grade !== "again",
+			});
+		}
+	});
+
+	test("002 US1.15 answer.records: attemptFields writes only the fields that are set, so an Answer without them is unchanged", () => {
+		const none: Attempt = {
+			wrongTry: false,
+			shown: false,
+			timedOut: false,
+			hints: 0,
+			best: true,
+		};
+		expect(attemptFields(none)).toEqual({});
+		expect(
+			attemptFields({
+				...none,
+				wrongTry: true,
+				shown: true,
+				timedOut: true,
+				hints: 2,
+			}),
+		).toEqual({ wrongTry: true, shown: true, timedOut: true, hints: 2 });
+	});
+});
+
+describe("hintMove", () => {
+	const puzzle: PuzzleInfo = {
+		id: "e2eMate3",
+		fen: "r4rk1/pp3Npp/2p5/q7/8/1Q6/PPP2PPP/R3R1K1 b - - 0 1",
+		moves: ["a5b6", "f7h6", "g8h8", "b3g8", "f8g8", "h6f7"],
+		rating: 1600,
+		themes: ["smotheredMate"],
+	};
+
+	test("002 US1.10 solve.hint: a Mistake Drill's Hint is the engine's best move", () => {
+		expect(hintMove({ kind: "mistake", best: "d1d8" }, 0)).toEqual({
+			from: "d1",
+			to: "d8",
+		});
+		expect(hintMove({ kind: "mistake", best: "a7a8q" }, 0)).toEqual({
+			from: "a7",
+			to: "a8",
+		});
+	});
+
+	test("002 US1.10 solve.hint: a Puzzle Drill's Hint is the solution's move at the step to find", () => {
+		const source = { kind: "puzzle", puzzle } as const;
+		expect(hintMove(source, 0)).toEqual({ from: "f7", to: "h6" });
+		expect(hintMove(source, 1)).toEqual({ from: "b3", to: "g8" });
+		expect(hintMove(source, 2)).toEqual({ from: "h6", to: "f7" });
+		expect(() => hintMove(source, 3)).toThrow();
 	});
 });

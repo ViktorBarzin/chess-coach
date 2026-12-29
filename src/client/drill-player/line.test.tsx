@@ -34,6 +34,29 @@ const WHITE_LINE: Line = {
 	],
 };
 
+const AFTER_NF3 = "rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq -";
+
+/** 1.e4 e5 2.Nf3 Nc6 as Black: two Player steps after opponent moves. */
+const BLACK_LINE_LONG: Line = {
+	colour: "black",
+	steps: [
+		{ positionKey: START, uci: "e2e4", by: "opponent" },
+		{
+			positionKey: AFTER_E4,
+			uci: "e7e5",
+			by: "player",
+			drillId: openingDrillId("black", AFTER_E4, "e7e5"),
+		},
+		{ positionKey: AFTER_E5, uci: "g1f3", by: "opponent" },
+		{
+			positionKey: AFTER_NF3,
+			uci: "b8c6",
+			by: "player",
+			drillId: openingDrillId("black", AFTER_NF3, "b8c6"),
+		},
+	],
+};
+
 /** 1.e4 e5 as Black: the opponent moves first. */
 const BLACK_LINE: Line = {
 	colour: "black",
@@ -51,13 +74,13 @@ const BLACK_LINE: Line = {
 /** Scores in the order the engine is asked, from White's side. */
 function fakeEngine(scores: Score[]) {
 	const left = [...scores];
-	const asked: string[] = [];
+	const asked: { fen: string; nodes: number }[] = [];
 	const engine: Engine = {
 		async bestMove() {
 			return null;
 		},
-		async evaluate(fen) {
-			asked.push(fen);
+		async evaluate(fen, nodes) {
+			asked.push({ fen, nodes });
 			const score = left.shift();
 			if (!score) throw new Error("no score left");
 			return score;
@@ -66,6 +89,18 @@ function fakeEngine(scores: Score[]) {
 	};
 	return { engine, asked };
 }
+
+/** The Repertoire move keeps +30; the Try's score decides the gap. */
+const within = () =>
+	fakeEngine([
+		{ cp: 30, mate: null },
+		{ cp: 10, mate: null },
+	]);
+const outside = () =>
+	fakeEngine([
+		{ cp: 30, mate: null },
+		{ cp: -300, mate: null },
+	]);
 
 function setup(line: Line, engine: Engine = fakeEngine([]).engine) {
 	const answers: AnswerPayload[] = [];
@@ -90,6 +125,16 @@ function tap(uci: string) {
 			fireEvent.click(el);
 		});
 	}
+}
+
+function click(testId: string) {
+	act(() => {
+		fireEvent.click(screen.getByTestId(testId));
+	});
+}
+
+function fenNow(): string {
+	return board().getAttribute("data-fen") ?? "";
 }
 
 function advance(ms: number) {
@@ -124,7 +169,7 @@ test("003 US2.2 outcome.opponent-reply-fast: the opponent's move from the line i
 	expect(board().getAttribute("data-fen")?.startsWith(AFTER_E4)).toBe(true);
 });
 
-test("003 US2.3 opening-drill.solve: the Repertoire move is Solved, grade good, and the line goes on", () => {
+test("003 US2.3 opening-drill.solve: a first Try that is the Repertoire move is Solved, grade good, and the line goes on", () => {
 	const { answers, done } = setup(WHITE_LINE);
 	advance(1500);
 	tap("e2e4");
@@ -144,81 +189,211 @@ test("003 US2.3 opening-drill.solve: the Repertoire move is Solved, grade good, 
 	);
 	advance(OPPONENT_MOVE_MS);
 	expect(board().getAttribute("data-fen")?.startsWith(AFTER_E5)).toBe(true);
+	// The verdict of the step just finished stays while the next one waits.
+	expect(screen.getByTestId("line-verdict")).toHaveAttribute("data-step", "0");
 	tap("g1f3");
 	expect(answers).toHaveLength(2);
+	expect(answers[1]).toMatchObject({ solved: true, grade: "good" });
 	expect(screen.getByTestId("line-done")).toHaveTextContent("2 of 2 moves");
 	fireEvent.click(screen.getByTestId("drill-next"));
 	expect(done).toHaveBeenCalledTimes(1);
 });
 
-test("003 US2.4 opening-drill.wrong-move: another move is Not solved, shows the Repertoire move and the 5-point check, and waits for the Repertoire move", async () => {
-	// Nf3 then Nc3, each after its move with Black to move: 52 and 49 win.
-	const { engine } = fakeEngine([
-		{ cp: 30, mate: null },
-		{ cp: 10, mate: null },
+test("003 US2.5 opening-drill.answers-every-move: each Player move has its own Answer, saved when final, and leaving mid-line adds none", async () => {
+	const { engine } = outside();
+	const { answers, view } = setup(WHITE_LINE, engine);
+	tap("e2e4");
+	expect(answers.map((a) => a.drillId)).toEqual([
+		openingDrillId("white", START, "e2e4"),
 	]);
+	advance(OPPONENT_MOVE_MS);
+	tap("d2d4");
+	await flush();
+	// The wrong first Try's Answer is already saved; leaving writes nothing more.
+	expect(answers.map((a) => a.drillId)).toEqual([
+		openingDrillId("white", START, "e2e4"),
+		openingDrillId("white", AFTER_E5, "g1f3"),
+	]);
+	view.unmount();
+	expect(answers).toHaveLength(2);
+});
+
+test("003 US2.7 opening-drill.wrong-try: another move is taken back, the board stays, the message shows, the Repertoire move is not revealed, and the Answer is Again at once", async () => {
+	const { engine, asked } = outside();
 	const { answers } = setup(WHITE_LINE, engine);
 	tap("e2e4");
 	advance(OPPONENT_MOVE_MS);
+	const before = fenNow();
 	advance(2000);
 	tap("b1c3");
-	expect(answers).toHaveLength(1);
-	expect(screen.getByTestId("line-verdict")).toHaveAttribute(
-		"data-solved",
-		"false",
+	expect(fenNow()).toBe(before);
+	expect(screen.getByTestId("drill-try-message")).toHaveTextContent(
+		"Not your repertoire move. Try again.",
 	);
-	expect(screen.getByTestId("line-expected")).toHaveAttribute(
-		"data-uci",
-		"g1f3",
-	);
-	expect(screen.getByTestId("line-expected")).toHaveTextContent("Nf3");
-	await flush();
-	expect(screen.getByTestId("line-gap")).toHaveAttribute("data-within", "true");
-	// The board waits: still the position before the move.
-	expect(board().getAttribute("data-fen")?.startsWith(AFTER_E5)).toBe(true);
-	tap("d2d4");
-	expect(answers).toHaveLength(1);
-	tap("g1f3");
+	expect(screen.queryByTestId("line-expected")).toBeNull();
+	expect(screen.queryByTestId("line-gap")).toBeNull();
+	expect(document.body.textContent).not.toContain("Nf3");
+	expect(board()).toHaveAttribute("data-hint-from", "");
+	expect(board()).toHaveAttribute("data-hint-to", "");
 	expect(answers[1]).toEqual({
 		drillId: openingDrillId("white", AFTER_E5, "g1f3"),
-		// Every move tried at the step, the ignored d4 too.
-		moves: ["b1c3", "d2d4", "g1f3"],
+		moves: ["b1c3"],
 		ms: 2000,
 		solved: false,
 		grade: "again",
 		rule: "none",
+		wrongTry: true,
 	});
+	await flush();
+	// More than 5 points worse: no good-move note.
+	expect(asked.map((a) => a.nodes)).toEqual([100_000, 100_000]);
+	expect(screen.queryByTestId("line-good-move")).toBeNull();
+	// A second wrong Try and then the Repertoire move add no Answer.
+	tap("d2d4");
+	expect(fenNow()).toBe(before);
+	tap("g1f3");
+	expect(answers).toHaveLength(2);
+	expect(screen.getByTestId("line-verdict")).toHaveAttribute(
+		"data-solved",
+		"false",
+	);
+	expect(screen.getByTestId("line-verdict")).toHaveAttribute("data-step", "2");
 	expect(screen.getByTestId("line-done")).toHaveTextContent("1 of 2 moves");
 });
 
-test("003 US2.4 opening-drill.wrong-move: a move more than 5 points worse says so", async () => {
-	// After Nf3: +30; after Ba6: -300 for White.
-	const { engine } = fakeEngine([
-		{ cp: 30, mate: null },
-		{ cp: -300, mate: null },
-	]);
+test("003 US2.7 opening-drill.wrong-try: a wrong Try within 5 points of the Repertoire move also says it was a good move", async () => {
+	const { engine } = within();
 	setup(WHITE_LINE, engine);
 	tap("e2e4");
 	advance(OPPONENT_MOVE_MS);
-	tap("f1a6");
+	tap("b1c3");
 	await flush();
-	expect(screen.getByTestId("line-gap")).toHaveAttribute(
-		"data-within",
-		"false",
+	expect(screen.getByTestId("drill-try-message")).toHaveTextContent(
+		"Not your repertoire move. Try again.",
+	);
+	expect(screen.getByTestId("line-good-move")).toHaveTextContent(
+		"A good move, but not your repertoire move.",
+	);
+	// The note goes with the next Try.
+	tap("g1f3");
+	expect(screen.queryByTestId("line-good-move")).toBeNull();
+	expect(screen.queryByTestId("drill-try-message")).toBeNull();
+});
+
+test("003 US2.8 opening-drill.hint: the first Hint marks the piece, the second its target square, and the move then grades Hard", () => {
+	const { answers } = setup(WHITE_LINE);
+	tap("e2e4");
+	advance(OPPONENT_MOVE_MS);
+	click("drill-hint");
+	expect(board()).toHaveAttribute("data-hint-from", "g1");
+	expect(board()).toHaveAttribute("data-hint-to", "");
+	expect(answers).toHaveLength(1);
+	click("drill-hint");
+	expect(board()).toHaveAttribute("data-hint-from", "g1");
+	expect(board()).toHaveAttribute("data-hint-to", "f3");
+	expect(screen.getByTestId("drill-hint")).toBeDisabled();
+	tap("g1f3");
+	expect(answers[1]).toEqual({
+		drillId: openingDrillId("white", AFTER_E5, "g1f3"),
+		moves: ["g1f3"],
+		ms: 0,
+		solved: true,
+		grade: "hard",
+		rule: "none",
+		hints: 2,
+	});
+	expect(screen.getByTestId("line-verdict")).toHaveAttribute(
+		"data-solved",
+		"true",
 	);
 });
 
-test("003 US2.5 opening-drill.answers-every-move: leaving after a wrong move still records that step's Answer", () => {
-	const { engine } = fakeEngine([]);
-	const { answers, view } = setup(WHITE_LINE, engine);
+test("003 US2.8 opening-drill.grades: a Hint after a wrong Try shows and leaves the grade Again", async () => {
+	const { engine } = outside();
+	const { answers } = setup(WHITE_LINE, engine);
 	tap("d2d4");
-	view.unmount();
+	await flush();
+	click("drill-hint");
+	expect(board()).toHaveAttribute("data-hint-from", "e2");
+	tap("e2e4");
 	expect(answers).toEqual([
 		expect.objectContaining({
-			drillId: openingDrillId("white", START, "e2e4"),
 			moves: ["d2d4"],
-			solved: false,
 			grade: "again",
+			wrongTry: true,
 		}),
 	]);
+});
+
+test("003 US2.9 opening-drill.reset: Reset part way goes back to the line's first move, the line plays again, and answered moves get no second Answer", async () => {
+	const { engine } = outside();
+	const { answers } = setup(BLACK_LINE_LONG, engine);
+	advance(OPPONENT_MOVE_MS);
+	tap("e7e5");
+	advance(OPPONENT_MOVE_MS);
+	// Black's second move waits: a Hint, then Reset.
+	click("drill-hint");
+	expect(board()).toHaveAttribute("data-hint-from", "b8");
+	expect(answers).toHaveLength(1);
+	click("drill-reset");
+	expect(fenNow()).toBe(START_FEN);
+	expect(board()).toHaveAttribute("data-step", "0");
+	// Reset clears the marks.
+	expect(board()).toHaveAttribute("data-hint-from", "");
+	// The app plays the opponent's moves again.
+	advance(OPPONENT_MOVE_MS);
+	expect(fenNow().startsWith(AFTER_E4)).toBe(true);
+	// An answered move is judged the same way but writes nothing.
+	tap("d7d5");
+	await flush();
+	expect(screen.getByTestId("drill-try-message")).toBeInTheDocument();
+	expect(fenNow().startsWith(AFTER_E4)).toBe(true);
+	tap("e7e5");
+	advance(OPPONENT_MOVE_MS);
+	expect(answers).toHaveLength(1);
+	// The Hint used before Reset still counts.
+	tap("b8c6");
+	expect(answers).toHaveLength(2);
+	expect(answers[1]).toMatchObject({
+		drillId: openingDrillId("black", AFTER_NF3, "b8c6"),
+		moves: ["b8c6"],
+		solved: true,
+		grade: "hard",
+		hints: 1,
+	});
+	expect(screen.getByTestId("line-done")).toHaveTextContent("2 of 2 moves");
+});
+
+test("003 US2.10 opening-drill.show-answer: Show answer plays the Repertoire move, saves Again, and the line goes on", () => {
+	const { answers } = setup(WHITE_LINE);
+	tap("e2e4");
+	advance(OPPONENT_MOVE_MS);
+	click("drill-show-answer");
+	expect(fenNow().startsWith(AFTER_NF3)).toBe(true);
+	expect(answers[1]).toEqual({
+		drillId: openingDrillId("white", AFTER_E5, "g1f3"),
+		moves: [],
+		ms: 0,
+		solved: false,
+		grade: "again",
+		rule: "none",
+		shown: true,
+	});
+	expect(screen.getByTestId("line-verdict")).toHaveAttribute(
+		"data-solved",
+		"false",
+	);
+	expect(screen.getByTestId("line-done")).toHaveTextContent("1 of 2 moves");
+});
+
+test("003 US2.10 opening-drill.show-answer: Show answer after Reset on an answered move writes nothing", () => {
+	const { answers } = setup(WHITE_LINE);
+	click("drill-show-answer");
+	expect(answers).toHaveLength(1);
+	advance(OPPONENT_MOVE_MS);
+	click("drill-reset");
+	expect(fenNow()).toBe(START_FEN);
+	click("drill-show-answer");
+	expect(fenNow().startsWith(AFTER_E4)).toBe(true);
+	expect(answers).toHaveLength(1);
 });

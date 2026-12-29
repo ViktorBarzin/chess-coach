@@ -5,11 +5,12 @@
  * (`edits.logged`); the effective trees are derived here with
  * `effectiveTrees`, never fetched.
  */
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { repertoireViewOf } from "#/client/replica/views";
 import { useSync } from "#/client/sync/runtime";
 import { useReplicaQuery } from "#/components/replica";
+import { loadOpenings, type OpeningsTable } from "#/domain/openings";
 import { effectiveTrees } from "#/domain/repertoire-edits";
 import type {
 	EffectiveTree,
@@ -56,4 +57,26 @@ export function useRepertoire() {
 		saving: saving > 0,
 		saveFailed: failed,
 	};
+}
+
+/**
+ * The openings table, loaded on the Repertoire page only (its own chunk,
+ * precached by the worker, so names show offline). Null until it loads.
+ */
+export function useOpenings(): OpeningsTable | null {
+	const [table, setTable] = useState<OpeningsTable | null>(null);
+	useEffect(() => {
+		let live = true;
+		loadOpenings()
+			.then((t) => {
+				if (live) setTable(t);
+			})
+			.catch((error: unknown) => {
+				console.error("repertoire: the openings table did not load", error);
+			});
+		return () => {
+			live = false;
+		};
+	}, []);
+	return table;
 }

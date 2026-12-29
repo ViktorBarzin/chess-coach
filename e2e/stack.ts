@@ -408,10 +408,16 @@ const control = Bun.serve({
 			return Response.json({ paused: Boolean(body.paused) });
 		}
 		if (pathname === "/mistake") {
-			// A Mistake as a Drill shows it, with the engine's line from the position.
+			// A Mistake as a Drill shows it, with the engine's line from the
+			// position and the stored score of every legal move there.
 			const rows = await database.client`
 				select m.fen, m.colour, m.played, m.best, g.url,
-				  coalesce(p.pv, '{}') as pv
+				  coalesce(p.pv, '{}') as pv,
+				  coalesce((
+				    select json_agg(json_build_object('uci', e.uci, 'cp', e.cp, 'mate', e.mate) order by e.uci)
+				    from move_eval e
+				    where e.game_id = m.game_id and e.ply = m.ply
+				  ), '[]'::json) as "moveEvals"
 				from mistake m
 				join game g on g.id = m.game_id
 				left join position_eval p on p.game_id = m.game_id and p.ply = m.ply

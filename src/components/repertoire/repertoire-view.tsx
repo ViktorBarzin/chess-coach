@@ -1,6 +1,6 @@
 /**
  * The Repertoire page body (spec 003): a White and a Black tree (US1.1),
- * the open position with its stats and edit sheet, the whole tree as an
+ * the open position with its opening, stats, main line and edit sheet, the whole tree as an
  * outline, and notes for an empty colour, a Repertoire not built yet and an
  * explorer that is unavailable.
  */
@@ -12,7 +12,7 @@ import type { EffectiveTree, PositionKey } from "#/domain/repertoire-types";
 import type { Colour } from "#/domain/types";
 import { isEmpty, outline, positionInfo } from "./position";
 import { PositionView } from "./position-view";
-import { useRepertoire } from "./use-repertoire";
+import { useOpenings, useRepertoire } from "./use-repertoire";
 
 const COLOURS: readonly Colour[] = ["white", "black"];
 const LABEL: Record<Colour, string> = { white: "White", black: "Black" };
@@ -25,6 +25,7 @@ export function RepertoireView({
 	positionKey: PositionKey;
 }) {
 	const repertoire = useRepertoire();
+	const openings = useOpenings();
 	const { view, trees } = repertoire;
 	if (repertoire.query.isError)
 		return <p role="alert">Could not load your Repertoire.</p>;
@@ -78,7 +79,9 @@ export function RepertoireView({
 					</Link>
 					<PositionView
 						colour={colour}
+						tree={tree}
 						position={positionInfo(tree, positionKey)}
+						openings={openings}
 						onEdit={repertoire.edit}
 					/>
 					<Outline tree={tree} at={positionKey} />

@@ -175,7 +175,7 @@ Each test title starts with the spec number, the scenario ID and the requirement
 | US1.3, US1.4 | `src/domain/solve.test.ts` | Bun, fixture `move_eval` sets including the 5.0 and 5.1 point edges |
 | US1.9 to US1.12 | `src/client/drill-player/drill-player.test.tsx` and `e2e/session.spec.ts` | happy-dom and Playwright, a fixture Mistake Drill and a three-move puzzle |
 | US1.14, US1.15 | `src/domain/solve.test.ts` (`gradeDrill` table) and `e2e/session.spec.ts` (reload after a wrong Try) | Bun and Playwright |
-| US2.1, US2.2, US2.7, US2.8 | `e2e/focus-rules.spec.ts` | Playwright with `page.clock` |
+| US2.1, US2.2, US2.7, US2.8 | `e2e/focus-rules.spec.ts`, and `src/client/drill-player/drill-player.test.tsx` for US2.7 and US2.8 | Playwright with `page.clock`, happy-dom |
 | US2.3, US2.4 | `e2e/missed-wins.spec.ts` | Playwright, real Stockfish lite, fixture won positions |
 | US2.5, US2.6 | `src/domain/session.test.ts` | Bun |
 | US3.1 to US3.3 | `src/server/puzzles.server.test.ts` | Bun, 1,000-row fixture CSV |

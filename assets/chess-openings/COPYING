@@ -1,0 +1,18 @@
+The files a.tsv, b.tsv, c.tsv, d.tsv and e.tsv in this folder are copied
+verbatim from the lichess openings list:
+
+  Source: https://github.com/lichess-org/chess-openings
+  Commit: 48a8c0e733facfdc9a3723fe882e51ec28014074 (2026-11-20)
+  Raw files: https://raw.githubusercontent.com/lichess-org/chess-openings/48a8c0e733facfdc9a3723fe882e51ec28014074/<letter>.tsv
+
+The Copyright section of that repository's README says:
+
+  As a collection of facts, this data set is in the public domain.
+  Considerable effort was spent curating and cleaning the data. Insofar as that
+  qualifies for copyright, the work is released under the
+  CC0 Public Domain Dedication.
+
+CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/
+
+To update, copy newer files from that repository, record the new commit
+here and run `bun run make:openings`.

@@ -22,7 +22,10 @@ import {
 	type PlayableDrill,
 	PUZZLE_INTRO_MS,
 	PUZZLE_REPLY_MS,
+	TAKE_BACK_MS,
+	WRONG_TRY_MESSAGE,
 } from "./index";
+import { linePositions } from "./moves";
 
 const BACK_RANK = "6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1";
 
@@ -63,6 +66,25 @@ const PUZZLE: PuzzleInfo = {
 	moves: ["a7a6", "d1d8", "c8d8", "e1e8"],
 	rating: 1500,
 	themes: ["backRankMate", "mateIn2"],
+};
+
+/**
+ * Three Player moves: Nh6+ (double check), Qg8+ (queen sacrifice), Nf7#
+ * (smothered mate). Black's first move is the app's.
+ */
+const MATE3: PuzzleInfo = {
+	id: "e2eMate3",
+	fen: "r4rk1/pp3Npp/2p5/q7/8/1Q6/PPP2PPP/R3R1K1 b - - 0 1",
+	moves: ["a5b6", "f7h6", "g8h8", "b3g8", "f8g8", "h6f7"],
+	rating: 1600,
+	themes: ["smotheredMate", "mateIn3"],
+};
+/** MATE3's positions: [0] the puzzle FEN, [1] the Player's start, ... */
+const MATE3_AT = linePositions(MATE3.fen, MATE3.moves);
+const mate3Drill: PlayableDrill = {
+	kind: "puzzle",
+	id: "p:e2eMate3",
+	puzzle: MATE3,
 };
 
 /** An engine that replies and judges from scripts, and checks every move is legal. */
@@ -212,17 +234,26 @@ describe("Mistake Drill", () => {
 		expect(answers[0]).toMatchObject({ solved: true, grade: "hard" });
 	});
 
-	test("002 US1.4 solve.within-5-points: a move more than 5 points worse is Not solved", () => {
+	test("002 US1.4 solve.first-try: a first Try more than 5 points worse is not Solved, even when a later Try finds the best move", () => {
 		const { answers } = setup(mistakeDrill());
 		tap("h2h3");
-		expect(answers[0]).toMatchObject({ solved: false, grade: "again" });
+		expect(answers).toHaveLength(1);
+		expect(answers[0]).toMatchObject({
+			moves: ["h2h3"],
+			solved: false,
+			grade: "again",
+			wrongTry: true,
+		});
+		advance(TAKE_BACK_MS);
+		tap("d1d8");
+		expect(answers).toHaveLength(1);
 		expect(screen.getByTestId("drill-verdict")).toHaveTextContent("Not solved");
 	});
 
-	test("002 US1.5 solve.shows-line drill.game-context solve.no-explanations: the best line plays on the board, the Game move and its link show", () => {
+	test("002 US1.13 solve.line-on-end drill.game-context solve.no-explanations: a right move plays the best line from the start, and the Game move and its link show", () => {
 		const line = ["g2g3", "g8h8", "d1d8"];
 		setup(mistakeDrill({ pv: line }));
-		tap("h2h3");
+		tap("d1d8");
 		expect(screen.getByTestId("drill-best-line")).toHaveAttribute(
 			"data-line",
 			line.join(" "),
@@ -247,6 +278,114 @@ describe("Mistake Drill", () => {
 		);
 		const text = screen.getByTestId("drill-player").textContent ?? "";
 		expect(text).not.toMatch(/because|explanation|threat/i);
+	});
+
+	test("002 US1.9 solve.wrong-try answer.when-final: a wrong Try is taken back with the message and no line; its Again Answer is saved at once, and only once", () => {
+		const { answers } = setup(mistakeDrill({ pv: ["d1d8"] }));
+		advance(700);
+		tap("h2h3");
+		// The move shows for about one frame, the message at once.
+		expect(screen.getByTestId("drill-try-message")).toHaveTextContent(
+			WRONG_TRY_MESSAGE,
+		);
+		expect(answers).toEqual([
+			{
+				drillId: "m:g1:30",
+				moves: ["h2h3"],
+				ms: 700,
+				solved: false,
+				grade: "again",
+				rule: "none",
+				wrongTry: true,
+			},
+		]);
+		advance(TAKE_BACK_MS);
+		expect(board()).toHaveAttribute("data-fen", BACK_RANK);
+		expect(screen.queryByTestId("drill-verdict")).toBeNull();
+		expect(screen.queryByTestId("drill-best-line")).toBeNull();
+		// More wrong Tries write nothing; the Drill stays on the board.
+		tap("h2h3");
+		advance(TAKE_BACK_MS);
+		tap("g1f1");
+		advance(TAKE_BACK_MS);
+		expect(answers).toHaveLength(1);
+		expect(board()).toHaveAttribute("data-fen", BACK_RANK);
+		expect(screen.queryByTestId("drill-next")).toBeNull();
+	});
+
+	test("002 US1.10 solve.hint: the first Hint marks the piece, the second also its target square", () => {
+		setup(mistakeDrill());
+		expect(board()).toHaveAttribute("data-hint-from", "");
+		fireEvent.click(screen.getByTestId("drill-hint"));
+		expect(board()).toHaveAttribute("data-hint-from", "d1");
+		expect(board()).toHaveAttribute("data-hint-to", "");
+		fireEvent.click(screen.getByTestId("drill-hint"));
+		expect(board()).toHaveAttribute("data-hint-from", "d1");
+		expect(board()).toHaveAttribute("data-hint-to", "d8");
+		expect(screen.getByTestId("drill-hint")).toBeDisabled();
+	});
+
+	test("002 US1.12 solve.show-answer solve.line-on-end: Show answer ends the Drill not Solved and plays the best line from the start", () => {
+		const line = ["g2g3", "g8h8", "d1d8"];
+		const { answers } = setup(mistakeDrill({ pv: line }));
+		fireEvent.click(screen.getByTestId("drill-show-answer"));
+		expect(answers).toHaveLength(1);
+		expect(answers[0]).toMatchObject({
+			moves: [],
+			solved: false,
+			grade: "again",
+			shown: true,
+		});
+		expect(answers[0]?.wrongTry).toBeUndefined();
+		expect(screen.getByTestId("drill-verdict")).toHaveTextContent("Not solved");
+		expect(board()).toHaveAttribute("data-fen", BACK_RANK);
+		advance(3 * LINE_STEP_MS);
+		expect(board().getAttribute("data-fen")).toStartWith("3R3k/");
+		expect(screen.getByTestId("drill-game-move")).toBeInTheDocument();
+	});
+
+	test("002 US1.14 schedule.grades-tries: the best move after a Hint with no wrong Try is Solved, graded Hard", () => {
+		const { answers } = setup(mistakeDrill());
+		fireEvent.click(screen.getByTestId("drill-hint"));
+		fireEvent.click(screen.getByTestId("drill-hint"));
+		tap("d1d8");
+		expect(answers).toHaveLength(1);
+		expect(answers[0]).toMatchObject({
+			moves: ["d1d8"],
+			solved: true,
+			grade: "hard",
+			hints: 2,
+		});
+		expect(screen.getByTestId("drill-verdict")).toHaveTextContent("Solved");
+	});
+
+	test("002 US1.15 solve.first-try answer.one-per-showing: after a wrong first Try, a Hint and the right move keep the one Answer at Again", () => {
+		const { answers } = setup(mistakeDrill());
+		tap("h2h3");
+		advance(TAKE_BACK_MS);
+		fireEvent.click(screen.getByTestId("drill-hint"));
+		expect(board()).toHaveAttribute("data-hint-from", "d1");
+		tap("d1d8");
+		expect(answers).toHaveLength(1);
+		expect(answers[0]).toMatchObject({ grade: "again", wrongTry: true });
+		expect(answers[0]?.hints).toBeUndefined();
+		expect(screen.getByTestId("drill-verdict")).toHaveAttribute(
+			"data-solved",
+			"false",
+		);
+		// The Drill ends with the line, then Next.
+		expect(screen.getByTestId("drill-best-line")).toBeInTheDocument();
+		expect(screen.getByTestId("drill-next")).toBeInTheDocument();
+	});
+
+	test("002 US1.15 solve.first-try: after a wrong first Try, Show answer adds no second Answer", () => {
+		const { answers } = setup(mistakeDrill());
+		tap("h2h3");
+		advance(TAKE_BACK_MS);
+		fireEvent.click(screen.getByTestId("drill-show-answer"));
+		expect(answers).toHaveLength(1);
+		expect(answers[0]?.shown).toBeUndefined();
+		expect(screen.getByTestId("drill-verdict")).toHaveTextContent("Not solved");
 	});
 
 	test("a tap on an empty or enemy square does not move, and a second Answer is never sent", () => {
@@ -325,11 +464,133 @@ describe("Puzzle Drill", () => {
 		expect(screen.queryByTestId("drill-game-move")).toBeNull();
 	});
 
-	test("002 US3.2 solve.puzzle-moves: a move off the solution is Not solved", () => {
+	test("002 US3.2 solve.first-try: a wrong first Try at a move is not Solved, even when the moves are then found", () => {
 		const { answers } = setup(puzzleDrill);
 		advance(PUZZLE_INTRO_MS);
+		tap("d1d8");
+		advance(PUZZLE_REPLY_MS);
 		tap("g1f1");
-		expect(answers[0]).toMatchObject({ solved: false, grade: "again" });
+		expect(answers).toHaveLength(1);
+		expect(answers[0]).toMatchObject({
+			moves: ["d1d8", "g1f1"],
+			solved: false,
+			grade: "again",
+			wrongTry: true,
+		});
+		advance(TAKE_BACK_MS);
+		tap("e1e8");
+		expect(answers).toHaveLength(1);
+		expect(screen.getByTestId("drill-verdict")).toHaveTextContent("Not solved");
+	});
+
+	test("002 US1.9 solve.wrong-try: a wrong Try at a later move goes back only to the position before it, the found moves stay", () => {
+		setup(mate3Drill);
+		advance(PUZZLE_INTRO_MS);
+		expect(board()).toHaveAttribute("data-fen", MATE3_AT[1]);
+		tap("f7h6");
+		advance(PUZZLE_REPLY_MS);
+		expect(board()).toHaveAttribute("data-fen", MATE3_AT[3]);
+		// Qxb6 wins the queen but is not the solution's Qg8+.
+		tap("b3b6");
+		expect(screen.getByTestId("drill-try-message")).toHaveTextContent(
+			WRONG_TRY_MESSAGE,
+		);
+		advance(TAKE_BACK_MS);
+		expect(board()).toHaveAttribute("data-fen", MATE3_AT[3]);
+		expect(screen.queryByTestId("drill-best-line")).toBeNull();
+		tap("b3g8");
+		advance(PUZZLE_REPLY_MS);
+		expect(board()).toHaveAttribute("data-fen", MATE3_AT[5]);
+		expect(screen.queryByTestId("drill-try-message")).toBeNull();
+	});
+
+	test("002 US1.10 solve.hint: a puzzle's Hint points at the solution move of the step to find, and a new step clears the marks", () => {
+		setup(mate3Drill);
+		advance(PUZZLE_INTRO_MS);
+		fireEvent.click(screen.getByTestId("drill-hint"));
+		expect(board()).toHaveAttribute("data-hint-from", "f7");
+		tap("f7h6");
+		advance(PUZZLE_REPLY_MS);
+		expect(board()).toHaveAttribute("data-hint-from", "");
+		expect(screen.getByTestId("drill-hint")).toHaveAttribute("data-steps", "0");
+		fireEvent.click(screen.getByTestId("drill-hint"));
+		fireEvent.click(screen.getByTestId("drill-hint"));
+		expect(board()).toHaveAttribute("data-hint-from", "b3");
+		expect(board()).toHaveAttribute("data-hint-to", "g8");
+	});
+
+	test("002 US1.11 solve.reset: Reset mid puzzle goes back to the start, clears the marks, adds no Answer and changes no grade", () => {
+		const { answers } = setup(mate3Drill);
+		advance(PUZZLE_INTRO_MS);
+		fireEvent.click(screen.getByTestId("drill-hint"));
+		tap("f7h6");
+		advance(PUZZLE_REPLY_MS);
+		tap("b3g8");
+		advance(PUZZLE_REPLY_MS);
+		expect(board()).toHaveAttribute("data-fen", MATE3_AT[5]);
+		fireEvent.click(screen.getByTestId("drill-hint"));
+		expect(board()).toHaveAttribute("data-hint-from", "h6");
+		fireEvent.click(screen.getByTestId("drill-reset"));
+		expect(board()).toHaveAttribute("data-fen", MATE3_AT[1]);
+		expect(board()).toHaveAttribute("data-hint-from", "");
+		expect(answers).toHaveLength(0);
+		// The puzzle plays again from its first move.
+		tap("f7h6");
+		advance(PUZZLE_REPLY_MS);
+		tap("b3g8");
+		advance(PUZZLE_REPLY_MS);
+		tap("h6f7");
+		expect(answers).toHaveLength(1);
+		expect(answers[0]).toMatchObject({
+			solved: true,
+			grade: "hard",
+			hints: 1,
+		});
+		expect(answers[0]?.wrongTry).toBeUndefined();
+	});
+
+	test("002 US1.12 solve.show-answer solve.line-on-end: Show answer mid puzzle goes back to the start and plays the solution", () => {
+		const { answers } = setup(mate3Drill);
+		advance(PUZZLE_INTRO_MS);
+		tap("f7h6");
+		advance(PUZZLE_REPLY_MS);
+		fireEvent.click(screen.getByTestId("drill-show-answer"));
+		expect(answers).toEqual([
+			expect.objectContaining({
+				moves: ["f7h6"],
+				solved: false,
+				grade: "again",
+				shown: true,
+			}),
+		]);
+		expect(board()).toHaveAttribute("data-fen", MATE3_AT[1]);
+		expect(screen.getByTestId("drill-best-line")).toHaveAttribute(
+			"data-line",
+			MATE3.moves.slice(1).join(" "),
+		);
+		for (let i = 2; i < MATE3_AT.length; i++) {
+			advance(LINE_STEP_MS);
+			expect(board()).toHaveAttribute("data-fen", MATE3_AT[i] as string);
+		}
+	});
+
+	test("002 US1.14 schedule.grades-tries: every puzzle move found at the first Try with a Hint is Solved, graded Hard", () => {
+		const { answers } = setup(mate3Drill);
+		advance(PUZZLE_INTRO_MS);
+		tap("f7h6");
+		advance(PUZZLE_REPLY_MS);
+		fireEvent.click(screen.getByTestId("drill-hint"));
+		tap("b3g8");
+		advance(PUZZLE_REPLY_MS);
+		tap("h6f7");
+		expect(answers).toEqual([
+			expect.objectContaining({
+				moves: ["f7h6", "b3g8", "h6f7"],
+				solved: true,
+				grade: "hard",
+				hints: 1,
+			}),
+		]);
 	});
 });
 
@@ -672,5 +933,128 @@ describe("Focus play rules", () => {
 		await flush();
 		expect(calls).toEqual(["evaluate 100000"]);
 		expect(answers[0]).toMatchObject({ solved: true, rule: "playout" });
+	});
+});
+
+describe("Focus play rules across Tries", () => {
+	test("002 US2.7 focus-rule.rushed-each-try: after a wrong Try is taken back, the board again takes no move for 5 seconds", () => {
+		const { answers } = setup(mistakeDrill(), { focus: "rushed" });
+		advance(RUSHED_WAIT_MS);
+		tap("h2h3");
+		advance(TAKE_BACK_MS);
+		expect(screen.getByTestId("drill-countdown")).toHaveTextContent("5");
+		tap("d1d8");
+		expect(board()).toHaveAttribute("data-fen", BACK_RANK);
+		expect(answers).toHaveLength(1);
+		advance(RUSHED_WAIT_MS);
+		expect(screen.queryByTestId("drill-countdown")).toBeNull();
+		tap("d1d8");
+		expect(screen.getByTestId("drill-verdict")).toBeInTheDocument();
+		expect(answers).toHaveLength(1);
+	});
+
+	test("002 US2.7 focus-rule.rushed-each-try: after a Reset mid puzzle, the board again takes no move for 5 seconds", () => {
+		const { answers } = setup(mate3Drill, { focus: "rushed" });
+		advance(PUZZLE_INTRO_MS + RUSHED_WAIT_MS);
+		tap("f7h6");
+		advance(PUZZLE_REPLY_MS);
+		// Later puzzle moves have no wait.
+		expect(screen.queryByTestId("drill-countdown")).toBeNull();
+		fireEvent.click(screen.getByTestId("drill-reset"));
+		expect(screen.getByTestId("drill-countdown")).toHaveTextContent("5");
+		tap("f7h6");
+		expect(board()).toHaveAttribute("data-fen", MATE3_AT[1]);
+		advance(RUSHED_WAIT_MS);
+		tap("f7h6");
+		advance(PUZZLE_REPLY_MS);
+		expect(board()).toHaveAttribute("data-fen", MATE3_AT[3]);
+		expect(answers).toHaveLength(0);
+	});
+
+	test("002 US2.8 focus-rule.clock-across-tries: a wrong Try, a Hint and a Reset do not restart the clock, and at zero the line plays", () => {
+		const { answers } = setup(mistakeDrill(), { focus: "time_trouble" });
+		advance(3000);
+		tap("h2h3");
+		advance(TAKE_BACK_MS);
+		fireEvent.click(screen.getByTestId("drill-hint"));
+		fireEvent.click(screen.getByTestId("drill-reset"));
+		advance(1000 - TAKE_BACK_MS);
+		expect(screen.getByTestId("drill-clock")).toHaveTextContent("0:06");
+		expect(answers).toHaveLength(1);
+		advance(CLOCK_MS - 4000);
+		// The Answer was final at the wrong Try; clock zero ends the Drill.
+		expect(answers).toHaveLength(1);
+		expect(answers[0]).toMatchObject({ grade: "again", wrongTry: true });
+		expect(screen.getByTestId("drill-verdict")).toHaveTextContent("Not solved");
+		expect(screen.getByTestId("drill-best-line")).toBeInTheDocument();
+		expect(board()).toHaveAttribute("data-fen", BACK_RANK);
+	});
+
+	test("002 US2.8 focus-rule.clock-across-tries: a Hint and a Reset alone leave the clock running to zero, Not solved", () => {
+		const { answers } = setup(mate3Drill, { focus: "time_trouble" });
+		advance(PUZZLE_INTRO_MS);
+		tap("f7h6");
+		advance(PUZZLE_REPLY_MS);
+		advance(2000);
+		fireEvent.click(screen.getByTestId("drill-hint"));
+		fireEvent.click(screen.getByTestId("drill-reset"));
+		// Back on move 1, the clock of the furthest move runs on.
+		expect(screen.getByTestId("drill-clock")).toHaveTextContent("0:08");
+		tap("f7h6");
+		advance(PUZZLE_REPLY_MS);
+		expect(screen.getByTestId("drill-clock")).toHaveTextContent("0:08");
+		advance(CLOCK_MS);
+		expect(answers).toEqual([
+			expect.objectContaining({
+				solved: false,
+				grade: "again",
+				timedOut: true,
+				hints: 1,
+				rule: "clock",
+			}),
+		]);
+	});
+
+	/** White Ka1 Qd1 against Kh8: Qd5 keeps a won position. */
+	const WON = "7k/8/8/8/8/8/8/K2Q4 w - - 0 1";
+	const wonDrill = () =>
+		mistakeDrill({
+			fen: WON,
+			best: "d1d5",
+			pv: ["d1d5"],
+			played: "d1d8",
+			moveEvals: [ev("d1d5", 900), ev("a1b2", 880), ev("d1d8", 0)],
+		});
+
+	test("002 US2.3 focus-rule.missed-wins-playout: a right first Try after a Hint still plays out", async () => {
+		const { engine, calls } = fakeEngine({ replies: ["h8g7"] });
+		const { answers } = setup(wonDrill(), { focus: "missed_wins", engine });
+		fireEvent.click(screen.getByTestId("drill-hint"));
+		tap("d1d5");
+		await flush();
+		expect(calls).toEqual(["bestMove 300"]);
+		expect(answers).toHaveLength(0);
+		expect(board()).toHaveAttribute("data-hint-from", "");
+		fireEvent.click(screen.getByTestId("drill-playout-stop"));
+		expect(answers[0]).toMatchObject({
+			solved: false,
+			grade: "again",
+			hints: 1,
+			playout: { moves: [] },
+		});
+	});
+
+	test("002 US2.3 focus-rule.missed-wins-playout: a right move found only after a wrong Try runs no play-out", async () => {
+		const { engine, calls } = fakeEngine({ replies: ["h8g7"] });
+		const { answers } = setup(wonDrill(), { focus: "missed_wins", engine });
+		tap("d1d8");
+		advance(TAKE_BACK_MS);
+		tap("d1d5");
+		await flush();
+		expect(calls).toEqual([]);
+		expect(answers).toHaveLength(1);
+		expect(answers[0]).toMatchObject({ grade: "again", wrongTry: true });
+		expect(answers[0]?.playout).toBeUndefined();
+		expect(screen.getByTestId("drill-verdict")).toHaveTextContent("Not solved");
 	});
 });

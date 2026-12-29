@@ -3,3 +3,4 @@ e2eMate1,6k1/p4ppp/8/8/8/8/5PPP/4R1K1 b - - 0 1,a7a6 e1e8,1450,75,95,5000,backRa
 e2eMate2,6k1/p4ppp/8/8/8/8/5PPP/4R1K1 b - - 0 1,a7a6 e1e8,1640,75,95,5000,backRankMate endgame mate mateIn1 oneMove short,https://lichess.org/e2eMate2,
 e2eCrush1,3r4/8/4k3/8/Q7/8/8/7K b - - 0 1,d8d4 a4d4,1450,75,92,4000,crushing endgame hangingPiece oneMove queenEndgame short,https://lichess.org/e2eCrush1,
 e2eCrush2,3r4/8/4k3/8/Q7/8/8/7K b - - 0 1,d8d4 a4d4,1640,75,92,4000,crushing endgame hangingPiece oneMove queenEndgame short,https://lichess.org/e2eCrush2,
+e2eMate3,r4rk1/pp3Npp/2p5/q7/8/1Q6/PPP2PPP/R3R1K1 b - - 0 1,a5b6 f7h6 g8h8 b3g8 f8g8 h6f7,1500,75,93,3000,mate mateIn3 long middlegame,https://lichess.org/e2eMate3,

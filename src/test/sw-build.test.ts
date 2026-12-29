@@ -3,10 +3,11 @@
  * URL the 002 worker had, and its precache manifest holds the app shell and
  * the engine with its wasm, so the app cold-starts and Missed Wins
  * play-outs run with no connection (spec 004 `offline.cold-start`,
- * `mirror.engine`).
+ * `mirror.engine`), and the openings table's chunk, so the Repertoire page
+ * names openings offline (spec 003 `opening-info.name`).
  */
 import { describe, expect, test } from "bun:test";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 import { REQUIRED_PRECACHE, SKIP_WAITING } from "#/client/sw/precache";
@@ -32,6 +33,21 @@ describe.skipIf(!BUILT)("the built service worker", () => {
 		// Hashed build files are precached too, but no API path ever is.
 		expect(urls.some((u) => u.startsWith("/assets/"))).toBe(true);
 		expect(urls.some((u) => /^\/(api|_serverFn)\//.test(u))).toBe(false);
+	});
+
+	test("003 opening-info.name offline.cold-start: /sw.js precaches the hashed chunk that holds the openings table, so names show offline", () => {
+		const assets = resolve(APP_DIR, ".output/public/assets");
+		// The table's own chunk: the file that holds a name only the table has.
+		const chunks = readdirSync(assets).filter(
+			(file) =>
+				file.endsWith(".js") &&
+				readFileSync(resolve(assets, file), "utf8").includes(
+					"Sicilian Defense: Najdorf Variation, Polugaevsky Variation",
+				),
+		);
+		expect(chunks).toHaveLength(1);
+		const urls = precacheUrls(readFileSync(WORKER, "utf8"));
+		expect(urls).toContain(`/assets/${chunks[0]}`);
 	});
 
 	test("safety.version-upgrade: the worker skips waiting only when the Player asks for the update", () => {

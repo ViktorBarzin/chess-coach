@@ -3,7 +3,7 @@ import { expect, test } from "bun:test";
 import { openingDrillId } from "#/domain/drill-id";
 import { START_KEY } from "#/domain/position-key";
 import type { EffectiveTree } from "#/domain/repertoire-types";
-import { isEmpty, outline, positionInfo } from "./position";
+import { isEmpty, openingView, outline, positionInfo } from "./position";
 
 const E4 = "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq -";
 const E4E5 = "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq -";
@@ -81,4 +81,33 @@ test("the outline lists every move from the first, with move numbers", () => {
 test("a colour with nothing at the first move is empty", () => {
 	expect(isEmpty(TREE)).toBe(false);
 	expect(isEmpty({ colour: "black", nodes: {} })).toBe(true);
+});
+
+test("003 US5.4 opening-info.main-line: the page's main line carries move numbers, links to the position after each move and marks the Player's next move", () => {
+	const fromStart = openingView(TREE, START_KEY, null).mainLine;
+	expect(fromStart.map((r) => [r.number, r.san, r.by, r.next])).toEqual([
+		["1.", "e4", "player", true],
+		["", "e5", "opponent", false],
+		["2.", "Bc4", "player", false],
+	]);
+	expect(fromStart[0]?.child).toBe(E4);
+	expect(fromStart[1]?.child).toBe(E4E5);
+	// From an opponent position, the first Player move is the one marked.
+	const fromE4 = openingView(TREE, E4, null).mainLine;
+	expect(fromE4.map((r) => [r.number, r.san, r.next])).toEqual([
+		["1...", "e5", false],
+		["2.", "Bc4", true],
+	]);
+});
+
+test("003 US5.1 opening-info.name: the page names the position by the line to it, and shows nothing until the table loads", () => {
+	const table = { [E4]: ["B00", "King's Pawn Game"] as [string, string] };
+	expect(openingView(TREE, E4, null).opening).toBeNull();
+	expect(openingView(TREE, E4, table).opening).toMatchObject({
+		eco: "B00",
+		name: "King's Pawn Game",
+	});
+	// US5.2: 1...e5 is not in this table, so it inherits 1.e4's name.
+	expect(openingView(TREE, E4E5, table).opening?.name).toBe("King's Pawn Game");
+	expect(openingView(TREE, START_KEY, table).opening).toBeNull();
 });

@@ -10,6 +10,7 @@ import {
 	pytestTitles,
 	scenarioIds,
 	specNumber,
+	staleScenarios,
 	testTitles,
 } from "./check-scenario-tests";
 
@@ -75,5 +76,22 @@ describe("check-scenario-tests", () => {
 			"009 US94.5: x",
 		];
 		expect(missingScenarios("009", ids, titles)).toEqual(["US94.1", "US94.2"]);
+	});
+
+	test("lists titles naming a scenario ID the spec does not have", () => {
+		const ids = ["US95.1", "US95.3"];
+		const titles = [
+			"009 US95.1 a.b: kept",
+			"009 US95.2 a.b: removed scenario",
+			"009 US95.3: kept",
+			"009 US95.30 a.b: renumbered",
+			"009 US95.1.2 not a scenario ID",
+			"008 US95.2 another spec",
+			"a test about 009 US95.4",
+		];
+		expect(staleScenarios("009", ids, titles)).toEqual([
+			"009 US95.2 a.b: removed scenario",
+			"009 US95.30 a.b: renumbered",
+		]);
 	});
 });

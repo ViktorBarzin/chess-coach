@@ -2,19 +2,28 @@
  * One position of the Repertoire: the board, how many of the Player's
  * Games reached it and their results from there (US1.6), the Repertoire
  * move with its correction mark, or the opponent replies with their
- * explorer share, and the edit sheet.
+ * explorer share, and the edit sheet. Above the board, the opening's name
+ * and ECO code; under it, the family's style note and the main line from
+ * here (US5).
  */
 import { Link } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import { type ReactNode, useMemo } from "react";
 
 import { Board } from "#/components/board";
+import type { OpeningsTable } from "#/domain/openings";
 import type {
+	EffectiveTree,
 	PositionKey,
 	RepertoireEditPayload,
 } from "#/domain/repertoire-types";
 import type { Colour } from "#/domain/types";
 import { EditSheet } from "./edit-sheet";
-import type { PositionInfo, ReplyInfo } from "./position";
+import {
+	type MainLineRow,
+	openingView,
+	type PositionInfo,
+	type ReplyInfo,
+} from "./position";
 
 const MOVE_SOURCE = {
 	most_played: "Your most played move",
@@ -57,15 +66,66 @@ function replySource(r: ReplyInfo): string {
 	return "from your Games";
 }
 
+function MainLine({ colour, rows }: { colour: Colour; rows: MainLineRow[] }) {
+	return (
+		<div className="flex flex-col gap-1">
+			<p className="text-ink-soft">Main line from here</p>
+			<ol className="flex flex-wrap gap-x-1.5 gap-y-1" data-testid="main-line">
+				{rows.map((row) => (
+					<li
+						key={row.key}
+						className="num"
+						data-testid="main-line-move"
+						data-uci={row.uci}
+						data-by={row.by}
+						data-next={String(row.next)}
+					>
+						{row.number ? (
+							<span className="text-ink-soft">{row.number} </span>
+						) : null}
+						{row.child === null ? (
+							<span>{row.san}</span>
+						) : (
+							<Link
+								to="/repertoire"
+								search={{ colour, key: row.child }}
+								aria-current={row.next ? "step" : undefined}
+								className={
+									row.next
+										? "rounded bg-well px-1 font-semibold underline underline-offset-4"
+										: row.by === "player"
+											? "font-semibold"
+											: "text-ink-soft"
+								}
+							>
+								{row.san}
+							</Link>
+						)}{" "}
+					</li>
+				))}
+			</ol>
+		</div>
+	);
+}
+
 export function PositionView({
 	colour,
+	tree,
 	position,
+	openings,
 	onEdit,
 }: {
 	colour: Colour;
+	tree: EffectiveTree;
 	position: PositionInfo;
+	/** Null until the openings table loads. */
+	openings: OpeningsTable | null;
 	onEdit: (payload: RepertoireEditPayload) => void;
 }) {
+	const { opening, mainLine } = useMemo(
+		() => openingView(tree, position.key, openings),
+		[tree, position.key, openings],
+	);
 	const { node, move, replies } = position;
 	return (
 		<section
@@ -74,12 +134,23 @@ export function PositionView({
 			data-key={position.key}
 			data-player-to-move={String(position.playerToMove)}
 		>
+			{opening ? (
+				<p data-testid="opening-name" data-eco={opening.eco}>
+					<span className="num text-ink-soft">{opening.eco}</span>{" "}
+					<span className="font-semibold">{opening.name}</span>
+				</p>
+			) : null}
 			<Board
 				id="repertoire"
 				fen={position.fen}
 				orientation={colour}
 				best={move?.uci}
 			/>
+			{opening?.note ? (
+				<p className="text-sm" data-testid="opening-note">
+					{opening.note}
+				</p>
+			) : null}
 			{node ? (
 				<p
 					className="num text-sm"
@@ -161,6 +232,9 @@ export function PositionView({
 					The line ends here.
 				</p>
 			)}
+			{mainLine.length > 0 ? (
+				<MainLine colour={colour} rows={mainLine} />
+			) : null}
 			<EditSheet
 				key={position.key}
 				colour={colour}

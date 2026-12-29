@@ -295,6 +295,9 @@ export function useTrainingSession() {
 				rule: answer.rule,
 				ms: answer.ms,
 				timed_out: answer.timedOut === true,
+				wrong_try: answer.wrongTry === true,
+				hints: answer.hints ?? 0,
+				shown: answer.shown === true,
 			});
 		},
 		[append],

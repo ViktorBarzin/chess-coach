@@ -37,6 +37,72 @@
 
 ## R7. Which families get a style note
 
-- **Decision**: about 60 notes, for the families that the Games stored in chess-coach reach most often, counted once by `scripts/rank-opening-families.ts` with `openingAt` over each Game's moves; when the stored Games name fewer than 60 families, the rest are taken in order of how many named lines each family has in the list. Variants named as their own family ("King's Gambit Accepted", "Blackmar-Diemer Gambit Declined") fold into the parent family's note. The ranking used is pasted here when the notes are written.
+- **Decision**: about 60 notes, for the families that the Games stored in chess-coach reach most often, counted once by `scripts/rank-opening-families.ts` with `openingAt` over each Game's moves; when the stored Games name fewer than 60 families, the rest are taken in order of how many named lines each family has in the list. Variants named as their own family ("King's Gambit Accepted", "Blackmar-Diemer Gambit Declined") fold into the parent family's note. The ranking used is below.
 - **Rationale**: Viktor asked for notes on about 60 main families, written once with no AI at run time. The Players' own Games are the best measure of which openings they meet; the line count of the list is a fallback that favours openings with deep theory.
 - **Alternatives considered**: a note for all 149 families (many are rare first moves such as the Amar or Grob Opening, which a Repertoire rarely reaches); notes per variation (about 3,900 texts, too many to write and keep right).
+- **Ranking used** (2026-12-29): the stored production Games were not read; the notes were chosen with no access to any database or live service. `scripts/rank-opening-families.ts` was also run with `--games test/fixtures/chesscom`, the local fixtures: its 466 Games reach 45 families, led by the Van't Kruijs (27 Games), Grob (24) and Kádas (24) Openings, because the fixture Games are written to exercise code paths and open with first moves spread over the whole board. That ranking measures the fixtures, not the Players, and would have given notes to families such as the Saragossa and Lemming, against the requirement's "main opening families". So the stored Games count as naming no families, and all 60 come from the fallback, `bun scripts/rank-opening-families.ts` with no `--games`, which ranks by named lines in the list, ties by name:
+
+| # | Family | Named lines |
+|---|---|---|
+| 1 | Sicilian Defense | 400 |
+| 2 | Ruy Lopez | 235 |
+| 3 | French Defense | 212 |
+| 4 | Queen's Gambit Declined | 211 |
+| 5 | King's Gambit | 191 |
+| 6 | Italian Game | 187 |
+| 7 | English Opening | 176 |
+| 8 | King's Indian Defense | 119 |
+| 9 | Caro-Kann Defense | 110 |
+| 10 | Nimzo-Indian Defense | 104 |
+| 11 | Queen's Pawn Game | 82 |
+| 12 | Queen's Indian Defense | 74 |
+| 13 | Semi-Slav Defense | 73 |
+| 14 | Dutch Defense | 69 |
+| 15 | Benoni Defense | 66 |
+| 16 | Queen's Gambit Accepted | 63 |
+| 17 | Grünfeld Defense | 59 |
+| 18 | Alekhine Defense | 56 |
+| 19 | Vienna Game | 56 |
+| 20 | Indian Defense | 53 |
+| 21 | Scotch Game | 53 |
+| 22 | Slav Defense | 52 |
+| 23 | Petrov's Defense | 50 |
+| 24 | Blackmar-Diemer Gambit | 49 |
+| 25 | Four Knights Game | 49 |
+| 26 | Zukertort Opening | 47 |
+| 27 | Scandinavian Defense | 45 |
+| 28 | Philidor Defense | 44 |
+| 29 | Nimzowitsch Defense | 43 |
+| 30 | Réti Opening | 43 |
+| 31 | Bishop's Opening | 41 |
+| 32 | Modern Defense | 40 |
+| 33 | King's Pawn Game | 38 |
+| 34 | Pterodactyl Defense | 33 |
+| 35 | Van Geet Opening | 33 |
+| 36 | Catalan Opening | 32 |
+| 37 | Bird Opening | 28 |
+| 38 | Pirc Defense | 28 |
+| 39 | King's Indian Attack | 27 |
+| 40 | Polish Opening | 27 |
+| 41 | Tarrasch Defense | 27 |
+| 42 | Latvian Gambit | 26 |
+| 43 | Neo-Grünfeld Defense | 25 |
+| 44 | Benko Gambit | 24 |
+| 45 | Bogo-Indian Defense | 21 |
+| 46 | Grob Opening | 20 |
+| 47 | Hungarian Opening | 20 |
+| 48 | Center Game | 19 |
+| 49 | Nimzo-Larsen Attack | 18 |
+| 50 | Englund Gambit | 16 |
+| 51 | Ponziani Opening | 16 |
+| 52 | Old Indian Defense | 14 |
+| 53 | Rat Defense | 11 |
+| 54 | Trompowsky Attack | 10 |
+| 55 | Kádas Opening | 9 |
+| 56 | Danish Gambit | 8 |
+| 57 | London System | 8 |
+| 58 | Owen Defense | 8 |
+| 59 | Richter-Veresov Attack | 8 |
+| 60 | English Defense | 7 |
+
+  Folded into a note family, with their lines counted there: King's Gambit Accepted and Declined (King's Gambit), Blackmar-Diemer Gambit Accepted and Declined, Benko Gambit Accepted and Declined, Latvian Gambit Accepted, Englund Gambit Declined, Danish Gambit Accepted and Declined, Semi-Slav Defense Accepted, Center Game Accepted, Vienna Gambit, with Max Lange Defense (Vienna Game), Queen's Indian Defense, with e3 (and its Bb4+ Line), Queen's Indian Accelerated, London System, with Be2 and with Bd3, King's Indian Attack, with Bf5 and with e6, Polish Opening, with d5, and Robatsch Defense (Modern Defense). To rank by real Games later, run the script with `--games` on a folder of chess.com archive JSON and compare.

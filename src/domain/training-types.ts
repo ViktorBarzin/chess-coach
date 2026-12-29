@@ -8,7 +8,11 @@ import type { Candidate, Colour, Phase } from "./types";
 export type DrillKind = "mistake" | "puzzle" | "opening";
 /** `m:<gameId>:<ply>` | `p:<puzzleId>` | `o:<colour>:<positionKey>:<uci>` */
 export type DrillId = string;
-/** `schedule.grades`: Good is the best move, Hard another Solving move, Again not Solved. */
+/**
+ * `schedule.grades-tries`: Good is Solved with the best move and no Hint,
+ * Hard is Solved with another right move or after a Hint, Again is not
+ * Solved. A later Try never improves the grade.
+ */
 export type Grade = "again" | "hard" | "good";
 /** The Focus play rule an Answer was given under. */
 export type FocusRule = "none" | "rushed_wait" | "clock" | "playout";
@@ -19,18 +23,52 @@ export type DrillSource =
 	| { kind: "puzzle"; puzzleId: string }
 	| { kind: "opening"; colour: Colour; positionKey: string; uci: string };
 
-/** The payload of a `log_entry` of kind `answer` (`answer.records`). */
+/**
+ * The payload of a `log_entry` of kind `answer` (`answer.records`). One per
+ * showing of a Drill, saved as soon as its grade is final
+ * (`answer.when-final`): at the first wrong Try, at Show answer, when the
+ * clock runs out, or when the Drill is Solved. The optional fields are left
+ * out when they do not apply, so Answers written before them parse unchanged.
+ */
 export interface AnswerPayload {
 	drillId: DrillId;
-	/** UCI, the Player's moves only. */
+	/**
+	 * UCI, the Player's moves only, up to the moment the grade was final: an
+	 * Answer saved at a wrong first Try ends with that wrong move.
+	 */
 	moves: string[];
-	/** Time to the first move. */
+	/** Time to the first Try. */
 	ms: number;
 	solved: boolean;
 	grade: Grade;
 	rule: FocusRule;
 	timedOut?: true;
+	/** `answer.records`: the first Try at some step was wrong (`solve.first-try`). */
+	wrongTry?: true;
+	/** `answer.records`: the most Hint steps used at any step before the Answer was saved. */
+	hints?: 1 | 2;
+	/** `answer.records`: Show answer was used. */
+	shown?: true;
 	playout?: { moves: string[]; peakWin: number };
+}
+
+/** Hint steps used at one move: 1 marks the piece, 2 also its target square (`solve.hint`). */
+export type HintStep = 0 | 1 | 2;
+
+/** What happened while the Player worked on one Drill, the input of `gradeDrill`. */
+export interface Attempt {
+	/** The first Try at some step was wrong. */
+	wrongTry: boolean;
+	/** Show answer was used. */
+	shown: boolean;
+	/** The Time Trouble clock ran out. */
+	timedOut: boolean;
+	/** The most Hint steps used at any step. */
+	hints: HintStep;
+	/** Solved with the engine's best move or the puzzle's own moves. */
+	best: boolean;
+	/** Missed Wins: how the play-out after a first-Try solve ended. */
+	playout?: "reached" | "failed";
 }
 
 /** What the scheduler and the Session builder need of one Answer. */

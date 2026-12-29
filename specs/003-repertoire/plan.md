@@ -102,7 +102,7 @@ openingAt(path) ─► {eco, name, family, note?} ◄── src/domain/openings/
 - **Lookup table**: `scripts/make-openings.ts` replays each `pgn` with chess.js and keys the entry by `positionKey` from `src/domain/position-key.ts`, so keys match the tree's keys; when two entries reach one position, the one with the shorter `pgn`, then the first in file order, wins. It writes `src/domain/openings/openings.gen.json` (about 3,900 entries), which is committed. `openings.test.ts` builds the table again in memory and fails when it differs from the committed file. The JSON is loaded by a dynamic import on the Repertoire route only, so the Session bundle does not grow; as a build asset it is precached by 004's worker, so names show offline.
 - **Name**: `openingAt(path)` in `src/domain/openings/index.ts` walks the line to the position backwards, the position first, and returns the first named entry, as the list's README recommends (`opening-info.name`). The line is `pathTo(tree, key)`: from the start through the most-reached parent of each position, the walk `chooseLines` already uses, moved to a shared helper in `opening-lines.ts`. The family is the name before the first colon.
 - **Notes**: `src/domain/openings/notes.ts` exports `OPENING_NOTES: Record<Family, string>` for about 60 families, 2 to 3 sentences each on the opening's style and typical plans, written once in English while building this change, plus `NOTE_FAMILY: Record<Family, Family>` that folds variants such as "King's Gambit Accepted" and "King's Gambit Declined" into "King's Gambit" (`opening-info.style-note`). The families are chosen by research R7. A test checks that every key names a family in the vendored list, that each note has 2 or 3 sentences, and that no family has two notes. No text is generated at run time.
-- **Main line**: `mainLine(tree, key)` in `opening-lines.ts` follows the effective tree from `key`: the Player's move at Player positions, and at opponent positions the reply with the highest `reached`, then the higher explorer share, then the lower UCI, until the line ends (`opening-info.main-line`). The page shows it in SAN with move numbers and highlights the first Player move in it.
+- **Main line**: `mainLine(tree, key)` in `opening-lines.ts` follows the effective tree from `key`: the Player's move at Player positions, and at opponent positions the reply with the highest `reached`, then the higher explorer share, then the lower UCI, until the line ends or comes back to a position it already passed (`opening-info.main-line`). The page shows it in SAN with move numbers and highlights the first Player move in it.
 - **Page**: `src/components/repertoire/position-view.tsx` shows the name and ECO above the board, the note under it, and the main line as a move list whose moves link to their positions.
 
 ### Explorer client (`src/server/explorer.server.ts`)
@@ -178,9 +178,9 @@ Titles start with the scenario ID and the requirement ID.
 | US2.5 | `src/domain/opening-lines.test.ts` | Bun, Answers per move |
 | US3.1 to US3.5 | `src/domain/repertoire-edits.test.ts` and `e2e/repertoire-edit.spec.ts` | Bun and Playwright |
 | US4.1, US4.2 | `src/server/repertoire.server.test.ts` | Bun, test database, fixture Games added between builds |
-| US5.1, US5.2 | `src/domain/openings/openings.test.ts` | Bun, named and unnamed fixture paths |
-| US5.3 | `src/domain/openings/openings.test.ts` | Bun |
-| US5.4 | `src/domain/opening-lines.test.ts` and `e2e/repertoire.spec.ts` | Bun and Playwright |
+| US5.1, US5.2 | `src/domain/openings/openings.test.ts` and `e2e/repertoire.spec.ts` | Bun and Playwright, named and unnamed fixture paths |
+| US5.3 | `src/domain/openings/notes.test.ts` | Bun |
+| US5.4 | `src/domain/opening-lines.test.ts`, `src/components/repertoire/position.test.ts` and `e2e/repertoire.spec.ts` | Bun and Playwright |
 
 `src/server/explorer.server.test.ts` covers `explorer.*` with a fake explorer that answers 200 and 429. `outcome.covers-own-games` is a test on the fixture Player's 300 Games; `outcome.explorer-polite` is a Prometheus counter of explorer responses by status.
 

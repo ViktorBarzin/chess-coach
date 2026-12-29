@@ -11,6 +11,10 @@
  * scripts/**\/*.test.ts and e2e/**\/*.spec.ts, or a pytest function in
  * engine/tests/**\/test_*.py named `test_NNN_usn_m_...` (any case). Titles
  * start `<spec number> <scenario ID> <requirement ID>: ...`.
+ *
+ * It also fails when a title names a scenario of a checked spec that the
+ * spec no longer has, such as a test left behind when a scenario was
+ * removed or renumbered.
  */
 import { readFileSync, statSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
@@ -83,6 +87,24 @@ export function missingScenarios(
 	});
 }
 
+/**
+ * The titles that start `NNN USn.m`, with NNN the spec `spec`, whose ID is
+ * not among the spec's `ids`: tests of a removed or renumbered scenario.
+ */
+export function staleScenarios(
+	spec: string,
+	ids: string[],
+	titles: string[],
+): string[] {
+	const known = new Set(ids);
+	return titles.filter((title) => {
+		const id = new RegExp(`^${spec} (US\\d+\\.\\d+)(?![\\d.])`).exec(
+			title,
+		)?.[1];
+		return id !== undefined && !known.has(id);
+	});
+}
+
 function scan(root: string, pattern: string): string[] {
 	return [
 		...new Bun.Glob(pattern).scanSync({ cwd: root, onlyFiles: true }),
@@ -111,16 +133,20 @@ if (import.meta.main) {
 		process.exit(2);
 	}
 	const titles = repoTitles(resolve(import.meta.dir, ".."));
-	let missing = 0;
+	let failures = 0;
 	for (const arg of args) {
 		const file = specFile(arg);
 		const ids = scenarioIds(readFileSync(file, "utf8"));
-		const gaps = missingScenarios(specNumber(file), ids, titles);
-		missing += gaps.length;
+		const spec = specNumber(file);
+		const gaps = missingScenarios(spec, ids, titles);
+		const stale = staleScenarios(spec, ids, titles);
+		failures += gaps.length + stale.length;
 		console.log(
 			`${file}: ${ids.length - gaps.length} of ${ids.length} scenarios have a test`,
 		);
 		for (const id of gaps) console.log(`  missing: ${id}`);
+		for (const title of stale)
+			console.log(`  no such scenario in the spec: ${title}`);
 	}
-	process.exit(missing === 0 ? 0 : 1);
+	process.exit(failures === 0 ? 0 : 1);
 }
