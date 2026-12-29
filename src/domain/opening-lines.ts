@@ -4,8 +4,7 @@
  * judged. Pure and client-safe.
  */
 import { openingDrillId } from "./drill-id";
-import { childKey, START_KEY } from "./position-key";
-import { sideToMove } from "./repertoire-edits";
+import { childKey, START_KEY, sideToMoveAt } from "./position-key";
 import type {
 	EffectiveTree,
 	Line,
@@ -74,7 +73,7 @@ export function chooseLines(
 		const move = nodes[key]?.move;
 		return (
 			move !== undefined &&
-			sideToMove(key) === colour &&
+			sideToMoveAt(key) === colour &&
 			dueIds.has(openingDrillId(colour, key, move.uci))
 		);
 	};
@@ -116,7 +115,7 @@ export function chooseLines(
 		}
 		path.reverse();
 		const steps: LineStep[] = path.map(({ from, uci }) =>
-			sideToMove(from) === colour
+			sideToMoveAt(from) === colour
 				? {
 						positionKey: from,
 						uci,

@@ -78,16 +78,19 @@ export function AppShell({
 					aria-label="Sections"
 					className="pb-safe fixed inset-x-0 bottom-0 border-t border-rule bg-paper/95 backdrop-blur"
 				>
-					<ul className="mx-auto grid max-w-xl grid-cols-6">
+					<ul className="mx-auto flex max-w-xl">
 						{TABS.map((tab) => (
-							<li key={tab.to}>
+							<li key={tab.to} className="flex-auto">
 								<Link
 									to={tab.to}
 									activeOptions={{ exact: tab.exact }}
 									className="flex h-12 items-center justify-center px-0.5 text-center text-[0.6875rem] leading-tight tracking-tight text-ink-soft min-[360px]:text-xs"
+									// The active tab keeps the regular weight: a bold label is
+									// wider, and each tab is as wide as its label, so the tabs
+									// would shift from page to page.
 									activeProps={{
 										className:
-											"font-semibold text-ink! underline decoration-2 underline-offset-8 decoration-board-dark",
+											"text-ink! underline decoration-2 underline-offset-8 decoration-board-dark",
 										"aria-current": "page",
 									}}
 								>

@@ -14,7 +14,7 @@
  */
 import { getLogger } from "@viktorbarzin/log";
 import { getRegistry } from "@viktorbarzin/metrics";
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { desc, inArray, sql } from "drizzle-orm";
 import { Counter } from "prom-client";
 import { z } from "zod";
 
@@ -160,6 +160,10 @@ export async function fetchExplorer(
 /**
  * The cached answers for `keys` at `band`, of any age, by position, each
  * with whether it was fetched within the last 30 days (`explorer.cached`).
+ * A position with no answer at `band` gets the answer of the nearest band
+ * that has one (the higher band on a tie), marked not fresh: when a
+ * Player's rating crosses a band, the build keeps its replies and Drills
+ * while it asks for the new band's answers, as for an answer past 30 days.
  */
 export async function cachedExplorerAnswers(
 	db: Db | Tx,
@@ -170,22 +174,26 @@ export async function cachedExplorerAnswers(
 	if (keys.length === 0) return {};
 	const since = new Date(now.getTime() - EXPLORER_FRESH_DAYS * DAY_MS);
 	const rows = await db
-		.select({
+		.selectDistinctOn([explorerCache.positionKey], {
 			key: explorerCache.positionKey,
+			band: explorerCache.band,
 			body: explorerCache.body,
 			fetchedAt: explorerCache.fetchedAt,
 		})
 		.from(explorerCache)
-		.where(
-			and(
-				inArray(explorerCache.positionKey, keys),
-				eq(explorerCache.band, band),
-			),
+		.where(inArray(explorerCache.positionKey, keys))
+		.orderBy(
+			explorerCache.positionKey,
+			sql`abs(${explorerCache.band} - ${band})`,
+			desc(explorerCache.band),
 		);
 	return Object.fromEntries(
 		rows.map((r) => [
 			r.key,
-			{ answer: r.body, fresh: r.fetchedAt.getTime() > since.getTime() },
+			{
+				answer: r.body,
+				fresh: r.band === band && r.fetchedAt.getTime() > since.getTime(),
+			},
 		]),
 	);
 }
@@ -247,7 +255,7 @@ export function explorerAvailable(io: ExplorerIo = liveIo()): boolean {
 	return token !== null && token !== io.gate.refusedToken;
 }
 
-/** The `explorer` job: one answer for one position and band, then the Player's build. */
+/** The `explorer` job: one answer for one position and band, then the build of every Player whose tree holds it. */
 export async function runExplorerJob(
 	deps: JobDeps,
 	data: JobPayloads["explorer"],
@@ -303,14 +311,25 @@ export async function runExplorerJob(
 				target: [explorerCache.positionKey, explorerCache.band],
 				set: { body: sql`excluded.body`, fetchedAt: sql`excluded.fetched_at` },
 			});
-		await deps.send(
-			"repertoire-build",
-			{ playerId: data.playerId, reason: "needs" },
-			{
-				singletonKey: `repertoire:${data.playerId}`,
-				startAfter: new Date(now.getTime() + BUILD_DELAY_MS),
-			},
-		);
+		// The job's singleton key has no Player, so other Players' sends for
+		// this position and band merged into it: build every Player whose
+		// tree holds the position, not only the one in the payload.
+		const rows = (await deps.db.execute(sql`
+			select player_id from repertoire_base
+			where tree -> 'nodes' ? ${data.positionKey}
+			union
+			select ${data.playerId}::varchar
+			order by player_id
+		`)) as unknown as { player_id: string }[];
+		for (const { player_id } of rows)
+			await deps.send(
+				"repertoire-build",
+				{ playerId: player_id, reason: "needs" },
+				{
+					singletonKey: `repertoire:${player_id}`,
+					startAfter: new Date(now.getTime() + BUILD_DELAY_MS),
+				},
+			);
 		return;
 	}
 	if (result.status === "refused" && result.code === 429) {

@@ -5,10 +5,16 @@
  */
 import { Chess } from "chess.js";
 import type { PositionKey } from "./repertoire-types";
+import type { Colour } from "./types";
 
 /** The start position's key. */
 export const START_KEY: PositionKey =
 	"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -";
+
+/** The side to move at `key`: its second field, "b" for Black, else White. */
+export function sideToMoveAt(key: PositionKey): Colour {
+	return key.split(" ")[1] === "b" ? "black" : "white";
+}
 
 /** A board loaded from a key or a FEN with or without its move counters. */
 function board(fenOrKey: string): Chess {

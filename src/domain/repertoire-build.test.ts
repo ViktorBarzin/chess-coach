@@ -321,20 +321,34 @@ describe("buildBase", () => {
 		});
 	});
 
-	test("003 repertoire.opponent-replies: with the explorer unavailable the tree holds the Games' replies only and asks for nothing", () => {
+	test("003 repertoire.opponent-replies: with the explorer unavailable the tree keeps the cached answers' replies, adds no new one and asks for nothing", () => {
+		const used = withEvals(US15_LINES, {
+			explorer: US15_EXPLORER,
+			repertoireEvals: US15_EVALS,
+			explorerAvailable: true,
+		}).tree;
 		const { tree, needs } = withEvals(US15_LINES, {
 			explorer: US15_EXPLORER,
 			repertoireEvals: US15_EVALS,
 			explorerAvailable: false,
 		});
 		expect(tree.explorer).toBe("unavailable");
-		expect(tree.nodes[AFTER_E4]?.replies).toEqual([
+		// A refused or missing token drops no reply the cache already gave.
+		expect(tree.nodes).toEqual(used.nodes);
+		expect(needs).toEqual([]);
+
+		// With nothing cached, only the Games' replies, and no ask.
+		const bare = withEvals(US15_LINES, {
+			repertoireEvals: US15_EVALS,
+			explorerAvailable: false,
+		});
+		expect(bare.tree.nodes[AFTER_E4]?.replies).toEqual([
 			{ uci: "e7e5", source: "games" },
 		]);
 		expect(
-			Object.values(tree.nodes).flatMap((n) => n.replies ?? []),
+			Object.values(bare.tree.nodes).flatMap((n) => n.replies ?? []),
 		).not.toContainEqual(expect.objectContaining({ source: "explorer" }));
-		expect(needs).toEqual([]);
+		expect(bare.needs).toEqual([]);
 	});
 
 	test("003 repertoire.reply-answer: needs lists the explorer answers and engine evaluations the build lacked", () => {

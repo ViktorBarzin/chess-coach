@@ -11,10 +11,11 @@ import { app } from "#/app.config";
 import { deviceId } from "#/components/device";
 import { useRealtimeOn } from "#/components/realtime-context";
 import { effectiveTrees } from "#/domain/repertoire-edits";
-import type {
-	EffectiveTree,
-	RepertoireEditEntry,
-	RepertoireEditPayload,
+import {
+	EDIT_REFUSED,
+	type EffectiveTree,
+	type RepertoireEditEntry,
+	type RepertoireEditPayload,
 } from "#/domain/repertoire-types";
 import type { Colour } from "#/domain/types";
 import { queryKeys } from "#/lib/query-keys";
@@ -32,11 +33,19 @@ export function useRepertoire() {
 		refetchInterval: realtime ? false : app.pollMs,
 	});
 	const [local, setLocal] = useState<RepertoireEditEntry[]>([]);
+	// Until reload: a later edit that saves does not hide that one failed.
+	const [failed, setFailed] = useState(false);
 
 	const submit = useMutation({
 		mutationFn: (entry: RepertoireEditEntry & { deviceId: string }) =>
 			submitRepertoireEdit({ data: entry }),
-		retry: 3,
+		// A refused edit stays refused; only a fault is worth another try.
+		retry: (count, err) => count < 3 && !err.message.includes(EDIT_REFUSED),
+		// The failed edit leaves the tree, which shows what the server keeps.
+		onError: (_err, entry) => {
+			setLocal((l) => l.filter((e) => e.id !== entry.id));
+			setFailed(true);
+		},
 		onSuccess: () =>
 			Promise.all([
 				client.invalidateQueries({ queryKey: queryKeys.repertoire }),
@@ -78,6 +87,6 @@ export function useRepertoire() {
 		trees,
 		edit,
 		saving: submit.isPending,
-		saveFailed: submit.isError,
+		saveFailed: failed,
 	};
 }

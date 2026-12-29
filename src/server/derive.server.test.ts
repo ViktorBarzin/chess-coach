@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { type ErrorRecord, onErrorRecord } from "@viktorbarzin/log";
 import { Chess } from "chess.js";
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
 
 import {
 	analysis,
@@ -11,6 +11,7 @@ import {
 	mistake,
 	moveEval,
 	positionEval,
+	repertoireBase,
 } from "#/server/db/schema.server";
 
 import { drain, gameEvals } from "../../scripts/fake-engine";
@@ -248,10 +249,49 @@ describe.skipIf(!testDatabaseUrl)("derive", () => {
 			.from(linkedAccount)
 			.where(eq(linkedAccount.playerId, p.playerId));
 		expect(account?.backfillState).toBe("done");
-		const sent: unknown[] = deps.sent.map((s) => [s.queue, s.data]);
+		// pg-boss keeps one job per singleton key, so repeated sends are one job.
+		const sent: unknown[] = [
+			...new Map(
+				deps.sent.map((s) => [
+					`${s.queue}|${JSON.stringify(s.data)}`,
+					[s.queue, s.data],
+				]),
+			).values(),
+		];
+		// The second run finds no Repertoire yet (no build ran here), so it
+		// queues the sweep's delayed build, which builds nothing once the
+		// first build has written the trees.
 		expect(sent).toEqual([
 			["focus-weekly", { playerId: p.playerId, backfillDone: true }],
 			["repertoire-build", { playerId: p.playerId, reason: "backfill" }],
+			["repertoire-build", { playerId: p.playerId, reason: "sweep" }],
+		]);
+	});
+
+	test("003 repertoire.built-after-backfill: a Backfill done before the Repertoire existed still gets its first build", async () => {
+		const done = await seedPlayer(t.db);
+		const built = await seedPlayer(t.db);
+		const running = await seedPlayer(t.db);
+		await t.db
+			.update(linkedAccount)
+			.set({ backfillState: "done" })
+			.where(inArray(linkedAccount.playerId, [done.playerId, built.playerId]));
+		await t.db
+			.update(linkedAccount)
+			.set({ backfillState: "running" })
+			.where(eq(linkedAccount.playerId, running.playerId));
+		await t.db.insert(repertoireBase).values({
+			playerId: built.playerId,
+			colour: "white",
+			tree: { nodes: {} } as never,
+			builtAt: new Date(),
+			inputsHash: "h",
+		});
+		const deps = recordingDeps(t.db);
+		await runDerive(deps);
+		const sent: unknown[] = deps.sent.map((s) => [s.queue, s.data]);
+		expect(sent).toEqual([
+			["repertoire-build", { playerId: done.playerId, reason: "sweep" }],
 		]);
 	});
 

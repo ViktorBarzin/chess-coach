@@ -367,6 +367,11 @@ export const engineJob = pgTable(
 			.on(t.kind, t.target)
 			.where(sql`${t.status} = 'queued'`),
 		index("engine_job_claim_idx").on(t.status, t.priority, t.createdAt),
+		// wakeRepertoireBuilds reads the position evaluations done since a
+		// build, every 30 s; done jobs pile up, and cleanup keeps these.
+		index("engine_job_position_done_idx")
+			.on(t.finishedAt)
+			.where(sql`${t.kind} = 'position' and ${t.status} = 'done'`),
 		check(
 			"engine_job_kind_check",
 			sql`${t.kind} in ('game', 'moves', 'position')`,

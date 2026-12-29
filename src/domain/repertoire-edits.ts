@@ -4,7 +4,12 @@
  * `(madeAt, id)` wins (004 `edits.later-wins`); `reset` clears the slot.
  */
 import { openingDrillId } from "./drill-id";
-import { childKey, fullMoveOfPly, START_KEY } from "./position-key";
+import {
+	childKey,
+	fullMoveOfPly,
+	START_KEY,
+	sideToMoveAt,
+} from "./position-key";
 import {
 	type BaseTree,
 	type EffectiveNode,
@@ -17,11 +22,6 @@ import {
 	type RepertoireEditPayload,
 } from "./repertoire-types";
 import type { Colour } from "./types";
-
-/** The side to move at `key`: its second FEN field. */
-export function sideToMove(key: PositionKey): Colour {
-	return key.split(" ")[1] === "b" ? "black" : "white";
-}
 
 /** The slot an edit writes (data-model.md, "Edit slot rules"), or null for a malformed edit. */
 function slotOf(p: RepertoireEditPayload): string | null {
@@ -99,7 +99,7 @@ export function applyEdits(
 		if (nodes[key] !== undefined) continue;
 		const b = base.nodes[key];
 		const ply = b?.ply ?? walkedPly;
-		const playerToMove = sideToMove(key) === colour;
+		const playerToMove = sideToMoveAt(key) === colour;
 		const node: EffectiveNode = {
 			reached: b?.reached ?? 0,
 			results: b ? { ...b.results } : { w: 0, d: 0, l: 0 },

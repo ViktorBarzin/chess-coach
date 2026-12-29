@@ -1,12 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { openingDrillId } from "./drill-id";
-import { childKey, START_KEY } from "./position-key";
-import {
-	applyEdits,
-	effectiveTrees,
-	openingDrills,
-	sideToMove,
-} from "./repertoire-edits";
+import { childKey, START_KEY, sideToMoveAt } from "./position-key";
+import { applyEdits, effectiveTrees, openingDrills } from "./repertoire-edits";
 import type {
 	BaseNode,
 	BaseTree,
@@ -50,7 +45,7 @@ function base(
 			node.results.w += games;
 			const uci = moves[ply];
 			if (uci === undefined) break;
-			if (sideToMove(key) === colour) {
+			if (sideToMoveAt(key) === colour) {
 				if (node.move && node.move.uci !== uci)
 					throw new Error(`two moves at ${key}`);
 				node.move = { uci, source: "most_played" };
@@ -137,7 +132,7 @@ describe("applyEdits", () => {
 		]);
 		expect(tree.nodes[at]?.move).toEqual({ uci: "f1c4", source: "edit" });
 		// The old move's subtree leaves the tree; the base does not hold the
-		// new one yet, so the line ends with "the rest arrives online".
+		// new one yet, so the line ends with "the rest of this line is being built".
 		expect(tree.nodes[keyAfter("e2e4", "e7e5", "g1f3")]).toBeUndefined();
 		expect(
 			tree.nodes[keyAfter("e2e4", "e7e5", "g1f3", "b8c6")],

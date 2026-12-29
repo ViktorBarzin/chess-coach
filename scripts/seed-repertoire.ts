@@ -6,7 +6,7 @@
  * Backfill done, and the Repertoire built with its Opening Drills.
  *
  *   DATABASE_URL=... bun run seed:repertoire
- *   DATABASE_URL=... bun run seed:repertoire -- --due <drill id> [<drill id> ...]
+ *   DATABASE_URL=... bun run seed:repertoire -- --due <drill id> [--due <drill id> ...]
  *
  * Fakes only: the build runs the app's own explorer job against an
  * in-process fake explorer (scripts/fake-explorer.ts, synthetic or saved
@@ -48,7 +48,8 @@ const DAY_MS = 86_400_000;
 const { values } = parseArgs({
 	args: Bun.argv.slice(2),
 	options: { due: { type: "string", multiple: true, default: [] } },
-	allowPositionals: true,
+	// A second id after one --due is an error, not silently dropped.
+	allowPositionals: false,
 });
 
 const url = process.env.DATABASE_URL;

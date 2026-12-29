@@ -16,6 +16,8 @@ import {
 	explorerCache,
 	linkedAccount,
 	logEntry,
+	playerGame,
+	positionEval,
 	repertoireBase,
 	repertoireEval,
 } from "#/server/db/schema.server";
@@ -36,6 +38,7 @@ import {
 import {
 	appendRepertoireEdit,
 	buildForPlayer,
+	buildWhereExplorerChanged,
 	RepertoireEditRefused,
 	repertoireData,
 	repertoireView,
@@ -186,6 +189,74 @@ describe.skipIf(!testDatabaseUrl)("repertoire.server", () => {
 		]);
 	});
 
+	test("003 repertoire.built-after-backfill: the sweep's delayed build builds only a Player who still has no Repertoire", async () => {
+		const built = await player();
+		const missing = await player();
+		await games(built, "white", E4, 3);
+		await games(missing, "white", E4, 3);
+		await build(built.playerId).run;
+
+		const sweep = recordingDeps(t.db, () => later(24 * 60));
+		await runRepertoireBuild(sweep, {
+			playerId: built.playerId,
+			reason: "sweep",
+		});
+		await runRepertoireBuild(sweep, {
+			playerId: missing.playerId,
+			reason: "sweep",
+		});
+		const bases = await t.db
+			.select({
+				playerId: repertoireBase.playerId,
+				builtAt: repertoireBase.builtAt,
+			})
+			.from(repertoireBase)
+			.where(eq(repertoireBase.colour, "white"))
+			.orderBy(asc(repertoireBase.playerId));
+		expect(bases).toEqual([
+			{ playerId: built.playerId, builtAt: NOW },
+			{ playerId: missing.playerId, builtAt: later(24 * 60) },
+		]);
+	});
+
+	test("003 US4.2: an evaluated Game of one colour leaves the other colour's tree unwritten", async () => {
+		const p = await player();
+		await games(p, "white", E4, 3);
+		await games(p, "black", D4, 3);
+		await build(p.playerId).run;
+		const seqs = async () =>
+			t.db
+				.select({ colour: repertoireBase.colour, seq: repertoireBase.seq })
+				.from(repertoireBase)
+				.where(eq(repertoireBase.playerId, p.playerId))
+				.orderBy(asc(repertoireBase.colour));
+		const before = await seqs();
+
+		const [black] = await t.db
+			.select({ gameId: playerGame.gameId })
+			.from(playerGame)
+			.where(
+				and(
+					eq(playerGame.playerId, p.playerId),
+					eq(playerGame.colour, "black"),
+				),
+			)
+			.limit(1);
+		await t.db.insert(positionEval).values(
+			D4.map((_, ply) => ({
+				gameId: black?.gameId as string,
+				ply,
+				cp: 20,
+				mate: null,
+				best: null,
+			})),
+		);
+		await build(p.playerId, later(5)).run;
+		const after = await seqs();
+		expect(after[1]).toEqual(before[1] as (typeof after)[number]);
+		expect(after[0]?.seq).not.toBe(before[0]?.seq);
+	});
+
 	test("003 US4.1 opening-drill.new-move-new-drill: when the Player switches move, the rebuild retires the old Drill with its Answers kept and adds the new one", async () => {
 		const p = await player();
 		await games(p, "white", E4, 3);
@@ -221,7 +292,7 @@ describe.skipIf(!testDatabaseUrl)("repertoire.server", () => {
 		expect(viewIds).toContain(newId);
 	});
 
-	test("003 US4.2: a rebuild with nothing new changes no row, no seq and no Drill", async () => {
+	test("003 US4.2: a rebuild with nothing new changes no tree, no seq and no Drill", async () => {
 		const p = await player();
 		await games(p, "white", E4, 3);
 		await games(p, "black", E4, 2);
@@ -238,14 +309,23 @@ describe.skipIf(!testDatabaseUrl)("repertoire.server", () => {
 		expect(before.drills.length).toBeGreaterThan(0);
 
 		const publish = spyOn(realtime, "publishInTx");
+		const week = later(7 * 24 * 60);
 		try {
-			const result = await build(p.playerId, later(7 * 24 * 60)).run;
+			const result = await build(p.playerId, week).run;
 			expect(result.changed).toBe(false);
 			expect(publish).not.toHaveBeenCalled();
 		} finally {
 			publish.mockRestore();
 		}
-		expect(await snapshot()).toEqual(before);
+		// Only built_at moves, so an engine job that finished before this
+		// build wakes no later one.
+		const after = await snapshot();
+		expect(after.bases.map((b) => b.builtAt)).toEqual([week, week]);
+		const withoutBuiltAt = (s: typeof before) => ({
+			...s,
+			bases: s.bases.map(({ builtAt: _b, ...rest }) => rest),
+		});
+		expect(withoutBuiltAt(after)).toEqual(withoutBuiltAt(before));
 	});
 
 	test("003 US3.4 edit.sticks: a rebuild from new Games keeps a replaced move and a removed reply", async () => {
@@ -376,6 +456,14 @@ describe.skipIf(!testDatabaseUrl)("repertoire.server", () => {
 				positionKey: START_KEY,
 				op: "add_reply",
 				uci: "e2e4",
+			}),
+		).rejects.toBeInstanceOf(RepertoireEditRefused);
+		// A reset names no move, but its position must still be one.
+		await expect(
+			edit(p.playerId, {
+				colour: "white",
+				positionKey: "xxxxxxxxxxxxxxxxxxxxxxxx w - -",
+				op: "reset",
 			}),
 		).rejects.toBeInstanceOf(RepertoireEditRefused);
 
@@ -524,6 +612,103 @@ describe.skipIf(!testDatabaseUrl)("repertoire.server", () => {
 				opts: { singletonKey: `explorer:${AFTER_E4}|${band}` },
 			},
 		]);
+	});
+
+	test("003 US4.2: an evaluation that finishes while the build reads wakes one rebuild, which ends the wake", async () => {
+		const p = await player();
+		await games(p, "white", E4, 3);
+		// The engine finishes a position in the tree after the build takes
+		// its time. Whether the build read it or not, its finished_at is
+		// after built_at, so the Player is woken once.
+		await t.db.insert(repertoireEval).values({
+			positionKey: AFTER_E4,
+			cp: 30,
+			mate: null,
+			best: "e7e5",
+			pv: ["e7e5"],
+			nodes: 1000,
+		});
+		await t.db.insert(engineJob).values({
+			kind: "position",
+			target: AFTER_E4,
+			playerId: p.playerId,
+			priority: 4,
+			status: "done",
+			finishedAt: later(1),
+		});
+		// The clock moves past the job while the build reads.
+		const times = [NOW, later(2)];
+		const deps = recordingDeps(t.db, () => times.shift() ?? later(2));
+		expect((await buildForPlayer(deps, p.playerId)).changed).toBe(true);
+		expect(await wakeRepertoireBuilds(recordingDeps(t.db))).toBe(1);
+		// The woken build reads the same inputs: no tree changes, but
+		// built_at moves past the job and the wake stops.
+		const again = recordingDeps(t.db, () => later(2));
+		expect((await buildForPlayer(again, p.playerId)).changed).toBe(false);
+		expect(await wakeRepertoireBuilds(recordingDeps(t.db))).toBe(0);
+	});
+
+	test("003 repertoire.opponent-replies: a refused or missing token keeps the cached explorer replies, and the jobs pod's start builds the trees whose explorer state changed", async () => {
+		process.env.LICHESS_TOKEN = "test-token";
+		const p = await player();
+		await games(p, "white", E4, 3);
+		const first = build(p.playerId);
+		await first.run;
+		const ask = first.deps.sent.find(
+			(s) =>
+				s.queue === "explorer" &&
+				(s.data as { positionKey: string }).positionKey === AFTER_E4,
+		);
+		const band = (ask?.data as { band: Band }).band;
+		await t.db.insert(explorerCache).values({
+			positionKey: AFTER_E4,
+			band,
+			body: {
+				total: 1000,
+				moves: [
+					{ uci: "e7e5", games: 600 },
+					{ uci: "c7c5", games: 400 },
+				],
+			},
+			fetchedAt: NOW,
+		});
+		await build(p.playerId, later(1)).run;
+		const replies = async () =>
+			(await whiteTree(p.playerId))?.nodes[AFTER_E4]?.replies?.map(
+				(r) => r.uci,
+			);
+		expect(await replies()).toContain("c7c5");
+		const drills = await live(p.playerId);
+
+		// Nothing to do while the trees match the explorer's state.
+		const same = recordingDeps(t.db);
+		expect(await buildWhereExplorerChanged(same, true)).toBe(0);
+
+		// The token goes away: the start builds the Player again, and the
+		// rebuild drops no reply and no Drill.
+		delete process.env.LICHESS_TOKEN;
+		const start = recordingDeps(t.db);
+		expect(await buildWhereExplorerChanged(start, false)).toBe(1);
+		expect(start.sent).toEqual([
+			{
+				queue: "repertoire-build",
+				data: { playerId: p.playerId, reason: "needs" },
+				opts: undefined,
+			},
+		]);
+		const off = build(p.playerId, later(2));
+		expect((await off.run).changed).toBe(true);
+		expect(off.deps.sent.filter((s) => s.queue === "explorer")).toEqual([]);
+		expect(await replies()).toContain("c7c5");
+		expect(await live(p.playerId)).toEqual(drills);
+		const { bases } = await repertoireData(t.db, p.playerId);
+		expect(bases.map((b) => b.explorer)).toEqual([
+			"unavailable",
+			"unavailable",
+		]);
+
+		// The token is seeded again: the start builds the Player once more.
+		expect(await buildWhereExplorerChanged(recordingDeps(t.db), true)).toBe(1);
 	});
 
 	test("003 repertoire.rating-band: the Repertoire view gives the trees, the Backfill state and the band of the Player's rating", async () => {

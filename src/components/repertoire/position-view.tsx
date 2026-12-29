@@ -96,7 +96,7 @@ export function PositionView({
 			) : null}
 			{position.pending ? (
 				<p className="text-sm text-ink-soft" data-testid="position-pending">
-					The rest of the line arrives online.
+					The rest of this line is being built.
 				</p>
 			) : null}
 			{position.playerToMove ? (

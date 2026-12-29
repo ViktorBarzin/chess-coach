@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { openingDrillId } from "./drill-id";
 import { chooseLines, judgeLineMove } from "./opening-lines";
-import { childKey, START_KEY } from "./position-key";
-import { applyEdits, openingDrills, sideToMove } from "./repertoire-edits";
+import { childKey, START_KEY, sideToMoveAt } from "./position-key";
+import { applyEdits, openingDrills } from "./repertoire-edits";
 import type {
 	BaseNode,
 	EffectiveTree,
@@ -39,7 +39,7 @@ function tree(
 			node.reached += games;
 			const uci = moves[ply];
 			if (uci === undefined) break;
-			if (sideToMove(key) === colour) {
+			if (sideToMoveAt(key) === colour) {
 				if (node.move && node.move.uci !== uci)
 					throw new Error(`two moves at ${key}`);
 				node.move = { uci, source: "most_played" };

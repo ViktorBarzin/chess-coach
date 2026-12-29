@@ -7,9 +7,10 @@ import { Chess } from "chess.js";
 import { and, eq, sql } from "drizzle-orm";
 
 import type { Band, PositionKey } from "#/domain/repertoire-types";
-import { explorerCache } from "#/server/db/schema.server";
+import { explorerCache, repertoireBase } from "#/server/db/schema.server";
 
 import {
+	cachedExplorerAnswers,
 	ExplorerGate,
 	type ExplorerIo,
 	fetchExplorer,
@@ -20,6 +21,7 @@ import {
 import {
 	openTestDb,
 	recordingDeps,
+	seedPlayer,
 	type TestDb,
 	testDatabaseUrl,
 } from "./jobs/testing.server";
@@ -238,6 +240,45 @@ describe.skipIf(!testDatabaseUrl)("the explorer job", () => {
 		expect(counterValue("200")).toBe(before + 1);
 	});
 
+	test("003 US1.5 explorer.cached: the answer builds every Player whose tree holds the position, not only the one whose send queued the job", async () => {
+		const clock = fakeClock(new Date("2026-12-01T10:00:00Z"));
+		const deps = recordingDeps(t.db, clock.now);
+		const key = freshKey();
+		const a = await seedPlayer(t.db);
+		const b = await seedPlayer(t.db);
+		const other = await seedPlayer(t.db);
+		const tree = (nodes: PositionKey[]) => ({
+			colour: "white" as const,
+			builtAt: "2026-12-01T09:00:00.000Z",
+			seq: 0,
+			explorer: "used" as const,
+			nodes: Object.fromEntries(nodes.map((k) => [k, {}])),
+		});
+		await t.db.insert(repertoireBase).values(
+			[
+				{ playerId: a.playerId, nodes: [key] },
+				{ playerId: b.playerId, nodes: [key] },
+				{ playerId: other.playerId, nodes: [freshKey()] },
+			].map((r) => ({
+				playerId: r.playerId,
+				colour: "white" as const,
+				tree: tree(r.nodes) as never,
+				builtAt: new Date("2026-12-01T09:00:00Z"),
+				inputsHash: "h",
+			})),
+		);
+
+		await runExplorerJob(
+			deps,
+			{ positionKey: key, band: BAND, playerId: a.playerId },
+			io(fakeFetch([200]).fn, clock),
+		);
+
+		expect(
+			deps.sent.map((s) => (s.data as { playerId: string }).playerId).sort(),
+		).toEqual([a.playerId, b.playerId].sort());
+	});
+
 	test("003 US1.5 explorer.cached: an answer is reused for 30 days and asked again after", async () => {
 		const start = new Date("2026-12-01T10:00:00Z");
 		const clock = fakeClock(start);
@@ -277,6 +318,23 @@ describe.skipIf(!testDatabaseUrl)("the explorer job", () => {
 			[a]: answer,
 		});
 		expect(await freshExplorerAnswers(t.db, [], BAND, now)).toEqual({});
+	});
+
+	test("003 US4.2 explorer.cached: a position with no answer at the Player's new band builds from the nearest band's answer, marked for refresh", async () => {
+		const now = new Date("2026-12-01T10:00:00Z");
+		const key = freshKey();
+		const near = { total: 10, moves: [{ uci: "e7e5", games: 10 }] };
+		const far = { total: 5, moves: [{ uci: "c7c5", games: 5 }] };
+		await t.db.insert(explorerCache).values([
+			{ positionKey: key, band: 1600, body: near, fetchedAt: now },
+			{ positionKey: key, band: 1000, body: far, fetchedAt: now },
+		]);
+		expect(await cachedExplorerAnswers(t.db, [key], 1800, now)).toEqual({
+			[key]: { answer: near, fresh: false },
+		});
+		expect(await cachedExplorerAnswers(t.db, [key], 1000, now)).toEqual({
+			[key]: { answer: far, fresh: true },
+		});
 	});
 
 	test("003 US1.5 explorer.one-at-a-time outcome.explorer-polite: a 429 pauses the explorer 60 s, doubling, re-sends the job with no second request, and is counted by status", async () => {

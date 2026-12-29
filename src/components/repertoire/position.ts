@@ -4,7 +4,7 @@
  */
 import { uciToSan } from "#/components/format";
 import { openingDrillId } from "#/domain/drill-id";
-import { childKey, START_KEY } from "#/domain/position-key";
+import { childKey, START_KEY, sideToMoveAt } from "#/domain/position-key";
 import type {
 	EffectiveNode,
 	EffectiveTree,
@@ -16,10 +16,6 @@ import type { Colour } from "#/domain/types";
 /** A position key is the first four FEN fields; the clocks make it a FEN. */
 export function fenOf(key: PositionKey): string {
 	return `${key} 0 1`;
-}
-
-export function sideOf(key: PositionKey): Colour {
-	return key.split(" ")[1] === "b" ? "black" : "white";
 }
 
 export interface MoveInfo {
@@ -49,7 +45,7 @@ export interface PositionInfo {
 	node: EffectiveNode | null;
 	move: MoveInfo | null;
 	replies: ReplyInfo[];
-	/** Below an edit the base does not hold yet: the rest arrives online. */
+	/** Below an edit the base does not hold yet: the rest of this line is being built. */
 	pending: boolean;
 }
 
@@ -62,7 +58,7 @@ export function positionInfo(
 	key: PositionKey,
 ): PositionInfo {
 	const node = tree.nodes[key] ?? null;
-	const toMove = sideOf(key);
+	const toMove = sideToMoveAt(key);
 	const move = node?.move
 		? {
 				uci: node.move.uci,
@@ -121,7 +117,7 @@ export function outline(tree: EffectiveTree): OutlineRow[] {
 		seen.add(key);
 		const node = tree.nodes[key];
 		if (!node) return;
-		const white = sideOf(key) === "white";
+		const white = sideToMoveAt(key) === "white";
 		const number = `${Math.floor(node.ply / 2) + 1}${white ? "." : "..."}`;
 		const moves = [
 			...(node.move ? [node.move.uci] : []),
@@ -133,7 +129,7 @@ export function outline(tree: EffectiveTree): OutlineRow[] {
 				key,
 				uci,
 				label: `${number} ${san(key, uci)}`,
-				by: sideOf(key) === tree.colour ? "player" : "opponent",
+				by: sideToMoveAt(key) === tree.colour ? "player" : "opponent",
 				child,
 				depth,
 			});

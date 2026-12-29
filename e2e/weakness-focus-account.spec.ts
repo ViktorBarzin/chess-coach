@@ -139,23 +139,50 @@ test("the tab bar fits a 320 px phone: every label shows whole", async ({
 }, testInfo) => {
 	const { page } = await newPlayer(browser, "narrow", app.usersGroup);
 	await page.setViewportSize({ width: 320, height: 640 });
-	await page.goto("/settings");
-	const tabs = page
-		.getByRole("navigation", { name: "Sections" })
-		.getByRole("link");
-	await expect(tabs).toHaveCount(7);
-	// A label wider than its column spills into the next tab and is cut off.
-	const clipped = await tabs.evaluateAll((links) =>
-		links
-			.filter((a) => {
-				const text = document.createRange();
-				text.selectNodeContents(a);
-				return (
-					text.getBoundingClientRect().width > a.getBoundingClientRect().width
-				);
-			})
-			.map((a) => a.textContent),
-	);
-	await page.screenshot({ path: testInfo.outputPath("tabs-320.png") });
-	expect(clipped).toEqual([]);
+	// Check with the longest label active too; each tab stays put across pages.
+	const boxes: string[] = [];
+	for (const path of ["/settings", "/repertoire"]) {
+		await page.goto(path);
+		const tabs = page
+			.getByRole("navigation", { name: "Sections" })
+			.getByRole("link");
+		await expect(tabs).toHaveCount(7);
+		// A label wider than its column spills into the next tab and is cut off.
+		const clipped = await tabs.evaluateAll((links) =>
+			links
+				.filter((a) => {
+					const text = document.createRange();
+					text.selectNodeContents(a);
+					return (
+						text.getBoundingClientRect().width > a.getBoundingClientRect().width
+					);
+				})
+				.map((a) => a.textContent),
+		);
+		// A tab that wraps onto a second row doubles the bar's height.
+		const tops = await tabs.evaluateAll((links) =>
+			links.map((a) => Math.round(a.getBoundingClientRect().top)),
+		);
+		await page.screenshot({
+			path: testInfo.outputPath(`tabs-320${path.replace("/", "-")}.png`),
+		});
+		expect(clipped).toEqual([]);
+		expect(new Set(tops).size).toBe(1);
+		// No tab runs past the screen's right edge.
+		const right = await tabs
+			.last()
+			.evaluate((a) => a.getBoundingClientRect().right);
+		expect(right).toBeLessThanOrEqual(320);
+		boxes.push(
+			JSON.stringify(
+				await tabs.evaluateAll((links) =>
+					links.map((a) => {
+						const r = a.getBoundingClientRect();
+						return [Math.round(r.left), Math.round(r.width)];
+					}),
+				),
+			),
+		);
+	}
+	expect(boxes[1]).toBe(boxes[0] as string);
 });

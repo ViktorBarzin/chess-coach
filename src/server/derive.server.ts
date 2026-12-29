@@ -3,7 +3,9 @@
  * engine's raw evaluations into Mistakes with the domain module, queues the
  * `moves` job of each Mistake position, marks Mistakes ready once every
  * legal move is evaluated, reports failed Analyses, closes finished
- * Backfills (which starts their first Repertoire build), wakes the
+ * Backfills (which starts their first Repertoire build), queues a build a
+ * day later for each Player whose Backfill is done and who still has no
+ * Repertoire, wakes the
  * Repertoire builds whose engine evaluations arrived and tells the Players'
  * open pages to refresh.
  *
@@ -84,7 +86,8 @@ export async function runDerive(deps: JobDeps): Promise<DeriveResult> {
 
 	const mistakesReady = await markReady(deps);
 	const failed = await reportFailed(db);
-	await closeBackfills(deps);
+	const closed = await closeBackfills(deps);
+	await startRepertoires(deps, closed);
 	// Engine `position` jobs done since a Player's last build wake that build.
 	await wakeRepertoireBuilds(deps);
 	return { games, mistakesReady, failed };
@@ -352,13 +355,13 @@ async function reportFailed(db: Db): Promise<number> {
  * Step (d): a Backfill is done when the import has found all its Games
  * (`backfill_total` is set) and every one of them is analysed and derived,
  * or failed. Its end fills Progress's past weeks (`progress.area-history`)
- * through `focus-weekly` and builds the first Repertoire
- * (`repertoire.built-after-backfill`) through `repertoire-build`. The jobs
- * are sent before the commit: if the commit fails, the next run sends them
- * again, and both jobs are idempotent.
+ * through `focus-weekly`, and starts the first Repertoire build
+ * (`repertoire.built-after-backfill`). The jobs are sent before the commit:
+ * if the commit fails, the next run sends them again, and both are
+ * idempotent.
  */
-async function closeBackfills(deps: JobDeps): Promise<void> {
-	await deps.db.transaction(async (tx) => {
+async function closeBackfills(deps: JobDeps): Promise<string[]> {
+	return deps.db.transaction(async (tx) => {
 		const closed = (await tx.execute(sql`
 			update linked_account a set backfill_state = 'done'
 			where a.backfill_state = 'running'
@@ -385,15 +388,54 @@ async function closeBackfills(deps: JobDeps): Promise<void> {
 				{ playerId: player_id, backfillDone: true },
 				{ singletonKey: `backfill:${player_id}` },
 			);
-			await deps.send(
-				"repertoire-build",
-				{ playerId: player_id, reason: "backfill" },
-				{ singletonKey: `repertoire:${player_id}` },
-			);
+			await deps.send("repertoire-build", {
+				playerId: player_id,
+				reason: "backfill",
+			});
 		}
-		await publish(
-			tx,
-			closed.map((c) => c.player_id),
-		);
+		const ids = closed.map((c) => c.player_id);
+		await publish(tx, ids);
+		return ids;
 	});
+}
+
+/** How long the sweep's build of a Player with no Repertoire waits before it runs. */
+const SWEEP_BUILD_DELAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Step (e): every Player whose Backfill is done and who still has no
+ * Repertoire gets a build a day from now. This covers a Backfill closed
+ * before spec 003 shipped, and a first build whose retries all failed. The
+ * job has its own singleton key, `repertoire-sweep:<playerId>`: on the
+ * stately queue a delayed job holds its key's one `created` slot until it
+ * starts, so under the build key it would drop every other build of the
+ * Player (explorer answers, engine wakes, edits) for that day. Under its
+ * own key the sweeps of that day add nothing, and a build that keeps
+ * failing runs about once a day, not every 30 s. A sweep that runs while
+ * the first build is still running queues this job too; it finds the
+ * Repertoire when it starts and builds nothing (runRepertoireBuild).
+ * `closedNow` are the Players whose Backfill this run closed: their
+ * immediate build is already queued.
+ */
+async function startRepertoires(
+	deps: JobDeps,
+	closedNow: string[],
+): Promise<void> {
+	const rows = (await deps.db.execute(sql`
+		select distinct a.player_id from linked_account a
+		where a.active and a.backfill_state = 'done'
+			and not exists (
+				select 1 from repertoire_base rb where rb.player_id = a.player_id
+			)
+		order by a.player_id
+	`)) as unknown as { player_id: string }[];
+	const startAfter = new Date(deps.now().getTime() + SWEEP_BUILD_DELAY_MS);
+	for (const { player_id } of rows) {
+		if (closedNow.includes(player_id)) continue;
+		await deps.send(
+			"repertoire-build",
+			{ playerId: player_id, reason: "sweep" },
+			{ singletonKey: `repertoire-sweep:${player_id}`, startAfter },
+		);
+	}
 }

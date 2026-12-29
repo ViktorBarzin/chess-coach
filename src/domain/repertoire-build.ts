@@ -18,7 +18,13 @@
  * it). Those only grow during the walk, so the walk runs to a fixed point
  * and the same input always gives the same tree, whatever the order.
  */
-import { childKey, fullMoveOfPly, lineKeys, START_KEY } from "./position-key";
+import {
+	childKey,
+	fullMoveOfPly,
+	lineKeys,
+	START_KEY,
+	sideToMoveAt,
+} from "./position-key";
 import { winningEdits } from "./repertoire-edits";
 import {
 	BANDS,
@@ -121,7 +127,7 @@ export function buildBase(input: BuildInput): {
 		needs.delete(key);
 		const childPly = entry.ply + 1;
 
-		if (sideOf(key) === colour) {
+		if (sideToMoveAt(key) === colour) {
 			if (fullMoveOfPly(entry.ply) <= REPERTOIRE_LAST_MOVE) {
 				const own =
 					stats.reached >= REPERTOIRE_MIN_GAMES || entry.answer !== null
@@ -164,13 +170,14 @@ export function buildBase(input: BuildInput): {
 						reach(m.child, plain(childPly));
 					}
 				}
-				if (
-					input.explorerAvailable &&
-					(stats.reached >= REPERTOIRE_MIN_GAMES || entry.edit)
-				) {
+				// A cached answer builds replies even while the explorer is off,
+				// so a refused or missing token adds no new reply but drops
+				// none either; only asking needs the explorer.
+				if (stats.reached >= REPERTOIRE_MIN_GAMES || entry.edit) {
 					const answer = input.explorer[key];
 					if (!answer) {
-						needs.set(key, { kind: "explorer", key, band: input.band });
+						if (input.explorerAvailable)
+							needs.set(key, { kind: "explorer", key, band: input.band });
 					} else if (answer.total > 0) {
 						const source =
 							stats.reached >= REPERTOIRE_MIN_GAMES
@@ -229,10 +236,6 @@ export function bandFor(rating: number): Band {
 export function explorerRatings(band: Band): Band[] {
 	const above = BANDS[BANDS.indexOf(band) + 1];
 	return above === undefined ? [band] : [band, above];
-}
-
-function sideOf(key: PositionKey): Colour {
-	return key.split(" ")[1] === "w" ? "white" : "black";
 }
 
 function compare(a: string, b: string): number {

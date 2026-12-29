@@ -12,7 +12,10 @@
  * lets running ones finish for up to 60 s, then closes everything.
  *
  * At start it queues the first lichess puzzle import when the puzzle table
- * is empty (ensurePuzzles); after that the monthly cron keeps it fresh.
+ * is empty (ensurePuzzles); after that the monthly cron keeps it fresh. It
+ * also builds every Repertoire whose tree disagrees with whether the
+ * explorer is on now (buildWhereExplorerChanged), so a lichess token
+ * seeded or removed takes effect with the restart.
  *
  * Env (env.server.ts): DATABASE_URL, DATABASE_PASSWORD_FILE, JOB_POOL_MAX,
  * METRICS_PORT, SENTRY_DSN, CHESSCOM_BASE_URL, PUZZLES_URL,
@@ -63,7 +66,10 @@ import {
 } from "#/server/jobs/worker.server";
 import { ensurePuzzles, runPuzzleImport } from "#/server/puzzles.server";
 import { logRemindersAtStart, runReminders } from "#/server/reminders.server";
-import { runRepertoireBuild } from "#/server/repertoire.server";
+import {
+	buildWhereExplorerChanged,
+	runRepertoireBuild,
+} from "#/server/repertoire.server";
 
 assertBunVersion(Bun.version);
 const service = { ...serviceInfo(), name: `${app.slug}-jobs` };
@@ -109,6 +115,7 @@ await startWorker(boss, deps, {
 	"chesscom-schedule": (d) => scheduleChecks(d),
 });
 await ensurePuzzles(deps);
+await buildWhereExplorerChanged(deps);
 logRemindersAtStart();
 
 // The engine's NOTIFY is not durable; the 30 s derive sweep covers a lost one.

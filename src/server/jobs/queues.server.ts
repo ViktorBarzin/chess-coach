@@ -32,11 +32,13 @@ export interface JobPayloads {
 	reminders: Record<string, never>;
 	/**
 	 * Build one Player's Repertoire (spec 003). No playerId: one send per
-	 * Player whose Backfill is done (the weekly run).
+	 * Player whose Backfill is done (the weekly run). `sweep` is derive's
+	 * delayed build of a Player with no Repertoire; it builds only if the
+	 * Player still has none when it runs.
 	 */
 	"repertoire-build": {
 		playerId?: string;
-		reason: "backfill" | "weekly" | "edit" | "needs";
+		reason: "backfill" | "weekly" | "edit" | "needs" | "sweep";
 	};
 	/** One lichess explorer answer, for the Player whose build needs it. */
 	explorer: { positionKey: string; band: Band; playerId: string };

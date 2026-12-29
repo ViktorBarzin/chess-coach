@@ -60,7 +60,7 @@ test("an opponent position lists its replies with their source and share", () =>
 	expect(at.replies[0]?.child).toBe(E4E5);
 });
 
-test("a position the tree does not hold yet is pending: its line arrives online", () => {
+test("a position the tree does not hold yet is pending: the rest of its line is being built", () => {
 	const below = positionInfo(
 		TREE,
 		"rnbqkbnr/pppp1ppp/8/4p3/2B1P3/8/PPPP1PPP/RNBQK1NR b KQkq -",

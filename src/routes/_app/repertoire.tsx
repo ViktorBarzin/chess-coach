@@ -3,7 +3,16 @@ import { z } from "zod";
 
 import { Page } from "#/components/app-shell";
 import { RepertoireView } from "#/components/repertoire/repertoire-view";
-import { START_KEY } from "#/domain/position-key";
+import { positionKey, START_KEY } from "#/domain/position-key";
+
+/** A key that is not a whole, canonical position key (a link cut short) is dropped, so the page opens at START_KEY instead of crashing the board. */
+function isPositionKey(key: string): boolean {
+	try {
+		return positionKey(key) === key;
+	} catch {
+		return false;
+	}
+}
 
 /**
  * The Player's Repertoire (spec 003), path /repertoire: one tree per
@@ -13,7 +22,11 @@ import { START_KEY } from "#/domain/position-key";
  */
 const search = z.object({
 	colour: z.enum(["white", "black"]).optional(),
-	key: z.string().optional(),
+	key: z
+		.string()
+		.optional()
+		.transform((key) => (key && isPositionKey(key) ? key : undefined))
+		.optional(),
 });
 
 export const Route = createFileRoute("/_app/repertoire")({

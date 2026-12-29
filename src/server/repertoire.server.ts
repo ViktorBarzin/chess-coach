@@ -7,8 +7,9 @@
  * A build reads the active Linked Account's Games with their Analysis, the
  * Repertoire evaluations and the fresh explorer answers of the positions it
  * reaches, and the Player's edits, and runs the pure builder per colour. A
- * colour whose inputs hash is unchanged is not written, so an idle weekly
- * rebuild changes no row (US4.2). What the builder lacked (`needs`) is
+ * colour whose inputs hash is unchanged keeps its tree, `seq` and Drills,
+ * so an idle weekly rebuild changes no Drill (US4.2); only its `built_at`
+ * moves, which ends the engine wake below. What the builder lacked (`needs`) is
  * queued: explorer answers on the `explorer` queue, engine evaluations as
  * `engine_job` kind `position`. Their arrival builds again: the explorer job
  * sends the build, and derive's sweep calls wakeRepertoireBuilds.
@@ -17,7 +18,7 @@ import { createHash } from "node:crypto";
 import { and, asc, eq, inArray, lte, sql } from "drizzle-orm";
 import { z } from "zod";
 
-import { childKey } from "#/domain/position-key";
+import { legalMoves, sideToMoveAt } from "#/domain/position-key";
 import { puzzleRating } from "#/domain/puzzle-rating";
 import { bandFor, buildBase } from "#/domain/repertoire-build";
 import { effectiveTrees, openingDrills } from "#/domain/repertoire-edits";
@@ -25,6 +26,7 @@ import {
 	type Band,
 	type BaseTree,
 	type BuildInput,
+	EDIT_REFUSED,
 	type ExplorerAnswer,
 	type GameLine,
 	type Need,
@@ -90,8 +92,10 @@ export const repertoireEditPayloadSchema = z
 
 /** An edit that cannot apply to its position; nothing is stored. */
 export class RepertoireEditRefused extends Error {
+	/** A refusal is an answer, not a fault: below 500, so it is not reported. */
+	readonly status = 422;
 	constructor(reason: string) {
-		super(`repertoire edit refused: ${reason}`);
+		super(`${EDIT_REFUSED}: ${reason}`);
 		this.name = "RepertoireEditRefused";
 	}
 }
@@ -102,6 +106,11 @@ export async function runRepertoireBuild(
 	data: JobPayloads["repertoire-build"],
 ): Promise<void> {
 	if (data.playerId !== undefined) {
+		if (
+			data.reason === "sweep" &&
+			(await hasRepertoire(deps.db, data.playerId))
+		)
+			return;
 		await buildForPlayer(deps, data.playerId);
 		return;
 	}
@@ -117,6 +126,16 @@ export async function runRepertoireBuild(
 		.orderBy(asc(linkedAccount.playerId));
 	for (const { playerId } of players)
 		await deps.send("repertoire-build", { playerId, reason: data.reason });
+}
+
+/** Whether the Player has a built tree of either colour. */
+async function hasRepertoire(db: Db | Tx, playerId: string): Promise<boolean> {
+	const [row] = await db
+		.select({ playerId: repertoireBase.playerId })
+		.from(repertoireBase)
+		.where(eq(repertoireBase.playerId, playerId))
+		.limit(1);
+	return row !== undefined;
 }
 
 /** The active Linked Account's username, or null. */
@@ -160,34 +179,32 @@ async function gameInputs(db: Db | Tx, playerId: string, username: string) {
 		result: outcome(r.colour === "white" ? r.whiteResult : r.blackResult),
 	}));
 
+	// Joined on player_game, not passed as ids: an account's Game count
+	// has no bound, and Postgres takes at most 65,535 bind parameters.
+	const evalRows = await db
+		.select({
+			gameId: positionEval.gameId,
+			ply: positionEval.ply,
+			cp: positionEval.cp,
+			mate: positionEval.mate,
+			best: positionEval.best,
+		})
+		.from(positionEval)
+		.innerJoin(playerGame, eq(playerGame.gameId, positionEval.gameId))
+		.where(
+			and(
+				eq(playerGame.playerId, playerId),
+				eq(playerGame.username, username),
+				lte(positionEval.ply, LAST_PLY),
+			),
+		)
+		.orderBy(asc(positionEval.gameId), asc(positionEval.ply));
 	const evals: Record<string, PlyEval[]> = {};
-	if (lines.length > 0) {
-		const evalRows = await db
-			.select({
-				gameId: positionEval.gameId,
-				ply: positionEval.ply,
-				cp: positionEval.cp,
-				mate: positionEval.mate,
-				best: positionEval.best,
-			})
-			.from(positionEval)
-			.where(
-				and(
-					inArray(
-						positionEval.gameId,
-						lines.map((l) => l.gameId),
-					),
-					lte(positionEval.ply, LAST_PLY),
-				),
-			)
-			.orderBy(asc(positionEval.gameId), asc(positionEval.ply));
-		for (const r of evalRows) {
-			const list = evals[r.gameId] ?? [];
-			evals[r.gameId] = list;
-			while (list.length < r.ply)
-				list.push({ cp: null, mate: null, best: null });
-			list[r.ply] = { cp: r.cp, mate: r.mate, best: r.best };
-		}
+	for (const r of evalRows) {
+		const list = evals[r.gameId] ?? [];
+		evals[r.gameId] = list;
+		while (list.length < r.ply) list.push({ cp: null, mate: null, best: null });
+		list[r.ply] = { cp: r.cp, mate: r.mate, best: r.best };
 	}
 	return { lines, evals };
 }
@@ -292,15 +309,14 @@ async function buildColour(
 				})
 				.from(repertoireEval)
 				.where(inArray(repertoireEval.positionKey, fresh)),
-			base.explorerAvailable
-				? cachedExplorerAnswers(db, fresh, base.band, now)
-				: ({} as Awaited<ReturnType<typeof cachedExplorerAnswers>>),
+			cachedExplorerAnswers(db, fresh, base.band, now),
 		]);
 		for (const r of evalRows)
 			repertoireEvals[r.positionKey] = { cp: r.cp, mate: r.mate, best: r.best };
-		// An answer older than 30 days still builds the tree while its
-		// refresh is queued, so its replies and their Drills do not leave
-		// the Session in between (US4.2).
+		// An answer older than 30 days, or one of another band after the
+		// Player's rating moved, still builds the tree while the answer at
+		// this band is queued, so its replies and their Drills do not
+		// leave the Session in between (US4.2).
 		for (const [k, c] of Object.entries(answers)) {
 			explorer[k] = c.answer;
 			if (!c.fresh) stale.add(k);
@@ -333,14 +349,22 @@ export async function buildForPlayer(
 	// A token lichess refused counts as none, so the tree says so.
 	const explorerOn = explorerAvailable();
 	const built: Awaited<ReturnType<typeof buildColour>>[] = [];
-	for (const colour of COLOURS)
+	for (const colour of COLOURS) {
+		const games = lines.filter((l) => l.colour === colour);
+		// Only this colour's evaluations, so a Game of the other colour
+		// leaves this colour's inputs hash, tree and Drills alone.
+		const colourEvals: Record<string, PlyEval[]> = {};
+		for (const g of games) {
+			const list = evals[g.gameId];
+			if (list) colourEvals[g.gameId] = list;
+		}
 		built.push(
 			await buildColour(
 				db,
 				{
 					colour,
-					games: lines.filter((l) => l.colour === colour),
-					evals,
+					games,
+					evals: colourEvals,
 					explorerAvailable: explorerOn,
 					edits: edits.filter((e) => e.payload.colour === colour),
 					band: band ?? bandFor(puzzleRating([])),
@@ -350,7 +374,12 @@ export async function buildForPlayer(
 				now,
 			),
 		);
+	}
 	const needs = built.flatMap((b) => b.needs);
+	// built_at is `now`, taken before the reads, so an evaluation that
+	// lands while the build reads still has a finished_at after it and
+	// wakes the Player again. An unchanged colour still moves built_at to
+	// `now`, so that wake builds once more and stops.
 
 	const changed = await db.transaction(async (tx) => {
 		await lockPlayer(tx, playerId);
@@ -364,8 +393,20 @@ export async function buildForPlayer(
 		let any = false;
 		for (const { input, tree } of built) {
 			const hash = inputsHash(input);
-			if (stored.some((s) => s.colour === input.colour && s.hash === hash))
+			if (stored.some((s) => s.colour === input.colour && s.hash === hash)) {
+				await tx
+					.update(repertoireBase)
+					.set({
+						builtAt: sql`greatest(${repertoireBase.builtAt}, ${now.toISOString()}::timestamptz)`,
+					})
+					.where(
+						and(
+							eq(repertoireBase.playerId, playerId),
+							eq(repertoireBase.colour, input.colour),
+						),
+					);
 				continue;
+			}
 			any = true;
 			await tx
 				.insert(repertoireBase)
@@ -492,9 +533,9 @@ export async function syncOpeningDrills(
  * Queue the build of every Player whose tree holds a position whose engine
  * `position` job finished since their last build. Returns how many builds
  * it queued. Positions are shared, so a job queued by one Player wakes
- * every Player whose tree reaches it. Each such evaluation is in the next
- * build's inputs (buildColour reads every position in the tree), so the
- * build writes and moves `built_at` past the job, and the wake fires once.
+ * every Player whose tree reaches it. The build that wakes moves
+ * `built_at` to its start, past the job, whether or not its tree changed,
+ * so the wake fires once per evaluation.
  */
 export async function wakeRepertoireBuilds(deps: JobDeps): Promise<number> {
 	const rows = (await deps.db.execute(sql`
@@ -510,6 +551,27 @@ export async function wakeRepertoireBuilds(deps: JobDeps): Promise<number> {
 			playerId: player_id,
 			reason: "needs",
 		});
+	return rows.length;
+}
+
+/**
+ * Build every Player whose stored tree says the explorer is used while it
+ * is off now, or the other way round. The jobs pod runs it at start: a
+ * token seeded or removed takes effect with that restart, and its inputs
+ * hash alone would wait for the weekly run. Returns the Players sent.
+ */
+export async function buildWhereExplorerChanged(
+	deps: JobDeps,
+	available = explorerAvailable(),
+): Promise<number> {
+	const was = available ? "unavailable" : "used";
+	const rows = await deps.db
+		.selectDistinct({ playerId: repertoireBase.playerId })
+		.from(repertoireBase)
+		.where(sql`${repertoireBase.tree} ->> 'explorer' = ${was}`)
+		.orderBy(asc(repertoireBase.playerId));
+	for (const { playerId } of rows)
+		await deps.send("repertoire-build", { playerId, reason: "needs" });
 	return rows.length;
 }
 
@@ -542,14 +604,15 @@ export async function repertoireData(
 
 /** Why `payload` cannot apply at its position, or null when it can. */
 function refusal(p: RepertoireEditPayload): string | null {
-	const toMove = p.positionKey.split(" ")[1] === "b" ? "black" : "white";
-	const own = toMove === p.colour;
 	let legal: boolean;
 	try {
-		legal = p.uci === undefined || childKey(p.positionKey, p.uci) !== null;
+		// Every op, a reset too, must name a real position: the log keeps it.
+		const moves = legalMoves(p.positionKey);
+		legal = p.uci === undefined || moves.includes(p.uci);
 	} catch {
 		return "not a position";
 	}
+	const own = sideToMoveAt(p.positionKey) === p.colour;
 	if (!legal) return `${p.uci} is not legal there`;
 	if (p.op === "replace" && !own) return "the opponent moves there";
 	if ((p.op === "add_reply" || p.op === "remove_reply") && own)

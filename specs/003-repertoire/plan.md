@@ -71,7 +71,7 @@ As built:
 
 ### Edits (`src/domain/repertoire-edits.ts`, pure)
 
-Edit payload: `{colour, positionKey, op: "replace" | "add_reply" | "remove_reply" | "reset", uci?}`. The slot of an edit is `(colour, positionKey, "move")` for `replace` and `reset` of a move, and `(colour, positionKey, uci)` for replies. For each slot the latest edit by `(madeAt, id)` wins (004 `edits.later-wins`); `reset` clears the slot. `applyEdits(base, edits)` returns the effective tree. Below an edited move whose subtree the base does not yet hold, the effective tree ends with a "rest of the line arrives online" mark. buildBase reads the winning edits through the same `winningEdits` function, so the builder and `applyEdits` agree on which edit holds a slot. A replacement that is not a legal move is ignored.
+Edit payload: `{colour, positionKey, op: "replace" | "add_reply" | "remove_reply" | "reset", uci?}`. The slot of an edit is `(colour, positionKey, "move")` for `replace` and `reset` of a move, and `(colour, positionKey, uci)` for replies. For each slot the latest edit by `(madeAt, id)` wins (004 `edits.later-wins`); `reset` clears the slot. `applyEdits(base, edits)` returns the effective tree. Below an edited move whose subtree the base does not yet hold, the effective tree ends with a "the rest of this line is being built" mark. buildBase reads the winning edits through the same `winningEdits` function, so the builder and `applyEdits` agree on which edit holds a slot. A replacement that is not a legal move is ignored.
 
 ### Opening Drills
 
@@ -95,7 +95,7 @@ Edit payload: `{colour, positionKey, op: "replace" | "add_reply" | "remove_reply
 
 ### Build triggers
 
-The `repertoire-build` pg-boss job, singleton per Player, runs when the Backfill ends (`repertoire.built-after-backfill`), weekly with the Focus cron, 10 s after an edit arrives, and when explorer or engine `needs` are filled. An explorer answer queues the Player's build 30 s later. derive's sweep wakes the build of every Player whose stored tree holds a position whose engine `position` job finished since that build, since positions are shared between Players.
+The `repertoire-build` pg-boss job, singleton per Player, runs when the Backfill ends (`repertoire.built-after-backfill`), weekly with the Focus cron, 10 s after an edit arrives, and when explorer or engine `needs` are filled. An explorer answer queues the Player's build 30 s later. derive's sweep wakes the build of every Player whose stored tree holds a position whose engine `position` job finished since that build, since positions are shared between Players; a partial index on `engine_job (finished_at)` for done `position` jobs keeps that 30 s query small. The sweep also queues a build a day later for each Player whose Backfill is done and who has no Repertoire yet. That job has its own singleton key, `repertoire-sweep:<playerId>`, because a delayed job holds its key's one waiting slot on a stately queue until it starts, and it builds nothing if the Player has a Repertoire by then.
 
 ## Project Structure
 

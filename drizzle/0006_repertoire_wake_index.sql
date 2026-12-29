@@ -1,0 +1,1 @@
+CREATE INDEX "engine_job_position_done_idx" ON "engine_job" USING btree ("finished_at") WHERE "engine_job"."kind" = 'position' and "engine_job"."status" = 'done';

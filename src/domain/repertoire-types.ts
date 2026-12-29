@@ -12,6 +12,8 @@ export type Band = 1000 | 1200 | 1400 | 1600 | 1800 | 2000 | 2200 | 2500;
 export const BANDS: readonly Band[] = [
 	1000, 1200, 1400, 1600, 1800, 2000, 2200, 2500,
 ];
+/** How the message of a refused edit starts; the client reads it to not retry. */
+export const EDIT_REFUSED = "repertoire edit refused";
 /** `repertoire.depth`. */
 export const REPERTOIRE_LAST_MOVE = 12;
 /** `repertoire.most-played`, `repertoire.depth`. */
@@ -81,7 +83,7 @@ export interface EffectiveNode {
 	ply: number;
 	move?: { uci: string; source: MoveSource | "edit" };
 	replies?: { uci: string; source: ReplySource | "edit"; share?: number }[];
-	/** Below an edit the base does not hold yet: "rest of the line arrives online". */
+	/** Below an edit the base does not hold yet: "the rest of this line is being built". */
 	pending?: true;
 }
 

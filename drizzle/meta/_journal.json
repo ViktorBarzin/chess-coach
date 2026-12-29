@@ -43,6 +43,13 @@
       "when": 1798499480197,
       "tag": "0005_seed_explorer_setting",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798508963057,
+      "tag": "0006_repertoire_wake_index",
+      "breakpoints": true
     }
   ]
 }

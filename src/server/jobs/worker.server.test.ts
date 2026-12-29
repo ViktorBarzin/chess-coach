@@ -1,11 +1,16 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { eq, sql } from "drizzle-orm";
 import { PgBoss } from "pg-boss";
+
+import { linkedAccount } from "#/server/db/schema.server";
+import { runDerive } from "#/server/derive.server";
 
 import type { JobPayloads } from "./queues.server";
 import { bossSender } from "./send.server";
 import {
 	openTestDb,
 	recordingDeps,
+	seedPlayer,
 	type TestDb,
 	testDatabaseUrl,
 } from "./testing.server";
@@ -67,5 +72,32 @@ describe.skipIf(!testDatabaseUrl)("jobs worker", () => {
 		expect(schedules.map((s) => [s.name, s.cron]).sort()).toEqual(
 			SCHEDULES.map((s) => [s.queue, s.cron]).sort(),
 		);
+	});
+
+	test("003 repertoire.ready-after-backfill: the sweep's delayed build blocks no other build of the Player", async () => {
+		const { playerId } = await seedPlayer(t.db);
+		await t.db
+			.update(linkedAccount)
+			.set({ backfillState: "done" })
+			.where(eq(linkedAccount.playerId, playerId));
+		const send = bossSender(boss);
+		// The derive sweep finds no Repertoire yet (the first build is still
+		// running) and queues its delayed build.
+		await runDerive({ db: t.db, now: () => new Date(), send });
+		// An explorer answer then asks for the Player's build.
+		await send(
+			"repertoire-build",
+			{ playerId, reason: "needs" },
+			{
+				singletonKey: `repertoire:${playerId}`,
+				startAfter: new Date(Date.now() + 60_000),
+			},
+		);
+		const rows = (await t.db.execute(sql`
+			select data->>'reason' as reason from pgboss.job
+			where name = 'repertoire-build' and data->>'playerId' = ${playerId}
+			order by reason
+		`)) as unknown as { reason: string }[];
+		expect(rows.map((r) => r.reason)).toEqual(["needs", "sweep"]);
 	});
 });
