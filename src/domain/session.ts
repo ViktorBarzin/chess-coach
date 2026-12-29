@@ -226,33 +226,37 @@ export function buildSession(input: SessionInput): SessionPlan {
 	}
 
 	// New Drills: those first answered today take their slots first, so the
-	// limit counts them; then the Focus first. Within each of those groups
-	// Mistake Drills (the newest Game first) and Opening Drills (the most
-	// reached position first, `opening-drill.new-limit`) take turns, a
-	// Mistake first.
+	// limit counts them. Within each of those two groups Mistake Drills (the
+	// Focus first, then the newest Game) and Opening Drills (the most reached
+	// position first, `opening-drill.new-limit`) take turns, a Mistake first.
+	// The Focus orders only the Mistake Drills: an Opening Drill never counts
+	// toward a Focus (`focus-rule.not-openings`), so ranking the groups by
+	// Focus would put every Opening Drill behind all the Focus's Mistakes.
 	const focus = input.focus;
 	const isFocus = (d: DrillInfo) => focus !== null && matchesFocus(d, focus);
-	const groups = new Map<
-		number,
-		{ mistakes: DrillInfo[]; openings: DrillInfo[] }
-	>();
-	for (const d of input.drills) {
-		if (d.kind === "puzzle" || before.has(d.id)) continue;
-		const group = (answered(d.id) ? 0 : 2) + (isFocus(d) ? 0 : 1);
-		const g = groups.get(group) ?? { mistakes: [], openings: [] };
-		(d.kind === "opening" ? g.openings : g.mistakes).push(d);
-		groups.set(group, g);
-	}
-	// The newest Game first; Drills with no Game after.
+	const groups = [true, false].map((answeredToday) => {
+		const mine = input.drills.filter(
+			(d) =>
+				d.kind !== "puzzle" &&
+				!before.has(d.id) &&
+				answered(d.id) === answeredToday,
+		);
+		return {
+			mistakes: mine.filter((d) => d.kind === "mistake"),
+			openings: mine.filter((d) => d.kind === "opening"),
+		};
+	});
+	// The Focus first, then the newest Game; Drills with no Game after.
 	const age = (d: DrillInfo) =>
 		d.gameEndTime === null ? Infinity : -Date.parse(d.gameEndTime);
 	const fresh: DrillInfo[] = [];
-	for (const group of [...groups.keys()].sort((a, b) => a - b)) {
-		const { mistakes, openings } = groups.get(group) as {
-			mistakes: DrillInfo[];
-			openings: DrillInfo[];
-		};
-		mistakes.sort((x, y) => age(x) - age(y) || compareIds(x.id, y.id));
+	for (const { mistakes, openings } of groups) {
+		mistakes.sort(
+			(x, y) =>
+				Number(isFocus(y)) - Number(isFocus(x)) ||
+				age(x) - age(y) ||
+				compareIds(x.id, y.id),
+		);
 		openings.sort(
 			(x, y) => (y.reached ?? 0) - (x.reached ?? 0) || compareIds(x.id, y.id),
 		);

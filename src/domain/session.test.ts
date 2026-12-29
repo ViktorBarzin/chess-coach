@@ -294,7 +294,8 @@ describe("buildSession", () => {
 		]);
 		// Past the limit no Opening Drill joins as an extra.
 		expect(ids(plan)).not.toContain("o:white:ka w KQkq -:e2e4");
-		// The Focus still comes first, and an Opening Drill answered today keeps its slot.
+		// The Focus orders the Mistake Drills, an Opening Drill answered today
+		// keeps its slot, and Opening Drills still take turns with the Mistakes.
 		const focused = buildSession(
 			input({
 				drills: [
@@ -310,7 +311,7 @@ describe("buildSession", () => {
 		expect(byReason(focused, "new")).toEqual([
 			"o:white:ka w KQkq -:e2e4",
 			"m:tt:20",
-			"m:new:20",
+			"o:white:kb w KQkq -:e2e4",
 		]);
 		// A game-phase Focus "opening" does not pull Opening Drills ahead.
 		const phased = buildSession(
@@ -326,6 +327,49 @@ describe("buildSession", () => {
 		expect(byReason(phased, "new")).toEqual([
 			"m:op:20",
 			"o:white:kb w KQkq -:e2e4",
+		]);
+	});
+
+	test("003 opening-drill.new-limit: a Focus with more new Mistake Drills than the limit still takes turns with Opening Drills", () => {
+		// Shaped like the live Player on 2026-12-29: Focus Missed Wins with
+		// hundreds of new Focus Mistake Drills, one Mistake answered the day
+		// before, and new Opening Drills that never count toward a Focus.
+		const focusMistakes = Array.from({ length: 30 }, (_, i) =>
+			mistake(`mw${i}`, { area: "missed_wins", endDay: 1 + i }),
+		);
+		const others = Array.from({ length: 30 }, (_, i) =>
+			mistake(`mg${i}`, { area: "middlegame", endDay: 1 + i }),
+		);
+		const openings = [5, 40, 12].map(
+			(reached, i): DrillInfo => ({
+				id: `o:black:k${i} b - -:e7e5`,
+				kind: "opening",
+				area: null,
+				phase: null,
+				addedAt: at(2 * 3_600_000),
+				gameEndTime: null,
+				costSeconds: 10,
+				reached,
+			}),
+		);
+		const plan = buildSession(
+			input({
+				drills: [...focusMistakes, ...others, ...openings],
+				focus: "missed_wins",
+				answers: [answer("m:mw29:20", at(-3_600_000), "again")],
+			}),
+		);
+		expect(byReason(plan, "new")).toEqual([
+			"m:mw0:20",
+			"o:black:k1 b - -:e7e5",
+			"m:mw1:20",
+			"o:black:k2 b - -:e7e5",
+			"m:mw2:20",
+			"o:black:k0 b - -:e7e5",
+			"m:mw3:20",
+			"m:mw4:20",
+			"m:mw5:20",
+			"m:mw6:20",
 		]);
 	});
 
