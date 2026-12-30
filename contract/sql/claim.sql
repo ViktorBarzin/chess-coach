@@ -1,5 +1,6 @@
 -- Claim the next engine job of one priority class.
--- $1: the class, the lowest priority (0 to 5) with queued work.
+-- $1: the class queue.next_class picks: the lowest priority (0 to 5) with
+-- queued work, skipping class 0 while a priority-0 job runs (docs/adr/0005).
 -- Classes 0, 1 and 4: oldest job first. Classes 2 and 5 take Player turns.
 -- Class 2, the Backfill: the Player whose
 -- active linked_account.engine_turn_at is oldest (never served first), then

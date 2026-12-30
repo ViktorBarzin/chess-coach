@@ -17,7 +17,7 @@ Priorities: 0 new Game of an active Player, 1 `moves` job of a priority-0 Game a
 
 ## Claim
 
-`sql/claim.sql`, with `$1` the lowest priority class that has queued work:
+`sql/claim.sql`, with `$1` the class `next_class` in `engine/chess_coach_engine/queue.py` picks: the lowest priority class that has queued work, except that class 0 is skipped while a priority-0 job is running, so new Games are searched one at a time, each on `engine.deep_threads` (docs/adr/0005). The worker's claims run one at a time per process; a second worker process would not keep that rule.
 
 - Classes 0, 1 and 4 take the oldest job first.
 - Class 2 takes the Player whose active `linked_account.engine_turn_at` is oldest, a Player never served first, then that Player's `moves` jobs before their `game` jobs (`queue.mistakes-before-next-game`), each by `game.end_time DESC` (`backfill.newest-first`). Each claimed job, a Game or a Mistake check, is one turn. The same statement sets `engine_turn_at = now()` for that Player (`queue.round-robin`). A job with a null `player_id` has no turn and comes after every Player's jobs of its class: deleting an account first passes each of its jobs to another Player who holds the Game, so only jobs nobody holds are left null.
