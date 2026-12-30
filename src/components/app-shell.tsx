@@ -20,7 +20,7 @@ import { MeContext } from "./shell/me";
 import { PanelSkeleton } from "./shell/skeletons";
 import { TabBar } from "./shell/tab-bar";
 import { openPopup, signInWithPopup } from "./sign-in";
-import { SyncStatusText } from "./sync-status";
+import { SyncStatusText, UpdateNow } from "./sync-status";
 import { useMe } from "./use-coach";
 
 export type { ShellMode } from "./replica";
@@ -71,7 +71,7 @@ export function AppShell({
 					className="mx-auto grid h-dvh w-full max-w-xl grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden"
 					data-testid="app-shell"
 				>
-					<header className="pt-safe border-b border-rule/60 px-4">
+					<header className="pt-safe relative border-b border-rule/60 px-4">
 						{/* One line of fixed height that never wraps, so a longer
 						    sync status cannot push the page down (002 layout.no-shift). */}
 						<div className="flex h-11 flex-nowrap items-center gap-x-3 text-xs whitespace-nowrap">
@@ -140,6 +140,7 @@ function SyncStatusLine({ mode }: { mode: ShellMode }) {
 	const [signIn, setSignIn] = useState<
 		"idle" | "waiting" | "abandoned" | "offline"
 	>("idle");
+	const [open, setOpen] = useState(false);
 	const signedOut = mode === "signed_out" || status.state === "signed_out";
 
 	async function startSignIn() {
@@ -166,11 +167,38 @@ function SyncStatusLine({ mode }: { mode: ShellMode }) {
 		}
 	}
 
+	const feedback =
+		signIn === "waiting" ? (
+			<output>Finish signing in in the window that opened.</output>
+		) : signIn === "abandoned" ? (
+			<output>Sign-in did not finish.</output>
+		) : signIn === "offline" ? (
+			<NeedsConnectionNote what="signing in" />
+		) : null;
+
+	// The header is one line, so the status is cut short there; a tap opens
+	// it in full over the page, nothing below it moves (002 layout.no-shift).
+	// Its actions stay outside the cut-short text so they are always on
+	// screen (002 layout.actions-reachable).
 	return (
 		<>
-			<span className="min-w-0 truncate">
-				<SyncStatusText status={status} />
-			</span>
+			<button
+				type="button"
+				aria-expanded={open}
+				data-testid="sync-details"
+				onClick={() => setOpen(!open)}
+				className={
+					open
+						? "absolute inset-x-0 top-full z-20 border-b border-rule bg-paper px-4 py-3 text-left whitespace-normal shadow-xs"
+						: "-my-1 min-h-11 min-w-11 flex-1 text-left"
+				}
+			>
+				<span className={open ? "block" : "block truncate [&_output]:inline"}>
+					<SyncStatusText status={status} update={null} />
+					{feedback ? <> {feedback}</> : null}
+				</span>
+			</button>
+			{status.state === "upgrade" ? <UpdateNow /> : null}
 			{signedOut ? (
 				<button
 					type="button"
@@ -181,17 +209,6 @@ function SyncStatusLine({ mode }: { mode: ShellMode }) {
 				>
 					Sign in to sync
 				</button>
-			) : null}
-			{signIn === "waiting" ? (
-				<output className="min-w-0 truncate">
-					Finish signing in in the window that opened.
-				</output>
-			) : signIn === "abandoned" ? (
-				<output className="min-w-0 truncate">Sign-in did not finish.</output>
-			) : signIn === "offline" ? (
-				<span className="min-w-0 truncate">
-					<NeedsConnectionNote what="signing in" />
-				</span>
 			) : null}
 		</>
 	);

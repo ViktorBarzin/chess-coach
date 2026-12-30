@@ -5,9 +5,12 @@
 # woodpecker-agent SA is cluster-admin; no kubeconfig needed.
 #
 # The init container `migrate` runs the Drizzle migrations from the same
-# image, so it moves with the app container. The jobs Deployment (same image)
-# and the engine Deployment (image chess-coach-engine, same tag) roll only
-# after the web app, so the schema they read is in place.
+# image, so it moves with the app container. The engine Deployment (image
+# chess-coach-engine, same tag) and then the jobs Deployment (same image) roll
+# only after the web app, so the schema they read is in place. The engine
+# rolls before jobs: the jobs pod's derive queues new job kinds, and an old
+# engine fails a kind it does not know for good (queue.fail), so a new kind
+# must have a worker that handles it before anything queues it.
 #
 # `rollout status` waits up to each Deployment's own progressDeadlineSeconds
 # (600 s by default) and fails when Kubernetes marks the rollout stuck. A
@@ -32,7 +35,7 @@ steps:
       - |
         kubectl -n chess-coach set image deployment/chess-coach migrate=ghcr.io/viktorbarzin/chess-coach:${IMAGE_TAG} chess-coach=ghcr.io/viktorbarzin/chess-coach:${IMAGE_TAG}
         kubectl -n chess-coach rollout status deployment/chess-coach
-        kubectl -n chess-coach set image deployment/chess-coach-jobs jobs=ghcr.io/viktorbarzin/chess-coach:${IMAGE_TAG}
-        kubectl -n chess-coach rollout status deployment/chess-coach-jobs
         kubectl -n chess-coach set image deployment/chess-coach-engine engine=ghcr.io/viktorbarzin/chess-coach-engine:${IMAGE_TAG}
         kubectl -n chess-coach rollout status deployment/chess-coach-engine
+        kubectl -n chess-coach set image deployment/chess-coach-jobs jobs=ghcr.io/viktorbarzin/chess-coach:${IMAGE_TAG}
+        kubectl -n chess-coach rollout status deployment/chess-coach-jobs

@@ -18,8 +18,11 @@ export function SyncStatusText({
 	update = { waiting: updateWaiting, apply: applyUpdate },
 }: {
 	status: SyncStatus;
-	/** The app worker's update, from src/client/pwa.ts. */
-	update?: UpdateControl;
+	/**
+	 * The app worker's update, from src/client/pwa.ts; `null` leaves the
+	 * Update now button out, for a caller that places `UpdateNow` itself.
+	 */
+	update?: UpdateControl | null;
 }) {
 	return (
 		<span
@@ -37,7 +40,7 @@ export function SyncStatusText({
 					</span>
 				</>
 			) : null}
-			{status.state === "upgrade" ? <UpdateNow {...update} /> : null}
+			{status.state === "upgrade" && update ? <UpdateNow {...update} /> : null}
 			{status.rejected > 0 ? (
 				<>
 					{", "}
@@ -62,7 +65,10 @@ interface UpdateControl {
 	apply: () => Promise<void>;
 }
 
-function UpdateNow({ waiting, apply }: UpdateControl) {
+export function UpdateNow({
+	waiting = updateWaiting,
+	apply = applyUpdate,
+}: Partial<UpdateControl>) {
 	const [ready, setReady] = useState(false);
 	useEffect(() => {
 		let live = true;
@@ -79,7 +85,7 @@ function UpdateNow({ waiting, apply }: UpdateControl) {
 			{" "}
 			<button
 				type="button"
-				className="font-medium underline underline-offset-4"
+				className="-my-1 min-h-11 shrink-0 font-medium underline underline-offset-4"
 				data-testid="sync-update"
 				onClick={() => void apply()}
 			>

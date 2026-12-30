@@ -143,6 +143,11 @@ interface LineRun {
 	id: number;
 }
 
+/** An item answered on a plan's day: `day/keyId`. */
+function answeredId(day: string, key: ItemKey): string {
+	return `${day}/${keyId(key)}`;
+}
+
 export function useTrainingSession() {
 	const me = useCurrentMe();
 	const training = useTraining();
@@ -161,18 +166,29 @@ export function useTrainingSession() {
 	 * `keyId`. They are not offered again until the page is opened anew.
 	 */
 	const [skipped, setSkipped] = useState<ReadonlySet<string>>(() => new Set());
-	/** Items answered in this tab, by `keyId`. */
+	/**
+	 * Items answered in this tab, by `answeredId`: keyed by the plan's day
+	 * too, so an item due again on a later day is open again even when the
+	 * tab stayed open overnight.
+	 */
 	const answeredHere = useRef(new Set<string>());
 	/**
-	 * Items not to pick next: skipped on this visit, or answered in this tab
-	 * while the plan has not counted that Answer yet (it is saved to the
-	 * device first), so a quick Next never shows the same item again.
+	 * Items not to pick next on `day`: skipped on this visit, or answered in
+	 * this tab while the plan has not counted that Answer yet (it is saved to
+	 * the device first), so a quick Next never shows the same item again.
 	 */
 	const closed = useCallback(
-		(skippedNow: ReadonlySet<string>): ReadonlySet<string> =>
-			new Set([...skippedNow, ...answeredHere.current]),
+		(skippedNow: ReadonlySet<string>, day: string): ReadonlySet<string> => {
+			const ids = new Set(skippedNow);
+			const prefix = `${day}/`;
+			for (const id of answeredHere.current)
+				if (id.startsWith(prefix)) ids.add(id.slice(prefix.length));
+			return ids;
+		},
 		[],
 	);
+	/** The newest plan's day, read when an Answer is given. */
+	const planDay = useRef<string | null>(null);
 	const currentRef = useRef(current);
 	currentRef.current = current;
 	const [run, setRun] = useState<LineRun | null>(null);
@@ -184,6 +200,7 @@ export function useTrainingSession() {
 			plan(view, me.playerId, view.answers, more, previous, currentRef.current),
 		);
 	}, [view, more, me.playerId]);
+	planDay.current = sessionPlan?.day ?? null;
 
 	// A new board starts with no save shown.
 	const currentId = current ? keyId(current) : null;
@@ -196,7 +213,11 @@ export function useTrainingSession() {
 	// and never taken off the board (`session.changes-between-drills`).
 	useEffect(() => {
 		if (!playing || !sessionPlan || run || current !== null) return;
-		const first = nextOpen(sessionPlan.items, null, closed(skipped));
+		const first = nextOpen(
+			sessionPlan.items,
+			null,
+			closed(skipped, sessionPlan.day),
+		);
 		if (first) setCurrent(first);
 	}, [playing, sessionPlan, current, skipped, run, closed]);
 
@@ -219,7 +240,13 @@ export function useTrainingSession() {
 		if (uncovered.length > 0) setSkipped(nextSkipped);
 		const first = lines[0];
 		if (!first) {
-			setCurrent(nextOpen(sessionPlan.items, current, closed(nextSkipped)));
+			setCurrent(
+				nextOpen(
+					sessionPlan.items,
+					current,
+					closed(nextSkipped, sessionPlan.day),
+				),
+			);
 			return;
 		}
 		runs.current += 1;
@@ -278,7 +305,8 @@ export function useTrainingSession() {
 
 	const onAnswer = useCallback(
 		(key: ItemKey, answer: AnswerPayload) => {
-			answeredHere.current.add(keyId(key));
+			if (planDay.current !== null)
+				answeredHere.current.add(answeredId(planDay.current, key));
 			// The entry's own id is made by append; this one tells the saves apart.
 			const attempt = crypto.randomUUID();
 			setSave({ attempt, state: "saving" });
@@ -327,12 +355,16 @@ export function useTrainingSession() {
 			return;
 		}
 		setRun(null);
-		setCurrent((key) => nextOpen(sessionPlan.items, key, closed(skipped)));
+		setCurrent((key) =>
+			nextOpen(sessionPlan.items, key, closed(skipped, sessionPlan.day)),
+		);
 	}, [run, sessionPlan, skipped, closed]);
 
 	const onNext = useCallback(() => {
 		setCurrent((key) =>
-			sessionPlan ? nextOpen(sessionPlan.items, key, closed(skipped)) : null,
+			sessionPlan
+				? nextOpen(sessionPlan.items, key, closed(skipped, sessionPlan.day))
+				: null,
 		);
 	}, [sessionPlan, skipped, closed]);
 
@@ -342,7 +374,9 @@ export function useTrainingSession() {
 			const next = new Set(skipped).add(keyId(key));
 			setSkipped(next);
 			setCurrent(
-				sessionPlan ? nextOpen(sessionPlan.items, key, closed(next)) : null,
+				sessionPlan
+					? nextOpen(sessionPlan.items, key, closed(next, sessionPlan.day))
+					: null,
 			);
 		},
 		[sessionPlan, skipped, closed],
@@ -377,7 +411,7 @@ export function useTrainingSession() {
 	const displayPlan = heldPlan && {
 		...heldPlan,
 		items: heldPlan.items.map((i) =>
-			!i.answered && answeredHere.current.has(keyId(i))
+			!i.answered && answeredHere.current.has(answeredId(heldPlan.day, i))
 				? { ...i, answered: true }
 				: i,
 		),

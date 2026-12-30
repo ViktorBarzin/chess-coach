@@ -13,8 +13,10 @@
  *
  * One Answer per showing (`answer.one-per-showing`), saved as soon as its
  * grade is final (`answer.when-final`): at a first-move wrong Try, Show
- * answer or clock zero; at the first slip at a later Combination move when
- * no play-out follows; else when the Drill ends, or after the play-out. A
+ * answer or clock zero; at the first wrong first Try, Show answer or clock
+ * zero at a later Combination move when no play-out follows (a Hint there
+ * keeps the Drill Solved, so it does not make the grade final); else when
+ * the Drill ends, or after the play-out. A
  * showing left before that writes nothing. The Drill ends in its Review and
  * stays on the board until the Player taps Next.
  */
@@ -159,7 +161,11 @@ interface Combo {
 	everOffLine: boolean;
 	/** The Combination went past its first move. */
 	started: boolean;
-	/** The first outcome at each later move number (`combo.reset`). */
+	/**
+	 * The first outcome at each later move number (`combo.reset`). A Hint
+	 * comes before the move's first Try, so a wrong first Try or Show answer
+	 * after it replaces it.
+	 */
 	outcomes: Map<number, Outcome>;
 	/** The stored position of the move to find, while on the line. */
 	position: Extract<ComboPosition, { on: "line" }> | null;
@@ -731,17 +737,20 @@ export class DrillRun {
 	}
 
 	/**
-	 * The first outcome at this later move (`combo.grade`). The first slip
-	 * makes the grade final when no play-out can follow (`answer.when-final`).
+	 * The first outcome at this later move (`combo.grade`). A wrong first
+	 * Try, Show answer or the clock after a Hint at the same move still
+	 * counts, since the Hint was no Try. Such a slip leaves the Drill not
+	 * Solved, which makes the grade final when no play-out can follow
+	 * (`answer.when-final`); a Hint keeps it Solved, so the Answer waits.
 	 */
 	private slip(kind: ComboSlip) {
 		const combo = this.combo;
 		if (!combo) return;
 		const move = this.step + 1;
-		if (combo.outcomes.has(move)) return;
-		const firstSlip = this.comboAttempt()?.slip === null;
+		const had = combo.outcomes.get(move);
+		if (had !== undefined && !(had === "hint" && kind !== "hint")) return;
 		combo.outcomes.set(move, kind);
-		if (firstSlip && this.playoutWin === null) this.save();
+		if (kind !== "hint" && this.playoutWin === null) this.save();
 	}
 
 	/** "Bg6 works. White replied b4.": the last two half-moves in SAN. */
@@ -763,15 +772,15 @@ export class DrillRun {
 	private comboAttempt(): ComboAttempt | null {
 		const combo = this.combo;
 		if (!combo?.started || this.drill.kind !== "mistake") return null;
+		// slipAt is the first later move with a slip; slip is the first one
+		// that leaves the Drill not Solved, else "hint" (`combo.grade`).
 		let slipAt: 2 | 3 | null = null;
 		let slip: ComboSlip | null = null;
 		for (const move of [2, 3] as const) {
 			const outcome = combo.outcomes.get(move);
-			if (outcome !== undefined && outcome !== "right") {
-				slipAt = move;
-				slip = outcome;
-				break;
-			}
+			if (outcome === undefined || outcome === "right") continue;
+			slipAt ??= move;
+			if (slip === null || slip === "hint") slip = outcome;
 		}
 		const reached = this.reached + 1;
 		const expected = combo.everOffLine

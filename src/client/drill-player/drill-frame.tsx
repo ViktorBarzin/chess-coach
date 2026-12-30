@@ -61,7 +61,7 @@ export interface FrameView {
 	aside?: ReactNode;
 	/** Under the board: the move count, or the Game's move in the Review. */
 	track?: ReactNode;
-	/** The status line, two lines high even when empty (`layout.no-shift`). */
+	/** The status line, two lines high even when empty (`layout.no-shift`); in the Review, as high as its lines. */
 	status?: ReactNode;
 	/** The Review's move list, step row and Next, in place of `extra`, `row` and `below`. */
 	review?: ReactNode;
@@ -124,18 +124,29 @@ export function DrillFrame({
 					) : null}
 				</div>
 			</div>
-			<div className="flex shrink-0 flex-col gap-1.5 pt-2">
+			{/* A fixed height, so nothing in it moves the board. */}
+			<div className="flex h-[16.75rem] shrink-0 flex-col gap-1.5 pt-2">
 				<div className="flex h-5 min-w-0 items-center justify-center gap-2 text-sm text-ink-soft">
 					{view.track}
 				</div>
+				{/*
+				 * In play the status line is two lines high, so a change of
+				 * status never moves the row. The Review's reasons can run longer
+				 * (the clock, the verdict's reason, the best move, an engine
+				 * failure): there it takes the lines it needs from the move list,
+				 * which scrolls inside itself, and Next stays at the bottom.
+				 */}
 				<div
-					className="line-clamp-2 h-10 overflow-hidden text-center text-sm leading-5"
+					className={cn(
+						"shrink-0 text-center text-sm leading-5",
+						view.review ? "min-h-10" : "line-clamp-2 h-10 overflow-hidden",
+					)}
 					data-testid="drill-status"
 				>
 					{view.status}
 				</div>
 				{/* The Review's list, step row and Next, or the same height of play rows. */}
-				<div className="h-[11.75rem]">
+				<div className={view.review ? "min-h-0 flex-1" : "h-[11.75rem]"}>
 					{view.review ?? (
 						<div className="flex h-full flex-col gap-2">
 							<div className="flex h-20 items-end justify-center text-sm">

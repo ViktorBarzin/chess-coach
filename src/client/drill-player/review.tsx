@@ -132,8 +132,8 @@ const STEP =
 
 /**
  * The Review's controls (`review.move-list`, `review.step`,
- * `review.replay`, `review.next`): a move list of fixed height that
- * scrolls inside itself, one row of Back, Replay and Forward, and Next,
+ * `review.replay`, `review.next`): a move list that fills the height left
+ * and scrolls inside itself, one row of Back, Replay and Forward, and Next,
  * which is always there.
  */
 export function ReviewControls(props: {
@@ -156,9 +156,16 @@ export function ReviewControls(props: {
 	useEffect(() => {
 		const current = list.current?.querySelector(`[data-index="${at}"]`);
 		// Keeps the move on the board in view inside the list, never the page.
-		if (current instanceof HTMLElement && list.current)
-			list.current.scrollTop =
-				current.offsetTop - list.current.clientHeight / 2;
+		// Measured against the list itself: offsetTop would count from the
+		// nearest positioned ancestor, which is the page's <main>.
+		const box = list.current;
+		if (current instanceof HTMLElement && box) {
+			const top =
+				current.getBoundingClientRect().top -
+				box.getBoundingClientRect().top +
+				box.scrollTop;
+			box.scrollTop = top - box.clientHeight / 2;
+		}
 	}, [at]);
 
 	const chip = (san: string, i: number) => {
@@ -201,12 +208,13 @@ export function ReviewControls(props: {
 	};
 
 	return (
-		<div className={`flex flex-col gap-2 ${props.className ?? ""}`}>
+		<div className={`flex h-full flex-col gap-2 ${props.className ?? ""}`}>
 			<ol
 				ref={list}
 				data-testid="review-moves"
 				aria-label="Moves"
-				className="flex h-20 flex-wrap content-start items-center overflow-y-auto"
+				// 5rem, less what the status line's extra lines take (drill-frame).
+				className="flex min-h-0 flex-1 flex-wrap content-start items-center overflow-y-auto"
 			>
 				{sans.map(chip)}
 				{line.continuation === "pending" ? (

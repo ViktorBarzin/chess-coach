@@ -1279,13 +1279,8 @@ describe("Combination", () => {
 		expect(board()).toHaveAttribute("data-hint-to", "");
 		fireEvent.click(screen.getByTestId("drill-hint"));
 		expect(board()).toHaveAttribute("data-hint-to", "b5");
-		expect(answers).toEqual([
-			expect.objectContaining({
-				solved: true,
-				grade: "hard",
-				combo: { asked: 3, slipAt: 2, slip: "hint", offLine: false },
-			}),
-		]);
+		// A Hint keeps the Drill Solved, so the grade is not final yet.
+		expect(answers).toHaveLength(0);
 		fireEvent.click(screen.getByTestId("drill-reset"));
 		expect(board()).toHaveAttribute("data-fen", OPEN);
 		expect(board()).toHaveAttribute("data-hint-from", "");
@@ -1296,12 +1291,57 @@ describe("Combination", () => {
 		tap("f1b5");
 		advance(PUZZLE_REPLY_MS);
 		tap("b5a4");
-		expect(answers).toHaveLength(1);
+		expect(answers).toEqual([
+			expect.objectContaining({
+				solved: true,
+				grade: "hard",
+				combo: { asked: 3, slipAt: 2, slip: "hint", offLine: false },
+			}),
+		]);
 		expect(screen.getByTestId("drill-verdict")).toHaveTextContent("Solved");
 		expect(screen.getByTestId("drill-grade")).toHaveAttribute(
 			"data-grade",
 			"hard",
 		);
+	});
+
+	test("002 US6.7 combo.grade: a Hint at move 2, then a wrong first Try at move 3, is Hard and not Solved, saved at the wrong Try", () => {
+		const { answers } = setup(combo());
+		toMove2();
+		fireEvent.click(screen.getByTestId("drill-hint"));
+		tap("f1b5");
+		advance(PUZZLE_REPLY_MS);
+		expect(answers).toHaveLength(0);
+		tap("b5c4");
+		expect(answers).toEqual([
+			expect.objectContaining({
+				solved: false,
+				grade: "hard",
+				combo: { asked: 3, slipAt: 2, slip: "wrong", offLine: false },
+			}),
+		]);
+		advance(TAKE_BACK_MS);
+		tap("b5a4");
+		expect(answers).toHaveLength(1);
+		expect(screen.getByTestId("drill-verdict")).toHaveTextContent("Not solved");
+	});
+
+	test("002 US6.7 combo.grade: a Hint, then Show answer at the same move, is Hard and not Solved", () => {
+		const { answers } = setup(combo());
+		toMove2();
+		fireEvent.click(screen.getByTestId("drill-hint"));
+		fireEvent.click(screen.getByTestId("drill-show-answer"));
+		expect(answers).toEqual([
+			expect.objectContaining({
+				solved: false,
+				grade: "hard",
+				combo: { asked: 3, slipAt: 2, slip: "shown", offLine: false },
+			}),
+		]);
+		advance(PUZZLE_REPLY_MS);
+		tap("b5a4");
+		expect(answers).toHaveLength(1);
+		expect(screen.getByTestId("drill-verdict")).toHaveTextContent("Not solved");
 	});
 
 	test("002 US6.8 combo.checks-pending: with no Combination checks yet, Solving the first move ends the Drill", () => {

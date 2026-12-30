@@ -9,6 +9,7 @@ import {
 	collectErrors,
 	combinationOf,
 	currentDrill,
+	endDrill,
 	lineMoveNow,
 	type MistakeRow,
 	mistakeOf,
@@ -209,6 +210,39 @@ test("002 US6.7 combo.hint combo.verdict: a Hint at a later move marks the piece
 		grade: "hard",
 		combo: { asked: 3, slipAt: 3, slip: "hint", offLine: false },
 	});
+	expect(o.errors).toEqual([]);
+});
+
+test("002 review.best-named layout.no-scroll: a right first move that is not the best, then Show answer twice, names the best move inside the status line, with the Hard reason, and Next on screen", async ({
+	browser,
+}) => {
+	test.setTimeout(240_000);
+	const o = await comboOnBoard(browser, "combobest");
+	const { page } = o;
+	await playerTurn(page);
+	await expect(page.getByTestId("drill-show-answer")).toBeEnabled();
+	// Qc1 mates in 6: right, but not Qb1, so the Drill goes on off the line.
+	await playMove(page, "h1c1");
+	await endDrill(page);
+	await expect(page.getByTestId("drill-verdict-reason")).toHaveText(
+		COMBO_HARD_REASON,
+	);
+	await expect(page.getByTestId("drill-best-named")).toHaveAttribute(
+		"data-uci",
+		COMBO_FIXTURE.first,
+	);
+	// toBeVisible passes on text a clipped box hides: check the boxes.
+	const status = page.getByTestId("drill-status");
+	const best = await page.getByTestId("drill-best-named").boundingBox();
+	const box = await status.boundingBox();
+	if (!best || !box) throw new Error("not on screen");
+	expect(best.y).toBeGreaterThanOrEqual(box.y - 1);
+	expect(best.y + best.height).toBeLessThanOrEqual(box.y + box.height + 1);
+	expect(await status.evaluate((e) => e.scrollHeight <= e.clientHeight)).toBe(
+		true,
+	);
+	await expect(page.getByTestId("drill-next")).toBeInViewport({ ratio: 1 });
+	await expect(page.getByTestId("review-back")).toBeInViewport({ ratio: 1 });
 	expect(o.errors).toEqual([]);
 });
 

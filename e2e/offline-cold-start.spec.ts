@@ -73,5 +73,28 @@ test("004 US1.1 offline.cold-start: a Ready Offline device opens today's Session
 	await cold.goto("/session");
 	await expect(cold.getByTestId("session-progress")).toBeVisible();
 	await expect(cold.getByTestId("sync-sign-in")).toBeVisible();
+	// The one-line header cuts the status short; its actions must still lie
+	// inside the header and the status must open in full on a tap
+	// (002 layout.actions-reachable). toBeVisible passes on clipped elements.
+	const header = await cold.locator("header").boundingBox();
+	const signIn = await cold.getByTestId("sync-sign-in").boundingBox();
+	const details = cold.getByTestId("sync-details");
+	const toggle = await details.boundingBox();
+	expect(header && signIn && toggle).toBeTruthy();
+	if (header && signIn && toggle) {
+		expect(signIn.x).toBeGreaterThanOrEqual(header.x);
+		expect(signIn.x + signIn.width).toBeLessThanOrEqual(
+			header.x + header.width,
+		);
+		expect(toggle.width).toBeGreaterThanOrEqual(44);
+	}
+	await details.click();
+	await expect(details).toHaveAttribute("aria-expanded", "true");
+	const status = await cold.getByTestId("sync-status").boundingBox();
+	const statusFits = await cold
+		.getByTestId("sync-status")
+		.evaluate((el) => el.scrollWidth <= (el.parentElement?.clientWidth ?? 0));
+	expect(status?.width).toBeGreaterThan(0);
+	expect(statusFits).toBe(true);
 	await context.close();
 });
