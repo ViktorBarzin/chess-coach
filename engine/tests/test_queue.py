@@ -19,10 +19,13 @@ from conftest import (
     add_game,
     add_job,
     add_player,
+    add_player_game,
+    analysis_progress,
     analysis_row,
     fixture_evals,
     fixture_game,
     job_row,
+    player_game_seq,
     position_rows,
     set_budgets,
 )
@@ -37,9 +40,11 @@ SHORT = ["e2e4", "e7e5"]
 
 
 def claim_order(conn: Conn, sql: str) -> list[str]:
+    """The order one worker thread takes the jobs in, finishing each before the next claim."""
     out = []
     while (job := queue.claim(conn, sql)) is not None:
         out.append(job.target)
+        conn.execute("UPDATE engine_job SET status = 'done' WHERE id = %s", (job.id,))
     return out
 
 
@@ -251,6 +256,25 @@ def test_001_us3_9_queue_combination_after_backfill_checks_take_player_turns_new
     assert turns == (2,)
 
 
+def test_queue_new_games_run_one_at_a_time_other_processes_take_the_backfill(
+    conn: Conn, sql: str
+) -> None:
+    """docs/adr/0005: one deep search holds engine.deep_threads; 005 report.eta counts the
+    queued new Games one after another."""
+    add_player(conn, "p")
+    for g in ("new-1", "new-2", "old"):
+        add_game(conn, g, SHORT)
+    first = add_job(conn, "game", "new-1", "p", 0, created_s_ago=2)
+    add_job(conn, "game", "new-2", "p", 0, created_s_ago=1)
+    add_job(conn, "game", "old", "p", 2)
+
+    assert queue.claim(conn, sql).target == "new-1"  # type: ignore[union-attr]
+    assert queue.claim(conn, sql).target == "old"  # type: ignore[union-attr]
+    assert queue.claim(conn, sql) is None
+    conn.execute("UPDATE engine_job SET status = 'done' WHERE id = %s", (first,))
+    assert queue.claim(conn, sql).target == "new-2"  # type: ignore[union-attr]
+
+
 def test_queue_claim_sets_running_attempts_heartbeat_and_analysis_state(
     conn: Conn, sql: str
 ) -> None:
@@ -330,17 +354,18 @@ def test_001_us3_3_queue_survives_restart_killed_mid_game_writes_nothing_and_is_
     assert position_rows(conn, game["id"]) == fixture_evals(game["id"])["positions"]
 
 
+@pytest.mark.parametrize("key", queue.BUDGET_KEYS)
 def test_analysis_budget_config_a_missing_budget_stops_the_worker_before_any_claim(
-    conn: Conn, sql: str, engine
+    conn: Conn, sql: str, engine, key: str
 ) -> None:
     """The budgets are seeded with the schema; a missing row is a broken deployment, not a cue to
     analyse with a value nobody set."""
     add_player(conn, "p")
     add_game(conn, "g", SHORT)
     job_id = add_job(conn, "game", "g", "p", 0)
-    conn.execute("DELETE FROM app_setting WHERE key = 'engine.nodes'")
+    conn.execute("DELETE FROM app_setting WHERE key = %s", (key,))
 
-    with pytest.raises(LookupError, match="engine.nodes"):
+    with pytest.raises(LookupError, match=key):
         run_one(conn, engine, sql)
     assert job_row(conn, job_id) == ("queued", 0)
 
@@ -349,12 +374,13 @@ def test_queue_survives_restart_hand_back_requeues_running_jobs_and_drops_a_left
     conn: Conn, sql: str
 ) -> None:
     add_player(conn, "p")
-    for g in ("mine", "twin", "other"):
-        add_game(conn, g, SHORT)
-        add_job(conn, "game", g, "p", 0)
+    # Backfill Games: several run at once, where new Games run one at a time.
+    for i, g in enumerate(("mine", "twin", "other")):
+        add_game(conn, g, SHORT, end_days_ago=i)  # newest first: claimed in this order
+        add_job(conn, "game", g, "p", 2)
     mine, twin, other = (queue.claim(conn, sql) for _ in range(3))
     assert mine is not None and twin is not None and other is not None
-    add_job(conn, "game", "twin", "p", 0)  # queued again while the first one runs
+    add_job(conn, "game", "twin", "p", 2)  # queued again while the first one runs
 
     assert queue.hand_back(conn, [mine.id, twin.id]) == 2
 
@@ -385,7 +411,7 @@ def test_queue_survives_restart_a_handed_back_claim_can_no_longer_write_and_cost
 
     evals = analyse_game(engine, SHORT, NODES)
     with pytest.raises(queue.LostJob):
-        queue.complete_game(conn, stopping, evals, NODES, "Stockfish 19")
+        queue.complete_game(conn, stopping, evals, NODES, "Stockfish 19", "deep")
     assert position_rows(conn, "g") == []
 
     # Two hand-backs, then one failed try: the job is still queued for its second try.
@@ -401,7 +427,7 @@ def test_queue_survives_restart_sweep_requeues_only_jobs_with_no_beat_for_2_minu
     add_player(conn, "p")
     for g in ("fresh", "stale"):
         add_game(conn, g, SHORT)
-        add_job(conn, "game", g, "p", 0)
+        add_job(conn, "game", g, "p", 2)  # Backfill Games: two run at once
     fresh, stale = queue.claim(conn, sql), queue.claim(conn, sql)
     assert fresh is not None and stale is not None
     conn.execute(
@@ -436,7 +462,7 @@ def test_queue_survives_restart_results_of_a_given_back_job_are_dropped(
 
     evals = analyse_game(engine, SHORT, NODES)
     with pytest.raises(queue.LostJob):
-        queue.complete_game(conn, job, evals, NODES, "Stockfish 19")
+        queue.complete_game(conn, job, evals, NODES, "Stockfish 19", "deep")
     assert position_rows(conn, "g") == []
     assert job_row(conn, again.id) == ("running", 2)
 
@@ -571,7 +597,8 @@ def test_queue_a_shared_game_is_still_analysed_after_the_player_who_queued_it_le
 
     from chess_coach_engine.analyse import analyse_game
 
-    queue.complete_game(conn, running, analyse_game(engine, SHORT, NODES), NODES, "Stockfish 19")
+    evals = analyse_game(engine, SHORT, NODES)
+    queue.complete_game(conn, running, evals, NODES, "Stockfish 19", "fast")
     assert run_one(conn, engine, sql) is not None
     assert {g: analysis_row(conn, g)[0] for g in ("queued", "running")} == {
         "queued": "done",
@@ -599,3 +626,72 @@ def test_queue_gives_up_a_database_outage_restarts_threads_with_warnings_not_err
     assert len(restarts) >= 3
     assert {r.levelno for r in restarts} == {logging.WARNING}
     assert all(r.exc_info for r in restarts)
+
+
+def test_005_us2_3_list_live_a_game_claim_notifies_engine_claimed_and_starts_the_analysis(
+    conn: Conn, db_url: str, sql: str
+) -> None:
+    """The jobs pod turns engine_claimed into a refresh of the Game's Players, so a row goes from
+    Waiting to Analysing without waiting for the next pull. Only a `game` claim notifies."""
+    add_player(conn, "p")
+    add_game(conn, "g", SHORT)
+    game_job = add_job(conn, "game", "g", "p", 0)
+    add_job(conn, "moves", "g:1", "p", 1)
+    # A hand-back left progress from an earlier claim: the new claim starts it again.
+    conn.execute("UPDATE analysis SET plies_done = 2 WHERE game_id = 'g'")
+    assert analysis_progress(conn, "g") == ("queued", False, 2, None)
+    with psycopg.connect(db_url, autocommit=True) as listener:
+        listener.execute("LISTEN engine_claimed")
+        assert claim_order(conn, sql) == ["g", "g:1"]
+        notes = list(listener.notifies(timeout=2))
+    assert [(n.channel, n.payload) for n in notes] == [("engine_claimed", game_job)]
+    assert analysis_progress(conn, "g") == ("running", True, 0, None)
+
+
+def test_005_us2_2_report_eta_the_keeper_writes_positions_searched_without_resending_the_game(
+    conn: Conn, db_url: str, sql: str, engine
+) -> None:
+    """The estimate reads analysis.plies_done. The keeper writes it every beat; that write must
+    not move player_game.seq, or every device would pull the Game again every 15 s."""
+    from chess_coach_engine.worker import Worker
+
+    add_player(conn, "p")
+    add_game(conn, "g", SHORT)
+    add_player_game(conn, "p", "g")
+    add_job(conn, "game", "g", "p", 0)
+    worker = Worker(db_url, None, processes=0, sql=sql)
+    claimed: list[queue.Job] = []
+    progress: list[int] = []
+
+    def on_position(job: queue.Job, done: int) -> None:
+        worker._progress(job, done)
+        if done == 2:  # the keeper beats mid-search
+            worker._beat(conn)
+            progress.append(analysis_progress(conn, "g")[2])
+
+    seq_before = player_game_seq(conn, "g")
+    job = run_one(conn, engine, sql, on_claim=worker._track(claimed), on_position=on_position)
+
+    assert job is not None and progress == [2]
+    assert player_game_seq(conn, "g") > seq_before  # the finished Analysis does move it
+    assert analysis_progress(conn, "g") == ("done", True, len(SHORT) + 1, "deep")
+    # A beat after the Game is done writes nothing over the final count.
+    worker._progress(job, 1)
+    worker._beat(conn)
+    assert analysis_progress(conn, "g")[2] == len(SHORT) + 1
+
+
+def test_005_us2_2_report_eta_a_progress_write_leaves_the_game_seq_alone(
+    conn: Conn, sql: str
+) -> None:
+    add_player(conn, "p")
+    add_game(conn, "g", SHORT)
+    add_player_game(conn, "p", "g")
+    add_job(conn, "game", "g", "p", 0)
+    assert queue.claim(conn, sql) is not None
+    seq = player_game_seq(conn, "g")
+
+    queue.record_progress(conn, {"g": 2})
+
+    assert analysis_progress(conn, "g")[2] == 2
+    assert player_game_seq(conn, "g") == seq

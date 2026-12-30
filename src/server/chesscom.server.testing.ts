@@ -36,6 +36,8 @@ export const NOW = new Date("2026-12-21T12:00:00Z");
 
 export interface ImportEnv {
 	db: Db;
+	/** The test database's URL, for a listener of its own. */
+	url: string;
 	/** A second pool on the same database: another process's view. */
 	otherDb: Db;
 	fake: FakeChesscom;
@@ -64,11 +66,12 @@ export async function startImportEnv(
 	process.env.CHESSCOM_BASE_URL = fake.url;
 	return {
 		db,
+		url: database.url,
 		otherDb,
 		fake,
 		async clear() {
 			await db.execute(sql`
-				truncate player, game, chesscom_archive, engine_job, analysis cascade
+				truncate player, game, chesscom_archive, engine_job, analysis, import_check cascade
 			`);
 			await db.execute(sql`
 				update import_status set delayed_until = null, backoff_s = 0, last_status = null

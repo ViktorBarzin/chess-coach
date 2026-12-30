@@ -44,7 +44,7 @@ import { weekStart } from "#/domain/week";
 import { winChance } from "#/domain/win-chance";
 import { thresholds } from "#/server/app-settings.server";
 import * as schema from "#/server/db/schema.server";
-import type { Db } from "#/server/db.server";
+import type { Db, Tx } from "#/server/db.server";
 import { addMistakeDrills } from "#/server/drills.server";
 import { ExplorerGate, runExplorerJob } from "#/server/explorer.server";
 import { runFocusWeekly } from "#/server/focus.server";
@@ -229,6 +229,16 @@ async function seedGame(
 	db: Db,
 	s: GameSpec,
 ): Promise<{ id: string; mistakes: number; missedWin: boolean }> {
+	// One transaction: a ready Mistake committed before its Combination row
+	// would be queued by derive's backlog (001 queue.combination-backlog),
+	// and the engine's Combination would replace the seeded one-move check.
+	return db.transaction((tx) => seedGameIn(tx, s));
+}
+
+async function seedGameIn(
+	db: Tx,
+	s: GameSpec,
+): Promise<{ id: string; mistakes: number; missedWin: boolean }> {
 	const g = s.index;
 	const random = rng(
 		Number(BigInt(Bun.hash(`${s.username}:${g}`)) % 1_000_000n),
@@ -278,6 +288,8 @@ async function seedGame(
 			engineVersion: "seed",
 			finishedAt: s.endTime,
 			derivedAt: s.endTime,
+			// Backfill Games are searched at the fast budget (005 `report.quick-note`).
+			budget: "fast",
 		})
 		.onConflictDoNothing();
 	await db

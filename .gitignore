@@ -24,3 +24,6 @@ __pycache__/
 
 # The on-device engine, copied by scripts/copy-engine.ts
 public/engine/
+
+# Playwright MCP debug snapshots
+.playwright-mcp/

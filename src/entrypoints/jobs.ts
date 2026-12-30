@@ -5,9 +5,11 @@
  *   bun .output/entrypoints/jobs.js
  *
  * The pg-boss worker (src/server/jobs/worker.server.ts) and its crons, the
- * LISTEN engine_done connection that wakes `derive`, and /metrics on
- * METRICS_PORT. JOB_POOL_MAX connections in all (default 4): pg-boss 1,
- * Drizzle 2, LISTEN 1. Every ERROR line, failed Analyses included, is
+ * LISTEN connection on engine_done, which wakes `derive`, and on
+ * engine_claimed, which tells a claimed Game's Players it is being Analysed
+ * (005 `list.live`), and /metrics on METRICS_PORT. JOB_POOL_MAX connections
+ * in all (default 4): pg-boss 1, Drizzle 2, LISTEN 1 (Bun SQL keeps every
+ * channel on one connection). Every ERROR line, failed Analyses included, is
  * reported to GlitchTip when SENTRY_DSN is set. SIGTERM stops taking jobs,
  * lets running ones finish for up to 60 s, then closes everything.
  *
@@ -20,7 +22,8 @@
  * Env (env.server.ts): DATABASE_URL, DATABASE_PASSWORD_FILE, JOB_POOL_MAX,
  * METRICS_PORT, SENTRY_DSN, CHESSCOM_BASE_URL, PUZZLES_URL,
  * VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY (or VAPID_PRIVATE_KEY_FILE),
- * VAPID_SUBJECT, LICHESS_TOKEN (or LICHESS_TOKEN_FILE), EXPLORER_BASE_URL.
+ * VAPID_SUBJECT, LICHESS_TOKEN (or LICHESS_TOKEN_FILE), EXPLORER_BASE_URL,
+ * PUSH_RECORD_FILE (the e2e stack only).
  * Without all three VAPID values no reminder is sent. LICHESS_TOKEN is
  * optional: without it the explorer is off and Repertoires are built with no
  * new opponent replies.
@@ -57,6 +60,7 @@ import {
 import { runExplorerJob } from "#/server/explorer.server";
 import { runFocusWeekly } from "#/server/focus.server";
 import { runChesscomJob, scheduleChecks } from "#/server/import.server";
+import { publishGameClaimed } from "#/server/import-check.server";
 import type { JobDeps } from "#/server/jobs/queues.server";
 import { bossSender } from "#/server/jobs/send.server";
 import {
@@ -125,12 +129,20 @@ const engineDone = await client.listen("engine_done", () => {
 	});
 });
 
+// Lost like engine_done: the next pull or the status line's 15 s poll catches up.
+const engineClaimed = await client.listen("engine_claimed", (jobId: string) => {
+	publishGameClaimed(deps.db, jobId).catch((err: unknown) => {
+		log.exception("announcing a claimed Game failed", err);
+	});
+});
+
 let stopping = false;
 async function stop(signal: string): Promise<void> {
 	if (stopping) return;
 	stopping = true;
 	log.info("jobs stopping", { signal });
 	await engineDone.unlisten();
+	await engineClaimed.unlisten();
 	await boss.stop({ graceful: true, timeout: 60_000 });
 	metrics?.stop();
 	await closeAndFlush(2000);

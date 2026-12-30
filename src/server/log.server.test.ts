@@ -44,14 +44,43 @@ describe.skipIf(!adminUrl)("log.server", () => {
 		expect(await hasSetting(t.db, "p2", "time_zone")).toBe(false);
 	});
 
-	test("defaults: UTC, automatic Focus, no targets, 10 new, reminders off", async () => {
+	test("defaults: UTC, automatic Focus, no targets, 10 new, reminders off, Game notifications on", async () => {
 		expect(await currentSettings(t.db, "p1")).toEqual({
 			timeZone: "UTC",
 			focusOverride: null,
 			targetRating: { blitz: null, rapid: null },
 			newLimit: 10,
 			reminderTime: null,
+			gameNotifications: true,
 		});
+	});
+
+	test("005 push.switch push.default-on: Game notifications are on until turned off, and take only on or off", async () => {
+		await appendSetting(t.db, "p1", {
+			id: ID(1),
+			deviceId: "phone",
+			key: "game_notifications",
+			value: "off",
+			madeAt: at("2026-12-01T10:00:00Z"),
+		});
+		expect((await currentSettings(t.db, "p1")).gameNotifications).toBe(false);
+		await appendSetting(t.db, "p1", {
+			id: ID(2),
+			deviceId: "phone",
+			key: "game_notifications",
+			value: "on",
+			madeAt: at("2026-12-02T10:00:00Z"),
+		});
+		expect((await currentSettings(t.db, "p1")).gameNotifications).toBe(true);
+		await expect(
+			appendSetting(t.db, "p1", {
+				id: ID(3),
+				deviceId: "phone",
+				key: "game_notifications",
+				value: true,
+				madeAt: at("2026-12-03T10:00:00Z"),
+			}),
+		).rejects.toThrow();
 	});
 
 	test("settings latest-wins by made_at, then id, whatever the arrival order", async () => {
@@ -108,6 +137,7 @@ describe.skipIf(!adminUrl)("log.server", () => {
 			targetRating: { blitz: 2000, rapid: null },
 			newLimit: 10,
 			reminderTime: null,
+			gameNotifications: true,
 		});
 	});
 

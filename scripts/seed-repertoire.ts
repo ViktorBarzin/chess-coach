@@ -92,6 +92,8 @@ for (const g of games) {
 			engineVersion: "fake-engine",
 			finishedAt: g.endTime,
 			derivedAt: g.endTime,
+			// Backfill Games are searched at the fast budget (005 `report.quick-note`).
+			budget: "fast",
 		})
 		.onConflictDoNothing();
 	await db

@@ -67,12 +67,23 @@ beforeEach(() => {
 	heldByOtherTab = false;
 	store = memoryStore("player-1", "device-1");
 	globalThis.fetch = fakeFetch as typeof fetch;
+	// As Web Locks: with ifAvailable, a lock already held, by another tab or
+	// by this one, is refused.
+	const held = new Set<string>();
 	setNavigator("locks", {
 		request: async (
 			name: string,
 			_opts: { ifAvailable: boolean },
 			fn: (lock: { name: string } | null) => unknown,
-		) => fn(heldByOtherTab ? null : { name }),
+		) => {
+			if (heldByOtherTab || held.has(name)) return fn(null);
+			held.add(name);
+			try {
+				return await fn({ name });
+			} finally {
+				held.delete(name);
+			}
+		},
 	});
 	setNavigator("storage", { persist: async () => true });
 });
@@ -186,6 +197,42 @@ describe("SyncProvider", () => {
 		await waitFor(() => expect(heldPulls).toBe(1));
 		expect(ref.api?.heard).toBe(true);
 		release();
+		await waitFor(() => expect(ref.api?.heard).toBe(false));
+	});
+
+	test("004 US3.3 mirror.automatic: an invalidate heard while a pull runs starts one more pull after it, so a change committed during the pull arrives", async () => {
+		const { ref, client } = mount();
+		await waitFor(() => expect(fetchCalls).toContain("/api/sync/pull"));
+		await waitFor(() => expect(ref.api?.status.state).toBe("idle"));
+
+		let release: () => void = () => {};
+		const held = new Promise<void>((r) => {
+			release = r;
+		});
+		const plain = globalThis.fetch;
+		let pulls = 0;
+		globalThis.fetch = (async (
+			input: string | URL | Request,
+			init?: RequestInit,
+		) => {
+			if (String(input).includes("/api/sync/pull")) {
+				pulls += 1;
+				if (pulls === 1) await held;
+			}
+			return plain(input, init);
+		}) as typeof fetch;
+
+		await act(async () => {
+			void client.invalidateQueries({ queryKey: ["sync"] });
+		});
+		await waitFor(() => expect(pulls).toBe(1));
+		// A second server write commits while that pull is on the wire.
+		await act(async () => {
+			void client.invalidateQueries({ queryKey: ["sync"] });
+		});
+		await new Promise((r) => setTimeout(r, 50));
+		release();
+		await waitFor(() => expect(pulls).toBe(2));
 		await waitFor(() => expect(ref.api?.heard).toBe(false));
 	});
 

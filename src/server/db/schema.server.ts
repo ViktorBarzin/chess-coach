@@ -131,6 +131,8 @@ export const linkedAccount = pgTable(
 			.notNull()
 			.default("running"),
 		lastCheckAt: at("last_check_at"),
+		/** Set by checkNow; the 1-minute cooldown (005 `check.cooldown`). */
+		checkRequestedAt: at("check_requested_at"),
 		/** When the engine last took a Backfill job of this Player (round-robin). */
 		engineTurnAt: at("engine_turn_at"),
 		seq: changeSeq(),
@@ -259,12 +261,22 @@ export const analysis = pgTable(
 		finishedAt: at("finished_at"),
 		/** Null until `derive` has run over the evaluations. */
 		derivedAt: at("derived_at"),
+		/** Set by the claim (contract/sql/claim.sql); the start of the minutes-left estimate. */
+		startedAt: at("started_at"),
+		/** Positions searched so far; written by the engine keeper (005 `report.eta`). */
+		pliesDone: integer("plies_done").notNull().default(0),
+		/**
+		 * The budget the engine searched at (001 `analysis.new-game-search`);
+		 * null until done, or for rows migration 0011 could not fill.
+		 */
+		budget: text("budget").$type<"deep" | "fast">(),
 	},
 	(t) => [
 		check(
 			"analysis_state_check",
 			sql`${t.state} in ('queued', 'running', 'done', 'failed')`,
 		),
+		check("analysis_budget_check", sql`${t.budget} in ('deep', 'fast')`),
 	],
 );
 
@@ -630,6 +642,71 @@ export const pushSubscription = pgTable(
 );
 
 /**
+ * One look at chess.com for one username, written by the `chesscom` check
+ * job itself (005 research R1), so a check collapsed by pg-boss leaves no row.
+ * Running while `finished_at` and `failed_at` are both null.
+ */
+export const importCheck = pgTable(
+	"import_check",
+	{
+		id: uuid("id").primaryKey().defaultRandom(),
+		/** Lowercase chess.com username. */
+		username: varchar("username", { length: 64 }).notNull(),
+		startedBy: text("started_by").$type<"app" | "player">().notNull(),
+		startedAt: at("started_at").notNull(),
+		finishedAt: at("finished_at"),
+		failedAt: at("failed_at"),
+		/** Why it failed, such as "chess.com 429". */
+		failure: text("failure"),
+	},
+	(t) => [
+		index("import_check_username_started_idx").on(
+			t.username,
+			t.startedAt.desc(),
+		),
+		check(
+			"import_check_started_by_check",
+			sql`${t.startedBy} in ('app', 'player')`,
+		),
+	],
+);
+
+/** The new Games one Import Check queued at priority 0 (005 `push.after-check`). */
+export const importCheckGame = pgTable(
+	"import_check_game",
+	{
+		checkId: uuid("check_id")
+			.notNull()
+			.references(() => importCheck.id, { onDelete: "cascade" }),
+		gameId: text("game_id")
+			.notNull()
+			.references(() => game.id, { onDelete: "cascade" }),
+	},
+	(t) => [
+		primaryKey({ columns: [t.checkId, t.gameId] }),
+		index("import_check_game_game_idx").on(t.gameId),
+	],
+);
+
+/**
+ * One row per Import Check and Player whose Game notification went out.
+ * Inserted with on-conflict-do-nothing before sending (005 `push.once`).
+ */
+export const importCheckPush = pgTable(
+	"import_check_push",
+	{
+		checkId: uuid("check_id")
+			.notNull()
+			.references(() => importCheck.id, { onDelete: "cascade" }),
+		playerId: varchar("player_id", { length: 255 })
+			.notNull()
+			.references(() => player.id, { onDelete: "cascade" }),
+		sentAt: at("sent_at").defaultNow().notNull(),
+	},
+	(t) => [primaryKey({ columns: [t.checkId, t.playerId] })],
+);
+
+/**
  * One row per Player and local day a reminder went out. Inserted with
  * on-conflict-do-nothing before sending, so a reminder goes out at most once
  * a day and a late minute can still catch up inside the 5-minute window.
@@ -758,6 +835,7 @@ export type EngineJob = typeof engineJob.$inferSelect;
 export type WeaknessWeek = typeof weaknessWeek.$inferSelect;
 export type LogEntry = typeof logEntry.$inferSelect;
 export type AppSetting = typeof appSetting.$inferSelect;
+export type ImportCheck = typeof importCheck.$inferSelect;
 export type Drill = typeof drill.$inferSelect;
 export type Puzzle = typeof puzzle.$inferSelect;
 export type PushSubscription = typeof pushSubscription.$inferSelect;

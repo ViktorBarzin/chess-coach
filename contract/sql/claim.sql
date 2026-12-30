@@ -14,7 +14,10 @@
 -- (queue.combination-after-backfill, queue.combination-backlog), is ordered
 -- and turn-stamped as class 2: the Player whose turn is oldest, then that
 -- Player's newest Game first. A claimed `game` job also sets its analysis
--- row to running.
+-- row to running, stamps started_at, starts plies_done again at 0 and
+-- notifies engine_claimed with the job id at commit (005 list.live,
+-- report.eta). `started` is joined into the final SELECT so the notify is
+-- evaluated whether or not anything reads the CTE.
 WITH next AS (
 	SELECT j.id
 	FROM engine_job j
@@ -49,8 +52,9 @@ turn AS (
 ),
 started AS (
 	UPDATE analysis
-	SET state = 'running'
+	SET state = 'running', started_at = now(), plies_done = 0
 	FROM claimed
 	WHERE claimed.kind = 'game' AND analysis.game_id = claimed.target
+	RETURNING pg_notify('engine_claimed', claimed.id::text) AS notified
 )
-SELECT * FROM claimed;
+SELECT claimed.* FROM claimed LEFT JOIN started ON true;

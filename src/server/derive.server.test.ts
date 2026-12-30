@@ -459,6 +459,8 @@ describe.skipIf(!testDatabaseUrl)("derive", () => {
 					["mistakes"],
 					["progress"],
 					["training"],
+					// The status line's pending count (005 status.live).
+					["checks"],
 					// Every invalidate also tells devices to pull (spec 004 mirror.automatic).
 					["sync"],
 				],

@@ -4,7 +4,8 @@
  * `moves` job of each Mistake position, marks Mistakes ready once every
  * legal move is evaluated and queues their Combination checks (with the
  * backlog of ready Mistakes that have none), tells the Players' devices when
- * checks land, reports failed Analyses, closes finished
+ * checks land, reports failed Analyses, sends the Game notification of
+ * each Import Check whose Games are all done (005), closes finished
  * Backfills (which starts their first Repertoire build), queues a build a
  * day later for each Player whose Backfill is done and who still has no
  * Repertoire, wakes the
@@ -41,8 +42,10 @@ import {
 	enqueueCombinationCheck,
 	enqueueMovesAnalysis,
 } from "#/server/engine-queue.server";
+import { runGamePushes } from "#/server/game-push.server";
 import type { JobDeps } from "#/server/jobs/queues.server";
 import { analysisLag } from "#/server/metrics.server";
+import { gamePushSender } from "#/server/push.server";
 import { realtime } from "#/server/realtime.server";
 import { wakeRepertoireBuilds } from "#/server/repertoire.server";
 
@@ -50,8 +53,9 @@ const log = getLogger("chess-coach.derive");
 
 /**
  * The views derive changes: Backfill progress, Weakness Areas, Mistakes,
- * Progress, and the Session's Drills, so new Mistake Drills join an open
- * Session without a reload (`firstrun.mistakes-join`).
+ * Progress, the Session's Drills, so new Mistake Drills join an open
+ * Session without a reload (`firstrun.mistakes-join`), and the Import Check
+ * status line with its count of Games still pending (005 `status.live`).
  */
 const INVALIDATE = [
 	queryKeys.backfill,
@@ -59,6 +63,7 @@ const INVALIDATE = [
 	queryKeys.mistakes,
 	queryKeys.progress,
 	queryKeys.training,
+	queryKeys.checks,
 ];
 
 export interface DeriveResult {
@@ -95,6 +100,8 @@ export async function runDerive(deps: JobDeps): Promise<DeriveResult> {
 	const backlog = await queueCombinationBacklog(db);
 	await publishCombinations(db);
 	const failed = await reportFailed(db);
+	// 005 `push.after-check`: a check whose Games are now all derived or failed.
+	await runGamePushes(deps, gamePushSender());
 	const closed = await closeBackfills(deps);
 	await startRepertoires(deps, closed);
 	// Engine `position` jobs done since a Player's last build wake that build.

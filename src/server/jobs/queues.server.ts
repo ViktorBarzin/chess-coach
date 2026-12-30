@@ -16,8 +16,16 @@ export type QueueName =
 	| "repertoire-build"
 	| "explorer";
 
-/** The only chess.com job: check one username for new or Backfill Games. */
-export type ChesscomJob = { kind: "check"; username: string };
+/**
+ * The only chess.com job: check one username for new or Backfill Games.
+ * `startedBy` is who asked (005 `status.line`); a payload sent before 005
+ * has none and reads as "app".
+ */
+export type ChesscomJob = {
+	kind: "check";
+	username: string;
+	startedBy?: "app" | "player";
+};
 
 export interface JobPayloads {
 	chesscom: ChesscomJob;

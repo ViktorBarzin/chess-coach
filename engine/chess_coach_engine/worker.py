@@ -3,6 +3,7 @@ and one keeper thread that beats for every running job and sweeps stale ones."""
 
 from __future__ import annotations
 
+import contextlib
 import logging
 import threading
 from collections.abc import Callable
@@ -14,6 +15,7 @@ import psycopg
 
 from . import queue
 from .analyse import (
+    ENGINE_OPTIONS,
     analyse_combination,
     analyse_game,
     analyse_moves,
@@ -37,20 +39,53 @@ def run_one(
     engine: chess.engine.SimpleEngine,
     sql: str,
     on_claim: Callable[[Job], None] = lambda job: None,
+    on_position: Callable[[Job, int], None] = lambda job, done: None,
 ) -> Job | None:
     """Claim one job, analyse it and write its results; None when the queue is empty.
-    An error gives the job back at once, as the sweep would."""
+    An error gives the job back at once, as the sweep would. A new Game's search runs on
+    engine.deep_threads and the engine goes back to one thread after it, whatever happens
+    (001 analysis.new-game-search, docs/adr/0005); `on_position` gets a `game` job's positions
+    searched so far (005 report.eta)."""
     # Before the claim: a broken setting stops the worker without costing a job an attempt.
     budgets = queue.budgets(conn)
     job = queue.claim(conn, sql)
     if job is None:
         return None
     on_claim(job)
+    deep = job.kind == "game" and budgets.game_budget(job) == "deep"
+    if not deep:
+        return _run(conn, engine, budgets, job, on_position)
+    try:
+        engine.configure({"Threads": budgets.deep_threads})
+    except chess.engine.EngineError:
+        queue.give_back(conn, job, "Stockfish stopped")
+        raise
+    try:
+        done = _run(conn, engine, budgets, job, on_position)
+    except BaseException:
+        # The job's own error is the one to report; a dead engine also fails this reset.
+        with contextlib.suppress(chess.engine.EngineError):
+            engine.configure({"Threads": ENGINE_OPTIONS["Threads"]})
+        raise
+    engine.configure({"Threads": ENGINE_OPTIONS["Threads"]})
+    return done
+
+
+def _run(
+    conn: Conn,
+    engine: chess.engine.SimpleEngine,
+    budgets: queue.Budgets,
+    job: Job,
+    on_position: Callable[[Job, int], None],
+) -> Job:
     try:
         if job.kind == "game":
             nodes = budgets.game_nodes(job)
-            evals = analyse_game(engine, queue.game_moves(conn, job.target), nodes)
-            queue.complete_game(conn, job, evals, nodes, engine_version(engine))
+            moves = queue.game_moves(conn, job.target)
+            evals = analyse_game(engine, moves, nodes, lambda done: on_position(job, done))
+            queue.complete_game(
+                conn, job, evals, nodes, engine_version(engine), budgets.game_budget(job)
+            )
         elif job.kind == "moves":
             game_id, ply = queue.parse_moves_target(job.target)
             fen = fen_before(queue.game_moves(conn, game_id), ply)
@@ -109,7 +144,8 @@ class Worker:
     processes: int
     sql: str
     stop: threading.Event = field(default_factory=threading.Event)
-    _running: set[str] = field(default_factory=set)
+    # job id -> positions searched so far, for each running `game` job; None for other kinds.
+    _running: dict[str, tuple[str, int] | None] = field(default_factory=dict)
     _lock: threading.Lock = field(default_factory=threading.Lock)
 
     def connect(self) -> Conn:
@@ -166,10 +202,17 @@ class Worker:
                 while not self.stop.is_set():
                     claimed: list[Job] = []
                     try:
-                        job = run_one(conn, engine, self.sql, on_claim=self._track(claimed))
+                        job = run_one(
+                            conn,
+                            engine,
+                            self.sql,
+                            on_claim=self._track(claimed),
+                            on_position=self._progress,
+                        )
                     finally:
                         with self._lock:
-                            self._running.difference_update(j.id for j in claimed)
+                            for j in claimed:
+                                self._running.pop(j.id, None)
                     if job is None:
                         self.stop.wait(POLL_S)
 
@@ -181,18 +224,30 @@ class Worker:
         def on_claim(job: Job) -> None:
             claimed.append(job)
             with self._lock:
-                self._running.add(job.id)
+                self._running[job.id] = (job.target, 0) if job.kind == "game" else None
 
         return on_claim
+
+    def _progress(self, job: Job, done: int) -> None:
+        """Positions of a `game` job searched so far; the keeper writes them on its next beat."""
+        with self._lock:
+            if job.id in self._running:
+                self._running[job.id] = (job.target, done)
+
+    def _beat(self, conn: Conn) -> None:
+        """Keep every running job alive and write each running Game's progress (005 report.eta)."""
+        with self._lock:
+            running = list(self._running)
+            plies_done = dict(p for p in self._running.values() if p is not None)
+        queue.beat(conn, running)
+        queue.record_progress(conn, plies_done)
 
     def _keeper(self) -> None:
         def body() -> None:
             with self.connect() as conn:
                 since_sweep = SWEEP_S
                 while not self.stop.is_set():
-                    with self._lock:
-                        running = list(self._running)
-                    queue.beat(conn, running)
+                    self._beat(conn)
                     if since_sweep >= SWEEP_S:
                         queue.sweep(conn)
                         since_sweep = 0.0

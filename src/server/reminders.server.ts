@@ -164,9 +164,9 @@ async function remindPlayer(
 /**
  * `reminder.off`: drop the subscriptions the push service called dead, and
  * turn reminders off when the Player has none left, so the settings page
- * shows them off.
+ * shows them off. Game notifications (005) drop theirs the same way.
  */
-async function dropSubscriptions(
+export async function dropSubscriptions(
 	db: Db,
 	playerId: string,
 	endpoints: string[],

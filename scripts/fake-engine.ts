@@ -25,8 +25,12 @@
  *   up to 8 first legal plies. The Game's player_game rows take a new seq,
  *   as the worker's do.
  *
- * Each job's rows, its `done` status and (for a Game) the analysis row commit in one
- * transaction with `NOTIFY engine_done`. It takes FAKE_ENGINE_MS per job and
+ * Each job's rows, its `done` status and (for a Game) the analysis row, with
+ * the budget label (`deep` at priority 0, else `fast`) and every position
+ * counted in plies_done, commit in one transaction with `NOTIFY engine_done`.
+ * The claim itself sets started_at and notifies engine_claimed, as for the
+ * worker. A job finishes in one step, so e2e stages "Analysing" through the
+ * control API instead of the engine's progress. It takes FAKE_ENGINE_MS per job and
  * polls at that interval when the queue is empty.
  */
 import { readFileSync } from "node:fs";
@@ -317,12 +321,18 @@ export async function runOnce(sql: SQL): Promise<boolean> {
 						cp = excluded.cp, mate = excluded.mate,
 						best = excluded.best, pv = excluded.pv
 				`;
+			const deep = job.priority === 0;
 			await tx`
-				insert into analysis (game_id, state, nodes, engine_version, finished_at)
-				values (${gameId}, 'done', ${job.priority === 0 ? deepNodes : nodes}, ${ENGINE_VERSION}, now())
+				insert into analysis
+					(game_id, state, nodes, engine_version, finished_at, budget, plies_done)
+				values (
+					${gameId}, 'done', ${deep ? deepNodes : nodes}, ${ENGINE_VERSION}, now(),
+					${deep ? "deep" : "fast"}, ${game.moves.length + 1}
+				)
 				on conflict (game_id) do update set
 					state = 'done', nodes = excluded.nodes,
-					engine_version = excluded.engine_version, finished_at = now()
+					engine_version = excluded.engine_version, finished_at = now(),
+					budget = excluded.budget, plies_done = excluded.plies_done
 			`;
 		} else if (job.kind === "moves") {
 			const before = stored.find((r) => r.ply === ply);

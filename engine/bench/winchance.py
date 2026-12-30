@@ -25,14 +25,22 @@ def win(e: PositionEval, pov_white: bool) -> float:
     return 50 + 50 * (2 / (1 + math.exp(-0.00368208 * cp)) - 1)
 
 
-def mistake_plies(evals: list[PositionEval], colour: str | None = None) -> list[int]:
-    """Plies whose move lost MISTAKE_LOSS or more points for the side that played it; only
-    `colour`'s moves ('white' or 'black') when given."""
+def loss(before: PositionEval, after: PositionEval) -> float:
+    """Points of win chance the move at `before.ply` lost for the side that played it."""
+    mover_white = before.ply % 2 == 0
+    return win(before, mover_white) - win(after, mover_white)
+
+
+def mistake_plies(
+    evals: list[PositionEval], colour: str | None = None, at_least: float = MISTAKE_LOSS
+) -> list[int]:
+    """Plies whose move lost `at_least` (MISTAKE_LOSS) or more points for the side that played
+    it; only `colour`'s moves ('white' or 'black') when given."""
     out = []
     for ply in range(len(evals) - 1):
         mover_white = ply % 2 == 0
         if colour is not None and mover_white != (colour == "white"):
             continue
-        if win(evals[ply], mover_white) - win(evals[ply + 1], mover_white) >= MISTAKE_LOSS:
+        if loss(evals[ply], evals[ply + 1]) >= at_least:
             out.append(ply)
     return out

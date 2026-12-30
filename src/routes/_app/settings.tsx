@@ -13,6 +13,7 @@ import {
 	NeedsConnectionNote,
 	needsServer,
 } from "#/components/connection";
+import { GameNotificationsSwitch } from "#/components/game-notifications";
 import { RemindersPanel } from "#/components/reminders-panel";
 import { closeReplicaStore, entryStamp, useShell } from "#/components/replica";
 import { Tabs } from "#/components/shell/tabs";
@@ -28,9 +29,11 @@ import { deleteAccount, setTimeZone } from "#/server/coach.functions";
 /**
  * The Player's settings: time zone (the Focus week starts on Monday 00:00
  * in it), target ratings (`progress.target-rating`), new Drills per day
- * (`schedule.new-limit`), the daily reminder (`reminder.*`), signing out
+ * (`schedule.new-limit`), the daily reminder (`reminder.*`) and Game
+ * notifications beside it (005 `push.switch`), signing out
  * (`safety.signout-warns`) and account deletion (`access.delete-account`).
- * Target ratings, new Drills per day and the reminder time are setting
+ * Target ratings, new Drills per day, the reminder time and Game
+ * notifications are setting
  * entries on the device and work offline (`settings.logged`); the time
  * zone, turning reminders on or off and deleting the account need the
  * server (`offline.says-needs-connection`).
@@ -85,11 +88,18 @@ function SettingsPage() {
 						key: "reminders",
 						label: "Reminders",
 						content: (
-							<RemindersPanel
-								current={me.settings.reminderTime}
-								append={append}
-								stamp={stamp}
-							/>
+							<>
+								<RemindersPanel
+									current={me.settings.reminderTime}
+									append={append}
+									stamp={stamp}
+								/>
+								<GameNotificationsSwitch
+									current={me.settings.gameNotifications}
+									append={append}
+									subscribedKey={me.settings.reminderTime}
+								/>
+							</>
 						),
 					},
 					{

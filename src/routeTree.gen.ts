@@ -32,6 +32,8 @@ import { Route as ApiAuthStartRouteImport } from './routes/api/auth/start'
 import { Route as ApiSyncPullRouteImport } from './routes/api/sync/pull'
 import { Route as ApiSyncPushRouteImport } from './routes/api/sync/push'
 import { Route as ApiSyncPuzzlesRouteImport } from './routes/api/sync/puzzles'
+import { Route as AppGamesGameIdIndexRouteImport } from './routes/_app/games/$gameId/index'
+import { Route as AppGamesGameIdTrainRouteImport } from './routes/_app/games/$gameId/train'
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
@@ -147,6 +149,16 @@ const ApiSyncPuzzlesRoute = ApiSyncPuzzlesRouteImport.update({
   path: '/api/sync/puzzles',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AppGamesGameIdIndexRoute = AppGamesGameIdIndexRouteImport.update({
+  id: '/games/$gameId/',
+  path: '/games/$gameId/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppGamesGameIdTrainRoute = AppGamesGameIdTrainRouteImport.update({
+  id: '/games/$gameId/train',
+  path: '/games/$gameId/train',
+  getParentRoute: () => AppRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
@@ -171,6 +183,8 @@ export interface FileRoutesByFullPath {
   '/api/sync/push': typeof ApiSyncPushRoute
   '/api/sync/puzzles': typeof ApiSyncPuzzlesRoute
   '/weakness/': typeof AppWeaknessIndexRoute
+  '/games/$gameId/train': typeof AppGamesGameIdTrainRoute
+  '/games/$gameId/': typeof AppGamesGameIdIndexRoute
 }
 export interface FileRoutesByTo {
   '/healthz': typeof HealthzRoute
@@ -195,6 +209,8 @@ export interface FileRoutesByTo {
   '/api/sync/push': typeof ApiSyncPushRoute
   '/api/sync/puzzles': typeof ApiSyncPuzzlesRoute
   '/weakness': typeof AppWeaknessIndexRoute
+  '/games/$gameId/train': typeof AppGamesGameIdTrainRoute
+  '/games/$gameId': typeof AppGamesGameIdIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -221,6 +237,8 @@ export interface FileRoutesById {
   '/api/sync/push': typeof ApiSyncPushRoute
   '/api/sync/puzzles': typeof ApiSyncPuzzlesRoute
   '/_app/weakness/': typeof AppWeaknessIndexRoute
+  '/_app/games/$gameId/train': typeof AppGamesGameIdTrainRoute
+  '/_app/games/$gameId/': typeof AppGamesGameIdIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -247,6 +265,8 @@ export interface FileRouteTypes {
     | '/api/sync/push'
     | '/api/sync/puzzles'
     | '/weakness/'
+    | '/games/$gameId/train'
+    | '/games/$gameId/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/healthz'
@@ -271,6 +291,8 @@ export interface FileRouteTypes {
     | '/api/sync/push'
     | '/api/sync/puzzles'
     | '/weakness'
+    | '/games/$gameId/train'
+    | '/games/$gameId'
   id:
     | '__root__'
     | '/_app'
@@ -296,6 +318,8 @@ export interface FileRouteTypes {
     | '/api/sync/push'
     | '/api/sync/puzzles'
     | '/_app/weakness/'
+    | '/_app/games/$gameId/train'
+    | '/_app/games/$gameId/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -477,6 +501,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiSyncPuzzlesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_app/games/$gameId/': {
+      id: '/_app/games/$gameId/'
+      path: '/games/$gameId'
+      fullPath: '/games/$gameId/'
+      preLoaderRoute: typeof AppGamesGameIdIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/games/$gameId/train': {
+      id: '/_app/games/$gameId/train'
+      path: '/games/$gameId/train'
+      fullPath: '/games/$gameId/train'
+      preLoaderRoute: typeof AppGamesGameIdTrainRouteImport
+      parentRoute: typeof AppRoute
+    }
   }
 }
 
@@ -491,6 +529,8 @@ interface AppRouteChildren {
   AppIndexRoute: typeof AppIndexRoute
   AppWeaknessAreaRoute: typeof AppWeaknessAreaRoute
   AppWeaknessIndexRoute: typeof AppWeaknessIndexRoute
+  AppGamesGameIdTrainRoute: typeof AppGamesGameIdTrainRoute
+  AppGamesGameIdIndexRoute: typeof AppGamesGameIdIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
@@ -504,6 +544,8 @@ const AppRouteChildren: AppRouteChildren = {
   AppIndexRoute: AppIndexRoute,
   AppWeaknessAreaRoute: AppWeaknessAreaRoute,
   AppWeaknessIndexRoute: AppWeaknessIndexRoute,
+  AppGamesGameIdTrainRoute: AppGamesGameIdTrainRoute,
+  AppGamesGameIdIndexRoute: AppGamesGameIdIndexRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)

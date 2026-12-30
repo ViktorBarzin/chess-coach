@@ -4,6 +4,8 @@ import { app } from "#/app.config";
 import { Page, useCurrentMe } from "#/components/app-shell";
 import { BackfillPanel } from "#/components/backfill-panel";
 import { NeedsConnectionNote, useOnline } from "#/components/connection";
+import { CheckStatus } from "#/components/games/check-status";
+import { GameList } from "#/components/games/game-list";
 import { LinkForm } from "#/components/link-form";
 import { progressOf } from "#/components/session/session-state";
 import { useTodaysPlan } from "#/components/session/use-training-session";
@@ -12,10 +14,13 @@ import { useBackfill } from "#/components/use-coach";
 /**
  * Home. A new Player is asked for their chess.com username (US1.2); a
  * Player with a Linked Account sees today's Session with the Drills left in
- * it, their Backfill (`backfill.progress-visible`), and the way to their
- * Weakness Areas and Focus. One screen (002 `layout.no-scroll`); the
- * Linked Account sits in Settings. The signed-out landing page is the
- * `_app` layout's.
+ * it, "Check for new Games" with the status line under it (005 US1), their
+ * Backfill (`backfill.progress-visible`, 005 `list.with-backfill`) and
+ * their recent Games, each opening its Game Report (005 US2). One screen
+ * (002 `layout.no-scroll`): the list scrolls inside its own panel (005
+ * `list.fits-screen`); Weakness Areas and Focus are under More. The Linked
+ * Account sits in Settings. The signed-out landing page is the `_app`
+ * layout's.
  */
 export const Route = createFileRoute("/_app/")({
 	component: Home,
@@ -38,46 +43,18 @@ function Home() {
 			</Page>
 		);
 	return (
-		<Page title="Your Games">
+		<Page title="Your Games" scroll={false}>
 			<TodayLink />
+			<CheckStatus />
 			{!online && me.account.backfillState === "running" ? (
 				<NeedsConnectionNote what="import progress" />
 			) : backfill.data ? (
-				<BackfillPanel view={backfill.data} />
+				<div className="shrink-0">
+					<BackfillPanel view={backfill.data} />
+				</div>
 			) : null}
-			<nav
-				aria-label="Your analysis"
-				className="flex flex-col divide-y divide-rule border-y border-rule"
-			>
-				<HomeLink
-					to="/weakness"
-					title="Weakness Areas"
-					text="What costs you the most win chance per Game."
-				/>
-				<HomeLink
-					to="/focus"
-					title="This week's Focus"
-					text="The area to train extra, and why."
-				/>
-			</nav>
+			<GameList />
 		</Page>
-	);
-}
-
-function HomeLink({
-	to,
-	title,
-	text,
-}: {
-	to: "/weakness" | "/focus";
-	title: string;
-	text: string;
-}) {
-	return (
-		<Link to={to} className="flex min-h-11 flex-col justify-center py-2.5">
-			<span className="font-medium">{title}</span>
-			<span className="text-sm text-ink-soft">{text}</span>
-		</Link>
 	);
 }
 
@@ -88,7 +65,7 @@ function TodayLink() {
 		? progressOf(plan.items).total - progressOf(plan.items).answered
 		: null;
 	return (
-		<section className="flex flex-col gap-2 rounded-xl bg-tint p-4">
+		<section className="flex shrink-0 flex-col gap-2 rounded-xl bg-tint p-4">
 			<Link
 				to="/session"
 				className="inline-flex min-h-12 items-center justify-center rounded-xl bg-club px-5 text-lg font-semibold text-on-club"

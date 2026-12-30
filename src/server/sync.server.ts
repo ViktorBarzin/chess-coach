@@ -105,6 +105,7 @@ const SETTING_KEYS: Record<SettingKey, true> = {
 	time_zone: true,
 	new_limit: true,
 	reminder_time: true,
+	game_notifications: true,
 };
 
 const settingPayloadSchema = z.strictObject({
@@ -619,8 +620,8 @@ async function headSeq(tx: Tx, playerId: string): Promise<number> {
 }
 
 /**
- * The Game bundles of `gameIds` as the Player sees them: the Game, its
- * Analysis state, and the flag and Mistakes of the Player's colour, each
+ * The Game bundles of `gameIds` as the Player sees them: the Game with its
+ * moves (005 `report.board`), its Analysis state and budget, and the flag and Mistakes of the Player's colour, each
  * Mistake with the principal variation at its ply, every move's score and
  * its Combination checks once they exist (`mirror.combination`).
  */
@@ -751,8 +752,13 @@ async function gameBundles(
 			whiteResult: g.whiteResult,
 			blackResult: g.blackResult,
 		},
+		moves: g.moves,
 		analysis: a
-			? { state: a.state, derivedAt: a.derivedAt?.toISOString() ?? null }
+			? {
+					state: a.state,
+					derivedAt: a.derivedAt?.toISOString() ?? null,
+					quick: a.budget === "fast",
+				}
 			: null,
 		flag: f
 			? { peakWin: f.peakWin, missedWin: f.missedWin, result: f.result }

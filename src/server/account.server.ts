@@ -58,6 +58,9 @@ export async function deleteAccount(
 	await send("cleanup", { playerId });
 }
 
+/** How long an Import Check that is not its username's latest is kept. */
+const CHECK_KEEP_MS = 7 * 86_400_000;
+
 /**
  * The `cleanup` job, after each deletion and daily. A Game stays while a
  * `player_game` row points at it or a Player links (active or set aside) the
@@ -65,8 +68,10 @@ export async function deleteAccount(
  * a stored month tag means the database holds that month
  * (`import.conditional-fetch`, `import.one-copy`). Any other Game goes, which
  * cascades to its Analysis, evaluations, Mistakes and flags, with its engine
- * jobs, and so do the stored months of usernames nobody links. Idempotent and
- * not tied to one Player.
+ * jobs, and so do the stored months and Import Checks (005) of usernames
+ * nobody links. An Import Check older than CHECK_KEEP_MS goes too, unless it
+ * is its username's latest: the status line reads only the latest, and Game
+ * notifications look back 2 days. Idempotent and not tied to one Player.
  */
 export async function runCleanup(
 	deps: JobDeps,
@@ -88,6 +93,17 @@ export async function runCleanup(
 		)
 		delete from chesscom_archive a
 		where not exists (select 1 from linked_account la where la.username = a.username)
+	`);
+	await deps.db.execute(sql`
+		delete from import_check c
+		where not exists (select 1 from linked_account la where la.username = c.username)
+			or (
+				c.started_at < ${new Date(deps.now().getTime() - CHECK_KEEP_MS)}
+				and exists (
+					select 1 from import_check n
+					where n.username = c.username and n.started_at > c.started_at
+				)
+			)
 	`);
 	// A Mistake Drill whose Game is gone retires (data-model 002, "drill").
 	await retireGoneDrills(deps.db, deps.now());

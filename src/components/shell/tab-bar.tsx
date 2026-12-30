@@ -52,7 +52,8 @@ export const TABS: readonly Tab[] = [
 		label: "Home",
 		testId: "tab-home",
 		icon: <Icon d="M3 10 12 3 21 10V21H15V14H9V21H3Z" />,
-		owns: (p) => p === "/",
+		// A Game Report and its training open from the home page's list (005).
+		owns: (p) => p === "/" || under("/games")(p),
 	},
 	{
 		to: "/session",

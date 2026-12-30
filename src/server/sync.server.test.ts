@@ -709,6 +709,67 @@ describe.skipIf(!testDatabaseUrl)("sync.server", () => {
 		expect(payload.event.keys).toEqual([["training"], ["sync"]]);
 	});
 
+	test("005 US3.1 report.board report.quick-note: a Game bundle carries its moves and whether its search was quick, and the engine's progress writes resend nothing", async () => {
+		const p = await trainedPlayer();
+		const first = await pullAll(t.db, p.playerId, 0);
+		const bundleOf = (pages: PullResponse[]) => {
+			const change = changesOf(pages).find(
+				(c) => c.table === "player_game" && c.key === p.gameId,
+			);
+			if (!change || !("row" in change) || change.table !== "player_game")
+				return null;
+			return change.row;
+		};
+		expect(bundleOf(first.pages)).toMatchObject({
+			moves: ["e2e4", "e7e5"],
+			analysis: { state: "done", quick: true },
+		});
+
+		// The claim's started_at, the keeper's plies_done and a tap's
+		// check_requested_at are not on the device.
+		await t.db
+			.update(schema.analysis)
+			.set({ startedAt: NOW, pliesDone: 40 })
+			.where(eq(schema.analysis.gameId, p.gameId));
+		await t.db
+			.update(linkedAccount)
+			.set({ checkRequestedAt: NOW })
+			.where(eq(linkedAccount.playerId, p.playerId));
+		const quiet = await pullAll(t.db, p.playerId, first.cursor);
+		expect(changesOf(quiet.pages)).toEqual([]);
+
+		// A deep search of the same Game (005 edge case: analysed again) drops the note.
+		await t.db
+			.update(schema.analysis)
+			.set({ budget: "deep" })
+			.where(eq(schema.analysis.gameId, p.gameId));
+		const again = await pullAll(t.db, p.playerId, first.cursor);
+		expect(bundleOf(again.pages)?.analysis).toMatchObject({ quick: false });
+		// The state moving resends it too, as before 005.
+		await t.db
+			.update(schema.analysis)
+			.set({ state: "running" })
+			.where(eq(schema.analysis.gameId, p.gameId));
+		const running = await pullAll(t.db, p.playerId, again.cursor);
+		expect(bundleOf(running.pages)?.analysis).toMatchObject({
+			state: "running",
+		});
+	});
+
+	test("001 analysis.new-game-search: migration 0011 searches new Games at 2,000,000 nodes on 4 threads", async () => {
+		const rows = await t.db
+			.select()
+			.from(schema.appSetting)
+			.where(
+				sql`${schema.appSetting.key} in ('engine.deep_nodes', 'engine.deep_threads', 'engine.nodes')`,
+			);
+		expect(Object.fromEntries(rows.map((r) => [r.key, r.value]))).toEqual({
+			"engine.deep_nodes": 2_000_000,
+			"engine.deep_threads": 4,
+			"engine.nodes": 200_000,
+		});
+	});
+
 	test("004 replay.no-stored-dates: no synced table has a next date column", async () => {
 		const rows = (await t.db.execute(sql`
 			select table_name, column_name from information_schema.columns

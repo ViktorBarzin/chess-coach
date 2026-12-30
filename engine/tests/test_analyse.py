@@ -6,6 +6,7 @@ from __future__ import annotations
 import json
 
 import chess
+import chess.engine
 import pytest
 from conftest import (
     FIXTURES,
@@ -13,16 +14,19 @@ from conftest import (
     add_game,
     add_job,
     add_player,
+    analysis_progress,
     analysis_row,
     fixture_evals,
     fixture_game,
     fixture_games,
+    job_row,
     position_rows,
     set_budgets,
 )
 
 from chess_coach_engine.analyse import (
     BEST_LINE_PLIES,
+    ENGINE_OPTIONS,
     MoveEval,
     analyse_combination,
     analyse_game,
@@ -123,7 +127,27 @@ def test_analysis_budget_config_reads_engine_nodes_at_each_claim_and_records_it(
     assert len(position_rows(conn, second["id"])) == len(second["moves"]) + 1
 
 
-def test_001_us2_8_analysis_deep_new_games_a_new_game_is_searched_deep_and_a_backfill_game_fast(
+class ThreadsSpy:
+    """The real engine, recording the Threads option each search ran with."""
+
+    def __init__(self, engine: chess.engine.SimpleEngine) -> None:
+        self._engine = engine
+        self.threads = ENGINE_OPTIONS["Threads"]
+        self.searched_with: set[int] = set()
+
+    def configure(self, options: dict) -> None:
+        self._engine.configure(options)
+        self.threads = options.get("Threads", self.threads)
+
+    def analyse(self, *args, **kwargs):
+        self.searched_with.add(self.threads)
+        return self._engine.analyse(*args, **kwargs)
+
+    def __getattr__(self, name: str):
+        return getattr(self._engine, name)
+
+
+def test_001_us2_8_analysis_new_game_search_a_new_game_is_searched_deep_on_4_threads_and_a_backfill_game_fast_on_one(  # noqa: E501
     conn, sql: str, engine
 ) -> None:
     add_player(conn, "p")
@@ -132,14 +156,69 @@ def test_001_us2_8_analysis_deep_new_games_a_new_game_is_searched_deep_and_a_bac
         add_game(conn, g["id"], g["moves"])
     add_job(conn, "game", new["id"], "p", 0)
     add_job(conn, "game", backfill["id"], "p", 2)
-    set_budgets(conn, NODES, NODES, deep_nodes=30_000)
+    set_budgets(conn, NODES, NODES, deep_nodes=30_000, deep_threads=4)
+    spy = ThreadsSpy(engine)
 
-    assert run_one(conn, engine, sql) is not None
-    assert run_one(conn, engine, sql) is not None
+    assert run_one(conn, spy, sql) is not None
+    assert (spy.searched_with, spy.threads) == ({4}, 1)
+    spy.searched_with.clear()
+    assert run_one(conn, spy, sql) is not None
+    assert (spy.searched_with, spy.threads) == ({1}, 1)
 
+    # Each Analysis records the budget it used: the nodes and whether it was the deep search.
     assert analysis_row(conn, new["id"]) == ("done", 30_000, "Stockfish 19")
     assert analysis_row(conn, backfill["id"]) == ("done", NODES, "Stockfish 19")
+    assert analysis_progress(conn, new["id"])[3] == "deep"
+    assert analysis_progress(conn, backfill["id"])[3] == "fast"
+    # Back on one thread, the fast search gives the contract fixture exactly.
     assert position_rows(conn, backfill["id"]) == fixture_evals(backfill["id"])["positions"]
+
+
+def test_001_us2_8_analysis_new_game_search_threads_go_back_to_one_when_the_search_raises(
+    conn, sql: str, engine
+) -> None:
+    add_player(conn, "p")
+    add_game(conn, "bad", ["e2e4", "e2e4"])  # illegal second move: the analysis raises
+    add_job(conn, "game", "bad", "p", 0)
+    set_budgets(conn, NODES, NODES, deep_threads=4)
+    spy = ThreadsSpy(engine)
+
+    assert run_one(conn, spy, sql) is not None
+
+    assert (spy.searched_with, spy.threads) == ({4}, 1)
+
+
+class BrokenThreads(ThreadsSpy):
+    """An engine that dies when asked for more than one thread."""
+
+    def configure(self, options: dict) -> None:
+        if options.get("Threads", 1) > 1:
+            raise chess.engine.EngineTerminatedError("engine process died")
+        super().configure(options)
+
+
+def test_001_us2_8_analysis_new_game_search_a_failed_switch_to_4_threads_gives_the_job_back(
+    conn, sql: str, engine
+) -> None:
+    add_player(conn, "p")
+    game = fixture_game("legals-mate")
+    add_game(conn, game["id"], game["moves"])
+    job = add_job(conn, "game", game["id"], "p", 0)
+    set_budgets(conn, NODES, NODES, deep_threads=4)
+
+    with pytest.raises(chess.engine.EngineError):
+        run_one(conn, BrokenThreads(engine), sql)
+
+    assert job_row(conn, job)[0] == "queued"
+
+
+def test_005_us2_2_report_eta_analyse_game_reports_each_position_it_has_searched(engine) -> None:
+    game = fixture_game("scholars-mate")
+    counts: list[int] = []
+    evals = analyse_game(engine, game["moves"], NODES, on_position=counts.append)
+    # Terminal positions count too: the last count is every row of the Game.
+    assert counts == list(range(1, len(game["moves"]) + 2))
+    assert counts[-1] == len(evals)
 
 
 BEST_MOVE_ORDER = json.loads((FIXTURES / "best-move-order.json").read_text())["cases"]

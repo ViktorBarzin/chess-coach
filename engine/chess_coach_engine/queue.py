@@ -4,9 +4,10 @@ from __future__ import annotations
 
 import logging
 import os
+import threading
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from psycopg import RawCursor
 from psycopg.rows import dict_row
@@ -39,17 +40,24 @@ class Job:
 # queue.new-games-first: a new Game of an active Player; its `game` job gets the new-Game budget.
 NEW_GAME_PRIORITY = 0
 
+GameBudget = Literal["deep", "fast"]
+
 
 @dataclass(frozen=True)
 class Budgets:
     nodes: int  # the fast budget: Backfill and other Games, Repertoire positions
     move_nodes: int  # per legal move of a Mistake position
-    deep_nodes: int  # the new-Game budget (analysis.deep-new-games)
+    deep_nodes: int  # the new-Game budget (analysis.new-game-search)
+    deep_threads: int  # search threads of the new-Game budget (docs/adr/0005)
+
+    def game_budget(self, job: Job) -> GameBudget:
+        """Which budget a `game` job gets, from the priority the claim ordered it by, so the
+        new-Game rule lives only where the job is queued (docs/adr/0003, 0005). analysis.budget
+        stores it; 005 report.quick-note reads it."""
+        return "deep" if job.priority == NEW_GAME_PRIORITY else "fast"
 
     def game_nodes(self, job: Job) -> int:
-        """The budget of a `game` job, from the priority the claim ordered it by, so the
-        new-Game rule lives only where the job is queued (docs/adr/0003)."""
-        return self.deep_nodes if job.priority == NEW_GAME_PRIORITY else self.nodes
+        return self.deep_nodes if self.game_budget(job) == "deep" else self.nodes
 
 
 @dataclass(frozen=True)
@@ -69,13 +77,30 @@ def claim_sql(directory: str | None = None) -> str:
 
 
 def next_class(conn: Conn) -> int | None:
-    """The lowest priority that has queued work."""
-    row = conn.execute("SELECT min(priority) FROM engine_job WHERE status = 'queued'").fetchone()
+    """The lowest priority that has queued work. New Games run one at a time: while a
+    priority-0 job runs, class 0 is skipped and the other processes take the Backfill, so one
+    deep search holds engine.deep_threads (docs/adr/0005, 005 report.eta's serial estimate)."""
+    row = conn.execute(
+        """SELECT min(priority) FROM engine_job
+           WHERE status = 'queued' AND (priority <> %(new)s OR NOT EXISTS (
+               SELECT 1 FROM engine_job WHERE status = 'running' AND priority = %(new)s))""",
+        {"new": NEW_GAME_PRIORITY},
+    ).fetchone()
     return None if row is None or row[0] is None else int(row[0])
+
+
+# Claims of this process's job threads run one at a time, so a thread's next_class sees the
+# priority-0 job another thread just claimed (each claim commits before the lock is released).
+_claim_lock = threading.Lock()
 
 
 def claim(conn: Conn, sql: str) -> Job | None:
     """Claim the next job of the lowest priority class with queued work, or None."""
+    with _claim_lock:
+        return _claim(conn, sql)
+
+
+def _claim(conn: Conn, sql: str) -> Job | None:
     while (cls := next_class(conn)) is not None:
         with RawCursor(conn, row_factory=dict_row) as cur:
             cur.execute(sql, (cls,))
@@ -88,12 +113,13 @@ def claim(conn: Conn, sql: str) -> Job | None:
     return None
 
 
-BUDGET_KEYS = ("engine.nodes", "engine.move_nodes", "engine.deep_nodes")
+BUDGET_KEYS = ("engine.nodes", "engine.move_nodes", "engine.deep_nodes", "engine.deep_threads")
 
 
 def budgets(conn: Conn) -> Budgets:
     """The engine.* budgets from app_setting, read before each claim. The defaults are seeded by
-    drizzle/0001_seed_app_settings.sql and 0008_seed_deep_nodes_setting.sql; a missing row is a
+    drizzle/0001_seed_app_settings.sql, 0008_seed_deep_nodes_setting.sql and 0011_game_reports.sql;
+    a missing row is a
     broken deployment, so this raises rather than falling back, as
     src/server/app-settings.server.ts does."""
     rows = dict(
@@ -105,7 +131,10 @@ def budgets(conn: Conn) -> Budgets:
         if key not in rows:
             raise LookupError(f"app_setting {key} is missing")
     return Budgets(
-        int(rows["engine.nodes"]), int(rows["engine.move_nodes"]), int(rows["engine.deep_nodes"])
+        int(rows["engine.nodes"]),
+        int(rows["engine.move_nodes"]),
+        int(rows["engine.deep_nodes"]),
+        int(rows["engine.deep_threads"]),
     )
 
 
@@ -122,6 +151,17 @@ def beat(conn: Conn, job_ids: list[str]) -> None:
             "UPDATE engine_job SET heartbeat_at = now() "
             "WHERE id = ANY(%s::uuid[]) AND status = 'running'",
             (job_ids,),
+        )
+
+
+def record_progress(conn: Conn, plies_done: dict[str, int]) -> None:
+    """Positions searched so far per Game being analysed, for the minutes-left estimate (005
+    report.eta). Only a running analysis is written: a beat that lands after complete_game leaves
+    the final count. Migration 0011 keeps this write from moving player_game.seq."""
+    with conn.cursor() as cur:
+        cur.executemany(
+            "UPDATE analysis SET plies_done = %s WHERE game_id = %s AND state = 'running'",
+            [(done, game_id) for game_id, done in plies_done.items()],
         )
 
 
@@ -212,7 +252,12 @@ def hand_back(conn: Conn, job_ids: list[str]) -> int:
 
 
 def complete_game(
-    conn: Conn, job: Job, evals: list[PositionEval], nodes: int, engine_version: str
+    conn: Conn,
+    job: Job,
+    evals: list[PositionEval],
+    nodes: int,
+    engine_version: str,
+    budget: GameBudget,
 ) -> None:
     """Every position_eval row, the analysis row and the job's status in one transaction."""
     with conn.transaction():
@@ -226,11 +271,13 @@ def complete_game(
                 [(job.target, e.ply, e.cp, e.mate, e.best, e.pv) for e in evals],
             )
         conn.execute(
-            """INSERT INTO analysis (game_id, state, nodes, engine_version, finished_at)
-               VALUES (%s, 'done', %s, %s, now())
+            """INSERT INTO analysis
+                 (game_id, state, nodes, engine_version, finished_at, budget, plies_done)
+               VALUES (%s, 'done', %s, %s, now(), %s, %s)
                ON CONFLICT (game_id) DO UPDATE SET state = 'done', nodes = EXCLUDED.nodes,
-                 engine_version = EXCLUDED.engine_version, finished_at = now()""",
-            (job.target, nodes, engine_version),
+                 engine_version = EXCLUDED.engine_version, finished_at = now(),
+                 budget = EXCLUDED.budget, plies_done = EXCLUDED.plies_done""",
+            (job.target, nodes, engine_version, budget, len(evals)),
         )
         conn.execute("SELECT pg_notify('engine_done', %s)", (job.id,))
 

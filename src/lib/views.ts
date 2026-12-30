@@ -35,6 +35,38 @@ export interface SettingsView {
 	newLimit: number;
 	/** `HH:MM` in `timeZone`, or null when reminders are off. */
 	reminderTime: string | null;
+	/** 005 `push.switch`; on unless the Player turned it off (`push.default-on`). */
+	gameNotifications: boolean;
+}
+
+/** What a tap on "Check for new Games" did (005 contracts/games-functions.md). */
+export type CheckNowResult =
+	| { state: "started" }
+	| { state: "running" }
+	| { state: "cooldown"; until: string }
+	| { state: "backoff"; until: string }
+	| { state: "no-account" };
+
+/** The status line under the button (005 `status.line`, `report.eta`). */
+export interface CheckStatusView {
+	/** The latest Import Check of the active Linked Account, whoever started it. */
+	latest: null | {
+		startedBy: "app" | "player";
+		startedAt: string;
+		state: "running" | "finished" | "failed";
+		/** When it finished, or failed when `state` is failed; null while running. */
+		finishedAt: string | null;
+		/** The new Games it found (its import_check_game rows). */
+		newGames: number;
+		/** Of those, the ones waiting or being Analysed. */
+		pending: number;
+	};
+	/** The end of the 1-minute cooldown (`check.cooldown`), if still ahead. */
+	cooldownUntil: string | null;
+	/** When chess.com lets the app ask again (`check.respects-backoff`), if ahead. */
+	backoffUntil: string | null;
+	/** Minutes left, whole and at least 1, per priority-0 Game of the Player still queued or running. */
+	eta: Record<string, number>;
 }
 
 export interface MeView {

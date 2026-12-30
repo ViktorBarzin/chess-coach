@@ -86,12 +86,21 @@ def fixture_evals(game_id: str) -> dict:
     return json.loads((FIXTURES / "evals" / f"{game_id}.json").read_text())
 
 
-def set_budgets(conn: Conn, nodes: int, move_nodes: int, deep_nodes: int | None = None) -> None:
-    """The fast, `moves` and new-Game budgets; the new-Game budget is `nodes` unless given."""
+def set_budgets(
+    conn: Conn,
+    nodes: int,
+    move_nodes: int,
+    deep_nodes: int | None = None,
+    deep_threads: int = 1,
+) -> None:
+    """The fast, `moves` and new-Game budgets; the new-Game budget is `nodes` unless given. The
+    new-Game search runs on one thread unless `deep_threads` says otherwise, so a test that
+    compares a priority-0 Game with the contract fixtures gets the same evals every run."""
     for key, value in (
         ("engine.nodes", nodes),
         ("engine.move_nodes", move_nodes),
         ("engine.deep_nodes", nodes if deep_nodes is None else deep_nodes),
+        ("engine.deep_threads", deep_threads),
     ):
         conn.execute(
             "UPDATE app_setting SET value = to_jsonb(%s::int) WHERE key = %s", (value, key)
@@ -166,6 +175,30 @@ def analysis_row(conn: Conn, game_id: str) -> tuple[str, int | None, str | None]
     ).fetchone()
     assert row is not None
     return str(row[0]), row[1], row[2]
+
+
+def analysis_progress(conn: Conn, game_id: str) -> tuple[str, bool, int, str | None]:
+    """state, whether started_at is set, plies_done and budget of the Game's analysis row."""
+    row = conn.execute(
+        "SELECT state, started_at IS NOT NULL, plies_done, budget FROM analysis WHERE game_id = %s",
+        (game_id,),
+    ).fetchone()
+    assert row is not None
+    return str(row[0]), bool(row[1]), int(row[2]), row[3]
+
+
+def add_player_game(conn: Conn, player_id: str, game_id: str, source: str = "new") -> None:
+    conn.execute(
+        """INSERT INTO player_game (player_id, game_id, username, colour, source)
+           VALUES (%s, %s, %s, 'white', %s)""",
+        (player_id, game_id, player_id, source),
+    )
+
+
+def player_game_seq(conn: Conn, game_id: str) -> int:
+    row = conn.execute("SELECT max(seq) FROM player_game WHERE game_id = %s", (game_id,)).fetchone()
+    assert row is not None and row[0] is not None
+    return int(row[0])
 
 
 def position_rows(conn: Conn, game_id: str) -> list[dict]:

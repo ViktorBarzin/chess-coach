@@ -68,14 +68,29 @@ const INITIAL: SyncStatus = {
 	ready: null,
 };
 
-/** Runs `fn` only if this tab gets SYNC_LOCK now; null when another tab holds it. */
-async function withSyncLock<T>(fn: () => Promise<T>): Promise<T | null> {
+/**
+ * Runs `fn` only if this tab gets SYNC_LOCK now; null when another tab
+ * holds it. While this tab holds it (`holding`), `fn` runs at once: Web
+ * Locks refuse the holder's own `ifAvailable` request, and a pass asked
+ * for during a pass must reach the engine, which runs one more pass after
+ * the current one (a change committed while a pull was on the wire).
+ */
+async function withSyncLock<T>(
+	holding: { current: boolean },
+	fn: () => Promise<T>,
+): Promise<T | null> {
 	const locks = typeof navigator === "undefined" ? undefined : navigator.locks;
 	// Without Web Locks (iOS before 15.4) the tab syncs alone.
-	if (locks === undefined) return fn();
-	return locks.request(SYNC_LOCK, { ifAvailable: true }, (lock) =>
-		lock === null ? null : fn(),
-	);
+	if (locks === undefined || holding.current) return fn();
+	return locks.request(SYNC_LOCK, { ifAvailable: true }, async (lock) => {
+		if (lock === null) return null;
+		holding.current = true;
+		try {
+			return await fn();
+		} finally {
+			holding.current = false;
+		}
+	});
 }
 
 export function SyncProvider({
@@ -95,6 +110,7 @@ export function SyncProvider({
 	const storeRef = useRef<Promise<OpenDeviceStore> | null>(null);
 	const channelRef = useRef<BroadcastChannel | null>(null);
 	const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+	const holdingLock = useRef(false);
 	const ratingRef = useRef(rating);
 	ratingRef.current = rating;
 	// Each realtime invalidate of the sync key raises `heardGen`; a pass that
@@ -218,7 +234,7 @@ export function SyncProvider({
 		queryFn: async (): Promise<SyncStatus> => {
 			if (engine === null) return INITIAL;
 			const gen = heardGen.current;
-			const s = await withSyncLock(() => engine.syncOnce());
+			const s = await withSyncLock(holdingLock, () => engine.syncOnce());
 			// Without the lock, the tab holding it runs the pass, and says
 			// "synced" when it is done; until then what this tab heard stands.
 			if (s === null) return engine.refresh();

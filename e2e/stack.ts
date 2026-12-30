@@ -13,8 +13,12 @@
  * certificate made at start: `@viktorbarzin/auth` sets every sign-in cookie
  * Secure, and WebKit drops Secure cookies on plain http even on 127.0.0.1,
  * so the iPhone Safari project could not sign in over http.
+ *
+ * Game notifications (spec 005) go to a file, PUSH_RECORD_FILE, instead of
+ * a push service: `/push-subscribe` adds a device and `/pushes` reads what
+ * it would have been sent.
  */
-import { mkdtempSync, readFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { startMockAuthentik } from "@viktorbarzin/auth/testing";
@@ -112,6 +116,12 @@ const server = Bun.spawn(
 	},
 );
 
+/** Where the jobs pod records the Game notifications it sends (005). */
+const pushRecordFile = join(
+	mkdtempSync(join(tmpdir(), "chess-coach-e2e-push-")),
+	"pushes.jsonl",
+);
+
 const workerEnv = {
 	...inherited,
 	NODE_ENV: "test",
@@ -124,6 +134,7 @@ const workerEnv = {
 	// The fake explorer, never lichess (spec 003).
 	EXPLORER_BASE_URL: explorerUrl,
 	LICHESS_TOKEN: "e2e-token",
+	PUSH_RECORD_FILE: pushRecordFile,
 };
 const jobs = Bun.spawn(
 	[process.execPath, resolve(APP_DIR, ".output/entrypoints/jobs.js")],
@@ -371,29 +382,136 @@ const control = Bun.serve({
 			return Response.json(views.get(`${gameId}:${ply}`) ?? null);
 		}
 		if (pathname === "/new-chesscom-game") {
-			// A Game the Player just finished on chess.com, and their last check
-			// moved two days back, so the every-minute cron checks the username
-			// and the real import, engine and derive bring it in.
+			// `count` Games the Player just finished on chess.com, each ended
+			// 60 s ago. With `stale` (the default) their last check moves two
+			// days back, so the every-minute cron checks the username and the
+			// real import, engine and derive bring them in; with `stale: false`
+			// only a tap on "Check for new Games" does (005).
 			const username = String(body.username).toLowerCase();
-			const game = makeGame({
-				seed: Number(
-					BigInt(Bun.hash(`${username}:${Date.now()}`)) % 1_000_000n,
-				),
-				white: username,
-				black: "Rival3",
-				endTime: new Date(Date.now() - 60_000),
-				plies: 60,
+			const count = Number(body.count ?? 1);
+			const urls: string[] = [];
+			const gameIds: string[] = [];
+			for (let i = 0; i < count; i++) {
+				const game = makeGame({
+					seed: Number(
+						BigInt(Bun.hash(`${username}:${Date.now()}:${i}`)) % 1_000_000n,
+					),
+					white: username,
+					black: "Rival3",
+					endTime: new Date(Date.now() - 60_000 - i * 1000),
+					plies: 60,
+				});
+				const res = await fetch(`${chesscomUrl}/_control/add-game`, {
+					method: "POST",
+					headers: { "content-type": "application/json" },
+					body: JSON.stringify({ username, game }),
+				});
+				if (!res.ok) return new Response("add-game failed", { status: 502 });
+				urls.push(game.url);
+				gameIds.push(game.uuid);
+			}
+			if (body.stale !== false)
+				await database.client`
+					update linked_account set last_check_at = now() - interval '2 days'
+					where player_id = ${String(body.playerId)} and username = ${username}`;
+			return Response.json({ url: urls[0], urls, gameIds });
+		}
+		if (pathname === "/chesscom-backoff") {
+			// chess.com's backoff (001 import.backs-off), `seconds` from now; 0
+			// clears it. The row is global: a test that sets it clears it.
+			const seconds = Number(body.seconds ?? 0);
+			const rows = (await database.client`
+				update import_status set delayed_until =
+					case when ${seconds}::int > 0 then now() + make_interval(secs => ${seconds}::int) end
+				returning delayed_until`) as { delayed_until: Date | null }[];
+			const until = rows[0]?.delayed_until ?? null;
+			return Response.json({
+				delayedUntil: until === null ? null : new Date(until).toISOString(),
 			});
-			const res = await fetch(`${chesscomUrl}/_control/add-game`, {
-				method: "POST",
-				headers: { "content-type": "application/json" },
-				body: JSON.stringify({ username, game }),
-			});
-			if (!res.ok) return new Response("add-game failed", { status: 502 });
+		}
+		if (pathname === "/check-requested") {
+			// When the Player last tapped "Check for new Games" (005
+			// check.cooldown), `secondsAgo` back from now; null clears it.
+			const at =
+				body.secondsAgo === null || body.secondsAgo === undefined
+					? null
+					: new Date(Date.now() - Number(body.secondsAgo) * 1000);
 			await database.client`
-				update linked_account set last_check_at = now() - interval '2 days'
-				where player_id = ${String(body.playerId)} and username = ${username}`;
-			return Response.json({ url: game.url });
+				update linked_account set check_requested_at = ${at}
+				where player_id = ${String(body.playerId)}
+					and username = ${String(body.username).toLowerCase()}`;
+			return Response.json({ ok: true });
+		}
+		if (pathname === "/import-checks") {
+			// A username's Import Checks (005), newest first, with their new Games.
+			const rows = (await database.client`
+				select c.id::text as id, c.started_by as "startedBy",
+					c.started_at as "startedAt", c.finished_at as "finishedAt",
+					c.failed_at as "failedAt", c.failure,
+					coalesce((select array_agg(x.game_id order by x.game_id)
+						from import_check_game x where x.check_id = c.id), '{}') as "gameIds"
+				from import_check c
+				where c.username = ${String(body.username).toLowerCase()}
+				order by c.started_at desc, c.id desc`) as Record<string, unknown>[];
+			const iso = (v: unknown) =>
+				v ? new Date(v as Date).toISOString() : null;
+			return Response.json(
+				rows.map((r) => ({
+					...r,
+					startedAt: iso(r.startedAt),
+					finishedAt: iso(r.finishedAt),
+					failedAt: iso(r.failedAt),
+				})),
+			);
+		}
+		if (pathname === "/analysis-progress") {
+			// Stage a Game as Waiting or Analysing (005 list.row): the analysis
+			// row only, not engine_job, so the resumed fake engine still claims
+			// and finishes it. Pair it with `/engine {paused: true}`.
+			const state = String(body.state);
+			if (state !== "queued" && state !== "running")
+				return new Response("state is queued or running", { status: 400 });
+			const ago = Number(body.startedSecondsAgo ?? 0);
+			await database.client`
+				update analysis set state = ${state},
+					plies_done = ${Number(body.pliesDone ?? 0)},
+					started_at = case when ${state} = 'running'
+						then now() - make_interval(secs => ${ago}::int) end
+				where game_id = ${String(body.gameId)}`;
+			return Response.json({ ok: true });
+		}
+		if (pathname === "/push-subscribe") {
+			// A device subscribed to notifications (002 reminder.daily), with
+			// no browser behind it: its pushes land in PUSH_RECORD_FILE.
+			const endpoint =
+				typeof body.endpoint === "string"
+					? body.endpoint
+					: `https://push.example.test/e2e/${crypto.randomUUID()}`;
+			await database.client`
+				insert into push_subscription (endpoint, player_id, p256dh, auth)
+				values (${endpoint}, ${String(body.playerId)}, 'e2e', 'e2e')
+				on conflict (endpoint) do update set player_id = excluded.player_id`;
+			return Response.json({ endpoint });
+		}
+		if (pathname === "/pushes") {
+			// What the jobs pod sent to one device, oldest first.
+			const endpoint = String(body.endpoint);
+			const lines = existsSync(pushRecordFile)
+				? readFileSync(pushRecordFile, "utf8").split("\n").filter(Boolean)
+				: [];
+			return Response.json(
+				lines
+					.map(
+						(l) =>
+							JSON.parse(l) as {
+								endpoint: string;
+								payload: unknown;
+								at: string;
+							},
+					)
+					.filter((p) => p.endpoint === endpoint)
+					.map(({ payload, at }) => ({ payload, at })),
+			);
 		}
 		if (pathname === "/player-games") {
 			// A Player's Games with how each came in and whether it is Analysed.

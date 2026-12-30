@@ -162,6 +162,99 @@ export async function setSetting(
 	await call("/set-setting", { playerId, key, value });
 }
 
+/**
+ * `count` Games the Player just finished on chess.com (each ended 60 s
+ * ago). With `stale` the cron checks for them within a minute; without it
+ * only a tap on "Check for new Games" finds them (005).
+ */
+export async function newChesscomGames(
+	username: string,
+	playerId: string,
+	count = 1,
+	stale = true,
+): Promise<{ urls: string[]; gameIds: string[] }> {
+	const { urls, gameIds } = (await call("/new-chesscom-game", {
+		username,
+		playerId,
+		count,
+		stale,
+	})) as { urls: string[]; gameIds: string[] };
+	return { urls, gameIds };
+}
+
+/** Make chess.com's backoff run `seconds` from now; 0 clears it. Clear it in a finally. */
+export async function chesscomBackoff(
+	seconds: number,
+): Promise<{ delayedUntil: string | null }> {
+	return (await call("/chesscom-backoff", { seconds })) as {
+		delayedUntil: string | null;
+	};
+}
+
+/** Set when the Player last tapped "Check for new Games"; null clears it (005 check.cooldown). */
+export async function checkRequested(
+	playerId: string,
+	username: string,
+	secondsAgo: number | null,
+): Promise<void> {
+	await call("/check-requested", { playerId, username, secondsAgo });
+}
+
+export interface ImportCheckRow {
+	id: string;
+	startedBy: "app" | "player";
+	startedAt: string;
+	finishedAt: string | null;
+	failedAt: string | null;
+	failure: string | null;
+	/** The new Games the check found. */
+	gameIds: string[];
+}
+
+/** A username's Import Checks, newest first (005). */
+export async function importChecks(
+	username: string,
+): Promise<ImportCheckRow[]> {
+	return (await call("/import-checks", { username })) as ImportCheckRow[];
+}
+
+/**
+ * Stage a Game's Analysis as Waiting (`queued`) or Analysing (`running`,
+ * `pliesDone` positions searched, started `startedSecondsAgo` ago). Pause
+ * the engine first, or it finishes the Game meanwhile.
+ */
+export async function analysisProgress(
+	gameId: string,
+	state: "queued" | "running",
+	pliesDone = 0,
+	startedSecondsAgo = 0,
+): Promise<void> {
+	await call("/analysis-progress", {
+		gameId,
+		state,
+		pliesDone,
+		startedSecondsAgo,
+	});
+}
+
+/** Subscribe a device of the Player to notifications, with no browser; returns its endpoint. */
+export async function pushSubscribe(playerId: string): Promise<string> {
+	const { endpoint } = (await call("/push-subscribe", { playerId })) as {
+		endpoint: string;
+	};
+	return endpoint;
+}
+
+export interface RecordedPush {
+	payload: { kind?: string; title: string; body: string; url: string };
+	at: string;
+}
+
+/** The notifications one device was sent, oldest first (005). */
+export async function pushesTo(endpoint: string): Promise<RecordedPush[]> {
+	return (await call("/pushes", { endpoint })) as RecordedPush[];
+}
+
 /** Hold or release the fake engine, so no Game finishes Analysis meanwhile. */
 export async function engine(paused: boolean): Promise<void> {
 	await call("/engine", { paused });

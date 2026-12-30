@@ -79,6 +79,7 @@ describe("replica views", () => {
 			targetRating: { blitz: null, rapid: null },
 			newLimit: 12,
 			reminderTime: null,
+			gameNotifications: true,
 		});
 		expect(settingsOf([])).toMatchObject({ timeZone: "UTC", newLimit: 10 });
 	});

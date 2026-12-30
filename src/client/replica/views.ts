@@ -13,6 +13,7 @@ import type {
 	RepertoireEditEntry,
 	RepertoireEditPayload,
 } from "#/domain/repertoire-types";
+import { outcome } from "#/domain/result";
 import { localDay } from "#/domain/session";
 import {
 	type AnswerFact,
@@ -27,8 +28,11 @@ import {
 	type AreaCosts,
 	CANDIDATES,
 	type Candidate,
+	type Colour,
 	type CostInput,
 	type GameFlag,
+	type Outcome,
+	type Phase,
 	type Thresholds,
 	type TimeClass,
 } from "#/domain/types";
@@ -116,6 +120,7 @@ export function settingsOf(log: readonly StoredLogEntry[]): SettingsView {
 		newLimit:
 			(latest.get("new_limit") as number | undefined) ?? NEW_LIMIT_DEFAULT,
 		reminderTime: (latest.get("reminder_time") as string | null) ?? null,
+		gameNotifications: latest.get("game_notifications") !== "off",
 	};
 }
 
@@ -528,5 +533,195 @@ export function trainingViewOf(s: ReplicaSnapshot, now: Date): TrainingView {
 		puzzles: [...puzzles.values()],
 		firstRun: !activeGames(s).some(isDerived),
 		repertoire,
+	};
+}
+
+/**
+ * A Game's state in the list (005 `list.row`, data-model "States of a
+ * Game"): Analysing covers a finished search whose Mistakes are not derived
+ * yet, so Analysed always comes with its Mistakes.
+ */
+export type GameState = "waiting" | "analysing" | "analysed" | "failed";
+
+/** One row of the Game list (005 `list.row`). No server reader mirrors it. */
+export interface GameRowView {
+	gameId: string;
+	/** The other side's chess.com username. */
+	opponent: string;
+	opponentRating: number;
+	colour: Colour;
+	/** The Player's side, as chess.com ended the Game. */
+	result: Outcome;
+	timeClass: TimeClass;
+	timeControl: string;
+	endTime: string;
+	state: GameState;
+	/** The Player's Mistakes; 0 until the Game is Analysed. */
+	mistakes: number;
+}
+
+function gameStateOf(g: GameBundle): GameState {
+	const a = g.analysis;
+	if (a === null || a.state === "queued") return "waiting";
+	if (a.state === "failed") return "failed";
+	return isDerived(g) ? "analysed" : "analysing";
+}
+
+function gameRowOf(g: GameBundle): GameRowView {
+	const white = g.colour === "white";
+	const state = gameStateOf(g);
+	return {
+		gameId: g.gameId,
+		opponent: white ? g.game.black : g.game.white,
+		opponentRating: white ? g.game.blackRating : g.game.whiteRating,
+		colour: g.colour,
+		result: outcome(white ? g.game.whiteResult : g.game.blackResult),
+		timeClass: g.game.timeClass,
+		timeControl: g.game.timeControl,
+		endTime: iso(g.game.endTime),
+		state,
+		mistakes: state === "analysed" ? g.mistakes.length : 0,
+	};
+}
+
+/**
+ * The Game list (005 `list.recent`): the Games of the active Linked
+ * Account, newest first, the first `limit` of them, and how many there are.
+ */
+export function gameListOf(
+	s: ReplicaSnapshot,
+	limit: number,
+): { rows: GameRowView[]; total: number } {
+	const games = activeGames(s).sort(newestFirst);
+	return { rows: games.slice(0, limit).map(gameRowOf), total: games.length };
+}
+
+/** One Mistake of a Game Report (005 `report.mistakes`). */
+export interface GameReportMistake {
+	/** The position is the one after `moves[0..ply)`; `played` is `moves[ply]`. */
+	ply: number;
+	fen: string;
+	played: string;
+	best: string;
+	pv: string[];
+	winBefore: number;
+	winAfter: number;
+	loss: number;
+	area: Candidate;
+	phase: Phase;
+	/** Its Mistake Drill is ready (002 `drill.ready`). */
+	ready: boolean;
+}
+
+/** What one Game teaches the Player (005 Game Report), built on the device. */
+export interface GameReportView {
+	row: GameRowView;
+	/** The Game on chess.com. */
+	url: string;
+	/** UCI; null in a bundle stored before 005 that the device has not pulled again. */
+	moves: string[] | null;
+	/** Analysed at the fast budget (`report.quick-note`); false until Analysed. */
+	quick: boolean;
+	/** In ply order; empty until the Game is Analysed. */
+	mistakes: GameReportMistake[];
+	/** The live ready Mistake Drills of the Game, in ply order (`train.game`). */
+	trainIds: DrillId[];
+	/** Mistakes whose Drill is not ready yet (`train.pending-drills`). */
+	later: number;
+	/** Null until the Game is Analysed (`report.weakness-summary`). */
+	weakness: null | {
+		/** What this Game cost per area, by the measure the Focus uses. */
+		game: AreaCosts;
+		/** The per-Game average over the Focus window; null under FOCUS_MIN_GAMES Games. */
+		average: AreaCosts | null;
+		/** Analysed Games in the window. */
+		games: number;
+	};
+}
+
+/**
+ * The Game Report of one Game of the active Linked Account (005 US3), or
+ * null when it is not one. Every fact comes from the bundle
+ * (`report.from-analysis`).
+ */
+export function gameReportOf(
+	s: ReplicaSnapshot,
+	gameId: string,
+): GameReportView | null {
+	const g = activeGames(s).find((x) => x.gameId === gameId);
+	if (!g) return null;
+	const row = gameRowOf(g);
+	const analysed = row.state === "analysed";
+	const mistakes = analysed
+		? [...g.mistakes]
+				.sort((a, b) => a.ply - b.ply)
+				.map(
+					(m): GameReportMistake => ({
+						ply: m.ply,
+						fen: m.fen,
+						played: m.played,
+						best: m.best,
+						pv: m.pv,
+						winBefore: m.winBefore,
+						winAfter: m.winAfter,
+						loss: m.loss,
+						area: m.area,
+						phase: m.phase,
+						ready: m.ready,
+					}),
+				)
+		: [];
+	const trainIds = analysed
+		? liveMistakeDrills(s)
+				.filter((x) => x.g.gameId === gameId)
+				.sort((a, b) => a.m.ply - b.m.ply)
+				.map((x) => x.d.id)
+		: [];
+	let weakness: GameReportView["weakness"] = null;
+	if (analysed && g.flag !== null) {
+		const window = analysedWindow(s, Number.POSITIVE_INFINITY);
+		weakness = {
+			game: areaCosts({
+				games: [{ gameId, flag: { colour: g.colour, ...g.flag } }],
+				mistakes: g.mistakes.map((m) => ({
+					gameId,
+					loss: m.loss,
+					area: m.area,
+				})),
+			}),
+			average:
+				window.games.length >= FOCUS_MIN_GAMES ? areaCosts(window) : null,
+			games: window.games.length,
+		};
+	}
+	return {
+		row,
+		url: g.game.url,
+		moves: g.moves ?? null,
+		quick: analysed && g.analysis?.quick === true,
+		mistakes,
+		trainIds,
+		later: mistakes.filter((m) => !m.ready).length,
+		weakness,
+	};
+}
+
+/**
+ * "Train this Game" (005 `train.game`): the boards of the Game's live ready
+ * Mistake Drills in move order, due or not, and the winning line the
+ * Drill player needs. Null when it is not a Game of the active account.
+ */
+export function gameTrainingOf(
+	s: ReplicaSnapshot,
+	gameId: string,
+): { drills: MistakeDrillView[]; winningLine: number } | null {
+	const report = gameReportOf(s, gameId);
+	if (!report) return null;
+	return {
+		// mistakeDrillViewsOf orders by drill id text, which puts ply 12 before ply 5.
+		drills: mistakeDrillViewsOf(s, report.trainIds).sort(
+			(a, b) => a.ply - b.ply,
+		),
+		winningLine: thresholdsOf(s).winningLine,
 	};
 }

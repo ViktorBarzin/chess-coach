@@ -282,6 +282,15 @@ export function vapidSettings(): VapidSettings | null {
 	return { publicKey, privateKey, subject };
 }
 
+/**
+ * PUSH_RECORD_FILE: set only by the e2e stack (e2e/stack.ts). Game pushes
+ * are appended to this file as JSON lines instead of going to a push
+ * service, so a test can read what a Player's devices would get.
+ */
+export function pushRecordFile(): string | null {
+	return env("PUSH_RECORD_FILE");
+}
+
 /** The key a browser subscribes with, or null when reminders are off. */
 export function vapidPublicKey(): string | null {
 	return vapidSettings()?.publicKey ?? null;

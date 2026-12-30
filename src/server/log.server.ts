@@ -22,7 +22,8 @@ export type SettingKey =
 	| "target_rating.rapid"
 	| "time_zone"
 	| "new_limit"
-	| "reminder_time";
+	| "reminder_time"
+	| "game_notifications";
 
 const candidate = z.enum(CANDIDATES as [Candidate, ...Candidate[]]);
 const targetRating = z.int().min(100).max(3500).nullable();
@@ -39,6 +40,7 @@ const settingValue: Record<SettingKey, z.ZodType> = {
 		.string()
 		.regex(/^([01]\d|2[0-3]):[0-5]\d$/, "not HH:MM")
 		.nullable(),
+	game_notifications: z.enum(["on", "off"]),
 };
 
 export function isTimeZone(zone: string): boolean {
@@ -120,6 +122,7 @@ export async function currentSettings(
 		newLimit:
 			(latest.get("new_limit") as number | undefined) ?? NEW_LIMIT_DEFAULT,
 		reminderTime: (latest.get("reminder_time") as string | null) ?? null,
+		gameNotifications: latest.get("game_notifications") !== "off",
 	};
 }
 

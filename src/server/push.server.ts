@@ -4,9 +4,14 @@
  * PushSender interface, so its tests use a fake and only this module
  * talks to a push service.
  */
+import { appendFileSync } from "node:fs";
 import { sendNotification, setVapidDetails, WebPushError } from "web-push";
 
-import { type VapidSettings, vapidSettings } from "#/server/env.server";
+import {
+	pushRecordFile,
+	type VapidSettings,
+	vapidSettings,
+} from "#/server/env.server";
 
 /** A browser's PushSubscription, as `push_subscription` stores it. */
 export interface PushTarget {
@@ -30,9 +35,24 @@ export interface PushSender {
  */
 export const REMINDER_TTL_SECONDS = 3600;
 
-/** A PushSender over the `web-push` package. */
+/**
+ * How long a push service keeps a Game notification (005 contracts/push-games.md):
+ * an hour later the Player has likely opened the app and seen the list.
+ */
+export const GAME_PUSH_TTL_SECONDS = 3600;
+
+/**
+ * How long a send waits on an idle socket, connect included, before it
+ * rejects. Game notifications go out inside the derive pass, so a push
+ * service that never answers must not hold Mistake marking and the rest of
+ * derive behind it.
+ */
+export const PUSH_SOCKET_TIMEOUT_MS = 10_000;
+
+/** A PushSender over the `web-push` package; `ttl` is how long the push service keeps a message. */
 export function webPushSender(
 	v: VapidSettings | null = vapidSettings(),
+	ttl: number = REMINDER_TTL_SECONDS,
 ): PushSender {
 	if (v === null) throw new Error("web push needs the VAPID settings");
 	setVapidDetails(v.subject, v.publicKey, v.privateKey);
@@ -40,7 +60,8 @@ export function webPushSender(
 		async send(sub, payload) {
 			try {
 				const result = await sendNotification(sub, payload, {
-					TTL: REMINDER_TTL_SECONDS,
+					TTL: ttl,
+					timeout: PUSH_SOCKET_TIMEOUT_MS,
 				});
 				return { status: result.statusCode };
 			} catch (error) {
@@ -49,6 +70,36 @@ export function webPushSender(
 			}
 		},
 	};
+}
+
+/**
+ * A PushSender that appends each message to `file` as one JSON line,
+ * `{endpoint, payload, at}`, and answers 201. The e2e stack's stand-in for
+ * a push service (PUSH_RECORD_FILE).
+ */
+export function recordingPushSender(file: string): PushSender {
+	return {
+		async send(sub, payload) {
+			const line = {
+				endpoint: sub.endpoint,
+				payload: JSON.parse(payload) as unknown,
+				at: new Date().toISOString(),
+			};
+			appendFileSync(file, `${JSON.stringify(line)}\n`);
+			return { status: 201 };
+		},
+	};
+}
+
+/**
+ * The sender of Game notifications: the recording one when PUSH_RECORD_FILE
+ * is set, web push when the VAPID keys are, else null (none are sent).
+ */
+export function gamePushSender(): PushSender | null {
+	const file = pushRecordFile();
+	if (file !== null) return recordingPushSender(file);
+	const vapid = vapidSettings();
+	return vapid === null ? null : webPushSender(vapid, GAME_PUSH_TTL_SECONDS);
 }
 
 /** Whether the push service says the subscription is gone for good. */

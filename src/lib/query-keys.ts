@@ -15,6 +15,10 @@ export const queryKeys = {
 	reminders: ["reminders"],
 	repertoire: ["repertoire"],
 	sync: ["sync"],
+	/** The Import Check status line (005 `status.line`); online only, so not a replica key. */
+	checks: ["checks"],
+	/** The Game list and Game Reports (005), read from the replica. */
+	games: ["games"],
 } as const;
 
 /**
@@ -31,4 +35,5 @@ export const REPLICA_KEYS = [
 	queryKeys.progress,
 	queryKeys.training,
 	queryKeys.repertoire,
+	queryKeys.games,
 ] as const;

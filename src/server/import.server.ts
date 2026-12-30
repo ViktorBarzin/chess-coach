@@ -37,6 +37,12 @@ import {
 } from "#/server/db/schema.server";
 import type { Db, Tx } from "#/server/db.server";
 import { enqueueGameAnalysis } from "#/server/engine-queue.server";
+import {
+	addCheckGames,
+	failCheck,
+	finishCheck,
+	startCheck,
+} from "#/server/import-check.server";
 import type { ChesscomJob, JobDeps, Send } from "#/server/jobs/queues.server";
 import { ACTIVE_MS, isActive } from "#/server/player.server";
 import { realtime } from "#/server/realtime.server";
@@ -214,14 +220,15 @@ function monthLoader(
 const newestFirst = (a: GameRef, b: GameRef) =>
 	b.endTime.getTime() - a.endTime.getTime() || a.id.localeCompare(b.id);
 
+/** Link `games` to the Player and queue each one newly linked; returns their ids. */
 async function linkGames(
 	tx: Tx,
 	account: Account,
 	games: GameRef[],
 	source: "backfill" | "new",
 	priority: 0 | 2,
-): Promise<number> {
-	if (games.length === 0) return 0;
+): Promise<string[]> {
+	if (games.length === 0) return [];
 	const inserted = await tx
 		.insert(playerGame)
 		.values(
@@ -244,7 +251,7 @@ async function linkGames(
 			playerId: account.playerId,
 			priority,
 		});
-	return inserted.length;
+	return inserted.map((row) => row.gameId);
 }
 
 async function invalidateBackfill(tx: Tx, playerId: string): Promise<void> {
@@ -306,12 +313,17 @@ async function backfill(
 		});
 }
 
-/** Games that ended since the account's last check (`import.new-games`, `link.switch-back`). */
+/**
+ * Games that ended since the account's last check (`import.new-games`,
+ * `link.switch-back`). The Games linked at priority 0 are the new Games of
+ * Import Check `checkId` (005 `push.after-check`).
+ */
 async function importNew(
 	deps: JobDeps,
 	load: (month: string) => Promise<GameRef[]>,
 	username: string,
 	accounts: Account[],
+	checkId: string,
 ): Promise<void> {
 	const now = deps.now();
 	for (const account of accounts) {
@@ -329,9 +341,10 @@ async function importNew(
 			: [];
 		const later = fresh.filter((g) => !urgent.includes(g));
 		await deps.db.transaction(async (tx) => {
+			const found = await linkGames(tx, account, urgent, "new", 0);
+			await addCheckGames(tx, checkId, found);
 			const added =
-				(await linkGames(tx, account, urgent, "new", 0)) +
-				(await linkGames(tx, account, later, "new", 2));
+				found.length + (await linkGames(tx, account, later, "new", 2)).length;
 			await tx
 				.update(linkedAccount)
 				.set({ lastCheckAt: now })
@@ -350,6 +363,11 @@ async function importNew(
  * The `chesscom` job: Backfill or new Games for every Player whose active
  * Linked Account is `data.username`. When chess.com is busy the job ends
  * quietly; `scheduleChecks` sends it again once the backoff runs out.
+ *
+ * When any of those accounts is past its Backfill, the run is an Import
+ * Check (005): its `import_check` row is committed before chess.com is
+ * asked, and ends finished, or failed with the reason (`status.line`).
+ * A Backfill alone writes no row.
  */
 export async function runChesscomJob(
 	deps: JobDeps,
@@ -379,11 +397,30 @@ export async function runChesscomJob(
 		(a) => a.backfillState === "running" && a.backfillTotal === null,
 	);
 	const checking = accounts.filter((a) => !backfilling.includes(a));
+	const checkId =
+		checking.length > 0
+			? await startCheck(deps.db, username, data.startedBy ?? "app", deps.now())
+			: null;
 	try {
 		if (backfilling.length > 0)
 			await backfill(deps, client, load, username, backfilling);
-		if (checking.length > 0) await importNew(deps, load, username, checking);
+		if (checkId !== null) {
+			await importNew(deps, load, username, checking, checkId);
+			await finishCheck(deps.db, checkId, username, deps.now());
+		}
 	} catch (error) {
+		if (checkId !== null)
+			await failCheck(
+				deps.db,
+				checkId,
+				username,
+				deps.now(),
+				error instanceof ChesscomBusy
+					? `chess.com ${error.status}`
+					: error instanceof Error
+						? error.message
+						: String(error),
+			);
 		if (!(error instanceof ChesscomBusy)) throw error;
 		log.warning("chess.com busy, check deferred", {
 			username,

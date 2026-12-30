@@ -160,9 +160,17 @@ export interface GameBundle {
 		whiteResult: string;
 		blackResult: string;
 	};
+	/**
+	 * UCI moves of the Game (005 `report.board`). Absent in replicas stored
+	 * before 005 until the device pulls the bundle again (migration 0011
+	 * resends every bundle).
+	 */
+	moves?: string[];
 	analysis: {
 		state: "queued" | "running" | "done" | "failed";
 		derivedAt: string | null;
+		/** `analysis.budget = 'fast'` (005 `report.quick-note`); absent before 005. */
+		quick?: boolean;
 	} | null;
 	/** The Player's colour. */
 	flag: { peakWin: number; missedWin: boolean; result: Outcome } | null;

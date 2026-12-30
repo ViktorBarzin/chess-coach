@@ -10,6 +10,8 @@ import {
 	chesscomArchive,
 	engineJob,
 	game,
+	importCheck,
+	importCheckGame,
 	memberChecks,
 	mistake,
 	moveEval,
@@ -176,6 +178,26 @@ describe.skipIf(!adminUrl)("account.server", () => {
 			picked: true,
 		});
 
+		// The Import Checks of the leaver's usernames (005), one with its new Game.
+		const checks = await t.db
+			.insert(importCheck)
+			.values([
+				{
+					username: "leaver",
+					startedBy: "player",
+					startedAt: at("2026-12-02T10:05:00Z"),
+				},
+				{
+					username: "oldleaver",
+					startedBy: "app",
+					startedAt: at("2026-11-02T10:05:00Z"),
+				},
+			])
+			.returning({ id: importCheck.id });
+		await t.db
+			.insert(importCheckGame)
+			.values({ checkId: checks[0]?.id ?? "", gameId: "mine" });
+
 		const { send, sent } = recordingSend();
 		await deleteAccount(t.db, send, SUB);
 		expect(sent).toEqual([{ queue: "cleanup", data: { playerId: SUB } }]);
@@ -263,6 +285,49 @@ describe.skipIf(!adminUrl)("account.server", () => {
 		expect(
 			(await t.db.select({ id: game.id }).from(game)).map((g) => g.id),
 		).toEqual(["kept"]);
+	});
+
+	test("runCleanup drops a linked username's Import Checks older than 7 days but its latest", async () => {
+		await addPlayer(t.db, OTHER, "stayer");
+		await addPlayer(t.db, SUB, "quiet");
+		await t.db.insert(importCheck).values([
+			{
+				username: "stayer",
+				startedBy: "app",
+				startedAt: at("2026-12-01T10:00:00Z"),
+			},
+			{
+				username: "stayer",
+				startedBy: "app",
+				startedAt: at("2026-12-20T10:00:00Z"),
+			},
+			{
+				username: "stayer",
+				startedBy: "player",
+				startedAt: at("2026-12-27T10:00:00Z"),
+			},
+			{
+				username: "quiet",
+				startedBy: "app",
+				startedAt: at("2026-11-01T10:00:00Z"),
+			},
+		]);
+		await runCleanup(
+			{
+				db: t.db,
+				send: recordingSend().send,
+				now: () => at("2026-12-28T00:00:00Z"),
+			},
+			{},
+		);
+		expect(
+			(await t.db.select().from(importCheck))
+				.map((c) => `${c.username} ${c.startedAt.toISOString()}`)
+				.sort(),
+		).toEqual([
+			"quiet 2026-11-01T10:00:00.000Z",
+			"stayer 2026-12-27T10:00:00.000Z",
+		]);
 	});
 
 	test("access.delete-account: a linked username's stored months stay whole, others go", async () => {

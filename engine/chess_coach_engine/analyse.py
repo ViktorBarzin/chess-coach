@@ -4,6 +4,7 @@ worker never applies thresholds or computes win chance."""
 from __future__ import annotations
 
 import os
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -12,7 +13,8 @@ import chess.engine
 
 # analysis.best-line: every position keeps at least this many half-moves of continuation.
 BEST_LINE_PLIES = 8
-# research R2: one thread makes a node-limited search give the same result every run.
+# research R2: one thread makes a node-limited search give the same result every run. Only the
+# new-Game search runs on more, engine.deep_threads (docs/adr/0005), and goes back to this after.
 ENGINE_OPTIONS = {"Threads": 1, "Hash": 64}
 # How long Stockfish may take to answer each UCI command outside a search (start, configure,
 # quit). python-chess defaults to 10 s; loading the 100 MB binary and its network takes 0.5 s on
@@ -97,17 +99,35 @@ def _evaluate(
 
 
 def analyse_game(
-    engine: chess.engine.SimpleEngine, moves: list[str], nodes: int
+    engine: chess.engine.SimpleEngine,
+    moves: list[str],
+    nodes: int,
+    on_position: Callable[[int], None] = lambda done: None,
 ) -> list[PositionEval]:
     """Every position of a Game from the standard start, plies 0..len(moves), each searched for
-    `nodes` nodes in a new engine game. Terminal positions are not searched."""
+    `nodes` nodes in a new engine game. Terminal positions are not searched. After each position,
+    terminal ones included, `on_position` gets the count so far, len(moves) + 1 at the end."""
     game = object()  # a new object makes python-chess send ucinewgame: no hash from another Game
     board = chess.Board()
     out = [_evaluate(engine, board, 0, nodes, game)]
+    on_position(len(out))
     for ply, uci in enumerate(moves, start=1):
         board.push_uci(uci)
         out.append(_evaluate(engine, board, ply, nodes, game))
+        on_position(len(out))
     return out
+
+
+def analyse_ply(
+    engine: chess.engine.SimpleEngine, moves: list[str], ply: int, nodes: int
+) -> PositionEval:
+    """The position before move `ply` of a Game, with the moves before it as history, searched
+    alone in a new engine game, so no hash from other positions helps it (engine/bench/recall.py,
+    docs/adr/0005)."""
+    board = chess.Board()
+    for uci in moves[:ply]:
+        board.push_uci(uci)
+    return _evaluate(engine, board, ply, nodes, object())
 
 
 def analyse_moves(engine: chess.engine.SimpleEngine, fen: str, nodes: int) -> list[MoveEval]:

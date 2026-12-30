@@ -86,6 +86,8 @@ export interface GameSpec {
 	blackRating?: number;
 	/** Analysis state; "derived" is done with derived_at set. */
 	analysis?: "derived" | "done" | "queued" | null;
+	/** The search budget of a done Analysis; default "fast", as for a Backfill Game. */
+	budget?: "deep" | "fast";
 }
 
 export async function addGame(db: Db, g: GameSpec): Promise<void> {
@@ -112,6 +114,7 @@ export async function addGame(db: Db, g: GameSpec): Promise<void> {
 			state: state === "derived" ? "done" : state,
 			finishedAt: state === "queued" ? null : g.endTime,
 			derivedAt: state === "derived" ? g.endTime : null,
+			budget: state === "queued" ? null : (g.budget ?? "fast"),
 		});
 	}
 }
