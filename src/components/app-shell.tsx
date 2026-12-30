@@ -198,6 +198,9 @@ function SyncStatusLine({ mode }: { mode: ShellMode }) {
 					{feedback ? <> {feedback}</> : null}
 				</span>
 			</button>
+			{/* The open details leave the row; this keeps their place so the
+			    buttons after them stay put (002 layout.no-shift). */}
+			{open ? <span aria-hidden className="min-w-11 flex-1" /> : null}
 			{status.state === "upgrade" ? <UpdateNow /> : null}
 			{signedOut ? (
 				<button

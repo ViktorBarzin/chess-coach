@@ -1132,7 +1132,7 @@ export class DrillRun {
 						? this.drill.puzzle.moves.length / 2
 						: null
 					: comboOn && this.drill.kind === "mistake"
-						? combo?.everOffLine || combo?.offLine
+						? combo?.offLine
 							? COMBO_MAX_MOVES
 							: Math.max(comboAsked(this.drill.mistake), this.step + 1)
 						: null,

@@ -213,7 +213,7 @@ export function ReviewControls(props: {
 				ref={list}
 				data-testid="review-moves"
 				aria-label="Moves"
-				// 5rem, less what the status line's extra lines take (drill-frame).
+				// Fills the height drill-frame's fixed column leaves.
 				className="flex min-h-0 flex-1 flex-wrap content-start items-center overflow-y-auto"
 			>
 				{sans.map(chip)}
