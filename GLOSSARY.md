@@ -6,6 +6,10 @@
 
 **Analysis**: the engine's verdict on every move of a Game, run on the server.
 
+**Game Report**: what one Analysed Game teaches the Player: the Game on a board with each Mistake's move, the engine's best move and the win chance it cost, what the Game cost in each Weakness Area against the Player's usual, and a way to train that Game's Mistake Drills at once. It is not the **Review**, which ends a single Drill.
+
+**Import Check**: one look at chess.com for the Linked Account's Games that are not imported yet. The app runs one on its own while the Player is active and when they open it; the Player can also start one.
+
 **Mistake**: a move in a Player's own Game that lost 10 or more points of win chance, by lichess's win-chance measure. Mistakes are the raw material for training.
 
 **Drill**: a position the Player is asked to solve again later, on a schedule that adapts to their answers. The three kinds are a **Mistake Drill**, taken from a Mistake of 10 or more points of win chance; an **Opening Drill**, taken from the Repertoire; and a **Puzzle Drill**, taken from the public lichess puzzle collection to top up a Focus when the Player's own Mistakes in that area run out.

@@ -1,6 +1,6 @@
 # Search new Games deeper than the Backfill
 
-Status: accepted, 2026-12-29
+Status: superseded by 0005 for the new-Game budget, 2026-12-30 (accepted 2026-12-29)
 
 At the fast budget of 200,000 nodes per position, the engine found 84.6% (88 of 104) of the Mistakes that a 1,000,000-node search finds, with 10.6% extra, on 8 of Viktor's newest Games, both colours (`engine/bench/recall.py`, research.md R1). The target is at least 95% with at most 5% extra. Viktor chose to make the flow for one Game right first and to redesign the Backfill separately: a new Game is searched at a deeper new-Game budget that meets the target, and the Backfill keeps the fast budget for now (`analysis.deep-new-games`, `outcome.new-game-mistake-recall`).
 
