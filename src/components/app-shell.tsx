@@ -68,7 +68,7 @@ export function AppShell({
 		>
 			<RealtimeContext.Provider value={realtime}>
 				<div
-					className="mx-auto grid h-dvh w-full max-w-xl grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden"
+					className="app-shell mx-auto grid h-dvh w-full max-w-xl grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden"
 					data-testid="app-shell"
 				>
 					<header className="pt-safe relative border-b border-rule/60 px-4">

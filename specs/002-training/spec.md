@@ -177,6 +177,7 @@ On a phone every page fits one screen: the Player never scrolls a page, every bu
 4. **US8.4** **Given** a Drill on the board, **When** the status line changes, for a wrong Try, a Hint, a verdict or an empty status, **Then** the board and the button row do not move.
 5. **US8.5** **Given** one Drill ends and the next one loads, **When** the Player taps Next, **Then** the board stays in place, a board-sized placeholder stands in until the position is ready, and no "Loading..." text shows.
 6. **US8.6** **Given** a Drill on the board, **When** new Drills arrive by sync or another tab answers a Drill, **Then** the Drill on the board, its moves and its count stay as they are, and the Session's list changes only when the Drill ends.
+7. **US8.7** **Given** any signed-in page on a phone, even one with content taller than the screen, **When** the Player drags or swipes up or down, **Then** the page does not scroll or bounce; a long list scrolls inside its own panel and stops at its end without moving the page.
 
 ### Edge Cases
 
@@ -291,6 +292,7 @@ On a phone every page fits one screen: the Player never scrolls a page, every bu
 **Layout**
 
 - **layout.no-scroll**: Every page MUST fit a 390 by 844 viewport with no page scroll. Content that does not fit MUST go into tabs or folds; a list longer than its space MAY scroll inside its own panel.
+- **layout.page-fixed**: On every signed-in page the page itself MUST NOT move when the Player drags or swipes it: no scroll and no bounce, even if something on it is taller than the screen. Only a panel that scrolls inside MAY move, and its scroll MUST NOT carry over to the page.
 - **layout.nav-tabs**: The app MUST have a bottom bar of 5 tabs: Home, Train, Repertoire, Progress and More. More MUST hold Weakness, Focus and Settings.
 - **layout.drill-arrangement**: A Drill page MUST show, top to bottom, the Session header, the prompt, the board, the status line, one row with Hint, Reset and Show answer, and the tab bar. In the Review the row MUST hold Back, Replay and Forward, with the move list above it and Next below it.
 - **layout.actions-reachable**: Every action the current state offers MUST be on screen without scrolling, as a tap target of at least 44 by 44 points.

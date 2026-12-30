@@ -112,6 +112,15 @@
 	html {
 		-webkit-text-size-adjust: 100%;
 	}
+	/* 002 layout.page-fixed: under the app shell the page itself never
+	   scrolls or bounces, on iOS too; only panels scroll inside. Pages
+	   outside the shell, such as the signed-out landing page, still scroll. */
+	html:has(.app-shell),
+	html:has(.app-shell) body {
+		height: 100%;
+		overflow: hidden;
+		overscroll-behavior: none;
+	}
 	body {
 		@apply bg-background text-foreground antialiased;
 		font-family: var(--font-sans);

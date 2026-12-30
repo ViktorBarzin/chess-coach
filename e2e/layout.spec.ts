@@ -164,6 +164,27 @@ test.describe("typical data", () => {
 		await expectOneScreen(page, PAGES[6] as LayoutPage);
 	});
 
+	test("002 US8.7 layout.page-fixed: dragging a page never moves it, even with content taller than the screen; a long list scrolls only inside its panel", async () => {
+		for (const p of [PAGES[0], PAGES[5]] as LayoutPage[]) {
+			await openPage(page, p, area);
+			// Something taller than the screen, as a stray banner or a long
+			// note would be.
+			await page.evaluate(() => {
+				const tall = document.createElement("div");
+				tall.style.height = "3000px";
+				document.body.append(tall);
+			});
+			await page.mouse.move(195, 40);
+			await page.mouse.wheel(0, 1500);
+			await page.mouse.move(195, 500);
+			await page.mouse.wheel(0, 5000);
+			await page.mouse.wheel(0, 5000);
+			await expect
+				.poll(() => page.evaluate(() => window.scrollY + document.body.scrollTop))
+				.toBe(0);
+		}
+	});
+
 	test("002 US8.1 layout.placeholders: a page that loads shows placeholders, never a Loading text", async () => {
 		const texts: string[] = [];
 		for (const p of PAGES) {
