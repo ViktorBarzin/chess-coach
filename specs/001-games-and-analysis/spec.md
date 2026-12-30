@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-28
 
-**Status**: Approved (grilling session, 2026-12-28); Combination checks added by Viktor's feedback, 2026-12-29
+**Status**: Approved (grilling session, 2026-12-28); Combination checks added by Viktor's feedback, 2026-12-29; the new-Game search on 4 threads and the Player-started Import Check added by the Game Reports grilling, 2026-12-30
 
 **Input**: User description: "Anyone signs up, links one chess.com account, and chess-coach imports and analyses their Games: a Backfill of the most recent 300 blitz and rapid Games, then every new Game. The Analysis finds Mistakes, measures four Weakness Areas, picks a weekly Focus and shows Progress."
 
@@ -180,7 +180,7 @@ A Player can delete their account and everything chess-coach holds about them.
 - **backfill.newest-first**: Backfill Games MUST be analysed newest first.
 - **backfill.progress-visible**: While the Backfill runs, the Player MUST see the number of Games imported and Analysed out of the Backfill total and an estimate of the time left.
 - **import.new-games**: After the Backfill, every new blitz or rapid Game of the Linked Account MUST be imported and analysed.
-- **import.active-cadence**: For an active Player, one who opened the app in the last 7 days, the app MUST check for new Games at least every 15 minutes and when the Player opens the app if the last check is older than 5 minutes; for other Players at least once a day.
+- **import.active-cadence**: For an active Player, one who opened the app in the last 7 days, the app MUST check for new Games at least every 15 minutes and when the Player opens the app if the last check is older than 5 minutes; for other Players at least once a day. The Player can also start one at any time (005 `check.button`).
 - **import.serial-requests**: All requests to chess.com, across all Players, MUST be made one at a time.
 - **import.conditional-fetch**: Each monthly archive MUST be fetched with the tag from its last fetch, so an unchanged month costs no download; a month that ended before the current month MUST NOT be fetched again once it was fetched complete, except the previous month during the first day of a new month.
 - **import.identifies-app**: Requests to chess.com MUST name the app, its URL and a contact address.
@@ -192,7 +192,7 @@ A Player can delete their account and everything chess-coach holds about them.
 
 - **analysis.every-position**: Every position of every imported Game MUST be evaluated by the engine with a fixed search budget per position.
 - **analysis.budget-config**: Each search budget MUST be a setting, changeable without a release; each Analysis records the budget it used.
-- **analysis.deep-new-games**: A new Game, one analysed first under `queue.new-games-first`, MUST be searched at the new-Game budget, default 1,000,000 nodes per position. Every other Game, Backfill Games included, MUST be searched at the fast budget, default 200,000 nodes per position. A Backfill Game that an import check finds as a new Game while it still waits is a new Game.
+- **analysis.new-game-search**: A new Game, one analysed first under `queue.new-games-first`, MUST be searched at the new-Game budget, default 2,000,000 nodes per position, with 4 search threads (docs/adr/0005). Every other Game, Backfill Games included, MUST be searched at the fast budget, default 200,000 nodes per position, on one thread. A Backfill Game that an import check finds as a new Game while it still waits is a new Game.
 - **analysis.best-line**: For every position the Analysis MUST keep the engine's best move and its continuation, at least 8 half-moves when the game allows.
 - **analysis.all-moves-in-mistakes**: For every Mistake position the Analysis MUST also keep the win chance after each legal move, so a Drill answer can be judged with no engine at hand.
 - **analysis.combination-checks**: For every Mistake position the Analysis MUST also check the Combination that starts there: from the best move of `analysis.all-moves-in-mistakes`, it plays the engine's reply, keeps the win chance after each legal move in the Player's 2nd move position and takes the best of them as the line's move, then does the same for the 3rd move position. It MUST stop early when the game is over, and MUST keep the engine's continuation after the line's last move for the Review in 002.
@@ -255,7 +255,8 @@ A Player can delete their account and everything chess-coach holds about them.
 - **outcome.combinations-after-backfill**: With one Player and no other engine work, the Combination checks of a 300-Game Backfill's Mistakes finish within 3 hours after the Backfill is done; about 2 hours is expected.
 - **outcome.new-game-30min**: 95% of new Games of active Players are Analysed within 30 minutes of the Game ending.
 - **outcome.chesscom-polite**: Fewer than 1% of requests to chess.com in a week are refused, and none are made in parallel.
-- **outcome.new-game-mistake-recall**: On a reference set of 20 Games, the new-Game budget finds at least 95% of the Mistakes that a 1,000,000-node search finds, with at most 5% extra.
+- **outcome.new-game-confirmed-recall**: On a reference set of at least 16 Games, the new-Game search finds at least 90% of the Mistakes that a 5,000,000-node search confirms, with at most 5% extra (docs/adr/0005).
+- **outcome.new-game-6min**: With no Backfill running, a new Game of about 80 positions is Analysed within 6 minutes of being imported.
 - **outcome.combination-backlog-done**: With no Backfill running, the Combination checks of 1,149 existing Mistakes finish within 6 hours.
 - **outcome.no-lost-games**: Every Game in a Linked Account's import window ends Analysed or failed-and-reported; none stays waiting for more than 24 hours with the engine idle.
 
@@ -268,5 +269,5 @@ A Player can delete their account and everything chess-coach holds about them.
 - chess.com Game data is public, so storing Games of usernames no Player currently links is acceptable. A Game and its Analysis are kept while any Player has it linked or set aside, and deleted when none does.
 - chess.com allows unlimited one-at-a-time requests (its Published-Data API page); no written per-app quota exists.
 - Sign-up needs iOS 16.4 or later because older iOS cannot show the captcha.
-- The fast budget has no recall target until the Backfill is redesigned. Measured on 8 Games, both colours, it finds 84.6% of the 1,000,000-node Mistakes with 10.6% extra (research.md R1).
+- The fast budget has no recall target until the Backfill is redesigned. Measured on 8 Games, both colours, it finds 84.6% of the 1,000,000-node Mistakes with 10.6% extra (research.md R1), and 82.1% of the Mistakes a 5,000,000-node search confirms on 16 Games (docs/adr/0005).
 - The contact address sent to chess.com is a role address for the app, not a person's address.

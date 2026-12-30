@@ -4,6 +4,8 @@ Sources: `docs/research/engine-analysis.md`, `docs/research/game-data-sources.md
 
 ## R1. Search budget per position
 
+> Superseded for the new-Game budget by docs/adr/0005 (2026-12-30): 2,000,000 nodes on 4 threads, measured against a 5,000,000-node reference. The IDs below are the old `analysis.deep-new-games` and `outcome.new-game-mistake-recall`.
+
 - **Decision**: two budgets in `app_setting`. A new Game is searched at `engine.deep_nodes`, 1,000,000 nodes per position; the Backfill and every other Game at `engine.nodes`, 200,000 (`analysis.deep-new-games`, docs/adr/0003). The Backfill redesign sets its own budget and recall target later.
 - **Rationale**: `engine/bench/recall.py` on Viktor's 8 newest Games, both colours, against a 1,000,000-node reference (104 Mistakes), 2026-12-29:
 

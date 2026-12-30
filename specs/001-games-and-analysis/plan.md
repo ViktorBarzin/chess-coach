@@ -74,11 +74,11 @@ Order (`queue.combination-after-backfill`): `derive` queues a Mistake's `combina
 
 `queue.combination-backlog`: the `derive` sweep finds ready Mistakes with no `combination` row and no `combination` job of any status and queues them at class 5, at most 500 per sweep. The 1,149 Mistakes of the owner take about 2.7 hours of one Stockfish process, under 1 hour on the pod's 4 (`outcome.combination-backlog-done`). A failed `combination` job is not queued again, as a failed `moves` job is not.
 
-### Engine settings (`analysis.budget-config`, `analysis.deep-new-games`)
+### Engine settings (`analysis.budget-config`, `analysis.new-game-search`)
 
-`app_setting` rows `engine.deep_nodes` (default 1000000, the new-Game budget), `engine.nodes` (default 200000, the fast budget) and `engine.move_nodes` (default 100000, per legal move in a Mistake position) are read at each claim. A `game` job of priority 0 is searched at `engine.deep_nodes`; every other `game` job and every `position` job at `engine.nodes`. The worker picks the budget from the claimed job's priority, the field the claim already orders by, so the new-Game rule lives in one place (`queue.new-games-first`) and a Backfill Game raised to priority 0 by an import check is searched deep too (docs/adr/0003). Each `analysis` row stores the value used. Changing them needs no release.
+`app_setting` rows `engine.deep_nodes` (default 2000000, the new-Game budget, searched with `engine.deep_threads`, default 4), `engine.nodes` (default 200000, the fast budget) and `engine.move_nodes` (default 100000, per legal move in a Mistake position) are read at each claim. A `game` job of priority 0 is searched at `engine.deep_nodes`; every other `game` job and every `position` job at `engine.nodes`. The worker picks the budget from the claimed job's priority, the field the claim already orders by, so the new-Game rule lives in one place (`queue.new-games-first`) and a Backfill Game raised to priority 0 by an import check is searched deep too (docs/adr/0003). Each `analysis` row stores the value used. Changing them needs no release.
 
-At 1,000,000 nodes one new Game of about 80 positions takes one Stockfish process 10 to 15 minutes on the loaded cluster (0.1 positions per second), against 2 to 3 minutes at 200,000 (research.md R1).
+At 2,000,000 nodes on 4 threads one new Game of about 80 positions takes about 0.38 of the 10 to 15 minutes that 1,000,000 nodes on one thread took on the loaded cluster, so 4 to 6 minutes, against 2 to 3 minutes at 200,000 (docs/adr/0005, research.md R1).
 
 ### chess.com client (`import.*`)
 
@@ -190,7 +190,7 @@ drizzle/
 | US6.1 to US6.3 | `e2e/progress.spec.ts` | Playwright |
 | US7.1 | `src/server/account.server.test.ts` | Bun |
 
-Outcomes: `outcome.new-game-mistake-recall` is measured by `engine/bench/recall.py` on a cluster node (research.md R1); `outcome.backfill-3h`, `outcome.combinations-after-backfill`, `outcome.combination-backlog-done` and `outcome.first-game-10min` by a load run of 3 Players against the real engine before go-live; `outcome.chesscom-polite` and `outcome.new-game-30min` by Prometheus metrics `chess_coach_chesscom_requests_total{status}` and `chess_coach_analysis_lag_seconds`.
+Outcomes: `outcome.new-game-confirmed-recall` is measured by `engine/bench/recall.py` against a 5,000,000-node reference (docs/adr/0005); `outcome.backfill-3h`, `outcome.combinations-after-backfill`, `outcome.combination-backlog-done` and `outcome.first-game-10min` by a load run of 3 Players against the real engine before go-live; `outcome.chesscom-polite` and `outcome.new-game-30min` by Prometheus metrics `chess_coach_chesscom_requests_total{status}` and `chess_coach_analysis_lag_seconds`.
 
 ## Complexity Tracking
 
