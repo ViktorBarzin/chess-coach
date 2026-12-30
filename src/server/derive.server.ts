@@ -2,7 +2,9 @@
  * The `derive` job (plan 001, Architecture flow steps 3 and 5): turns the
  * engine's raw evaluations into Mistakes with the domain module, queues the
  * `moves` job of each Mistake position, marks Mistakes ready once every
- * legal move is evaluated, reports failed Analyses, closes finished
+ * legal move is evaluated and queues their Combination checks (with the
+ * backlog of ready Mistakes that have none), tells the Players' devices when
+ * checks land, reports failed Analyses, closes finished
  * Backfills (which starts their first Repertoire build), queues a build a
  * day later for each Player whose Backfill is done and who still has no
  * Repertoire, wakes the
@@ -35,7 +37,10 @@ import {
 } from "#/server/db/schema.server";
 import type { Db, Tx } from "#/server/db.server";
 import { addMistakeDrills } from "#/server/drills.server";
-import { enqueueMovesAnalysis } from "#/server/engine-queue.server";
+import {
+	enqueueCombinationCheck,
+	enqueueMovesAnalysis,
+} from "#/server/engine-queue.server";
 import type { JobDeps } from "#/server/jobs/queues.server";
 import { analysisLag } from "#/server/metrics.server";
 import { realtime } from "#/server/realtime.server";
@@ -63,6 +68,8 @@ export interface DeriveResult {
 	mistakesReady: number;
 	/** Failed Analyses reported in this run. */
 	failed: number;
+	/** Combination checks queued by the backlog sweep in this run. */
+	backlog: number;
 }
 
 export async function runDerive(deps: JobDeps): Promise<DeriveResult> {
@@ -85,12 +92,14 @@ export async function runDerive(deps: JobDeps): Promise<DeriveResult> {
 	}
 
 	const mistakesReady = await markReady(deps);
+	const backlog = await queueCombinationBacklog(db);
+	await publishCombinations(db);
 	const failed = await reportFailed(db);
 	const closed = await closeBackfills(deps);
 	await startRepertoires(deps, closed);
 	// Engine `position` jobs done since a Player's last build wake that build.
 	await wakeRepertoireBuilds(deps);
-	return { games, mistakesReady, failed };
+	return { games, mistakesReady, failed, backlog };
 }
 
 /** The Game's `game` job priority (0 new, 2 Backfill) and the Player it was queued for. */
@@ -263,7 +272,7 @@ async function markReady(deps: JobDeps): Promise<number> {
 		let lagFrom: Date | null = null;
 		ready += await deps.db.transaction(async (tx) => {
 			const open = await tx
-				.select({ ply: mistake.ply, fen: mistake.fen })
+				.select({ ply: mistake.ply, fen: mistake.fen, colour: mistake.colour })
 				.from(mistake)
 				.where(and(eq(mistake.gameId, gameId), eq(mistake.ready, false)))
 				.for("update", { skipLocked: true });
@@ -295,9 +304,16 @@ async function markReady(deps: JobDeps): Promise<number> {
 				.set({ ready: true })
 				.where(and(eq(mistake.gameId, gameId), inArray(mistake.ply, done)));
 			await addMistakeDrills(tx, gameId, deps.now());
+			const links = await linkers(tx, gameId);
+			await queueCombinationChecks(
+				tx,
+				gameId,
+				open.filter((m) => done.includes(m.ply)),
+				links,
+			);
 			await publish(
 				tx,
-				(await linkers(tx, gameId)).map((l) => l.playerId),
+				links.map((l) => l.playerId),
 			);
 			if (done.length === open.length) {
 				const job = await gameJob(tx, gameId);
@@ -314,6 +330,124 @@ async function markReady(deps: JobDeps): Promise<number> {
 		if (lagFrom) observeLag(deps, lagFrom);
 	}
 	return ready;
+}
+
+/**
+ * `queue.combination-after-backfill`: a Mistake that just became ready gets
+ * its Combination check in the same transaction, since the line starts from
+ * the best move its `moves` job found. Priority 1 when that job was
+ * priority 1 (a new Game's), so the check runs right after the Game's
+ * first-move checks; 5 otherwise. The job is the `moves` job's Player's, or
+ * the first Player who links the Mistake's side.
+ */
+async function queueCombinationChecks(
+	tx: Tx,
+	gameId: string,
+	ready: { ply: number; colour: Colour }[],
+	links: { playerId: string; colour: Colour }[],
+): Promise<void> {
+	if (ready.length === 0) return;
+	const targets = ready.map((m) => `${gameId}:${m.ply}`);
+	const jobs = await tx
+		.select({
+			target: engineJob.target,
+			priority: engineJob.priority,
+			playerId: engineJob.playerId,
+		})
+		.from(engineJob)
+		.where(and(eq(engineJob.kind, "moves"), inArray(engineJob.target, targets)))
+		.orderBy(asc(engineJob.priority));
+	for (const m of ready) {
+		const job = jobs.find((j) => j.target === `${gameId}:${m.ply}`);
+		await enqueueCombinationCheck(tx, {
+			gameId,
+			ply: m.ply,
+			playerId:
+				job?.playerId ??
+				links.find((l) => l.colour === m.colour)?.playerId ??
+				null,
+			priority: job?.priority === 1 ? 1 : 5,
+		});
+	}
+}
+
+/** Backlog Combination checks the sweep queues at most per run. */
+export const COMBINATION_BACKLOG_PER_SWEEP = 500;
+
+/**
+ * `queue.combination-backlog`: ready Mistakes with no `combination` row and
+ * no `combination` job of any status, such as those stored before the
+ * checks existed, get a priority-5 job, newest Game first, at most
+ * COMBINATION_BACKLOG_PER_SWEEP per run. The rules are
+ * `enqueueCombinationCheck`'s, in one statement. A Mistake no Player links
+ * is skipped: nobody drills it. Returns how many were queued.
+ */
+async function queueCombinationBacklog(db: Db): Promise<number> {
+	const rows = (await db.execute(sql`
+		insert into engine_job (kind, target, player_id, priority)
+		select 'combination', m.game_id || ':' || m.ply, h.player_id, 5
+		from mistake m
+		join game g on g.id = m.game_id
+		join lateral (
+			select pg.player_id from player_game pg
+			where pg.game_id = m.game_id and pg.colour = m.colour
+			order by pg.player_id limit 1
+		) h on true
+		where m.ready
+			and not exists (
+				select 1 from combination c
+				where c.game_id = m.game_id and c.ply = m.ply
+			)
+			and not exists (
+				select 1 from engine_job j
+				where j.kind = 'combination' and j.target = m.game_id || ':' || m.ply
+			)
+		order by g.end_time desc, m.game_id, m.ply
+		limit ${COMBINATION_BACKLOG_PER_SWEEP}
+		on conflict (kind, target) where status = 'queued' do nothing
+		returning 1 as one
+	`)) as unknown as { one: number }[];
+	return rows.length;
+}
+
+/**
+ * The newest `finished_at` of a done `combination` job each database's
+ * derive has told the Players about. Kept in memory: the worker moves the
+ * Game's `player_game.seq` in the transaction that writes the checks
+ * (contract/README.md), so the device's next pull brings them whatever
+ * happens here; this only makes an open device pull now
+ * (004 `mirror.combination`). After a restart, checks done in the last 5
+ * minutes are announced again, which costs one pull per Player.
+ */
+const combinationsAnnounced = new WeakMap<Db, string>();
+
+/**
+ * Tell every Player who links a Game whose Combination checks landed since
+ * the last run, so their devices pull the Game bundle with the checks.
+ */
+async function publishCombinations(db: Db): Promise<void> {
+	const since = combinationsAnnounced.get(db) ?? null;
+	await db.transaction(async (tx) => {
+		// The watermark stays Postgres text: a JS Date would drop the
+		// microseconds and announce the newest job again on every run.
+		const rows = (await tx.execute(sql`
+			select distinct pg.player_id, (max(j.finished_at) over ())::text as newest
+			from engine_job j
+			join player_game pg on pg.game_id = split_part(j.target, ':', 1)
+			where j.kind = 'combination' and j.status = 'done'
+				and j.finished_at > coalesce(
+					${since}::timestamptz,
+					now() - interval '5 minutes'
+				)
+		`)) as unknown as { player_id: string; newest: string }[];
+		const [newest] = rows;
+		if (!newest) return;
+		await publish(
+			tx,
+			rows.map((r) => r.player_id),
+		);
+		combinationsAnnounced.set(db, newest.newest);
+	});
 }
 
 /**

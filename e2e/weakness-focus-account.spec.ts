@@ -79,6 +79,7 @@ test("focus.explains and focus.override: every candidate's cost, the pick, an ov
 	const auto = await effective.textContent();
 
 	const other = auto === "Endgame" ? "Opening" : "Endgame";
+	await page.getByRole("tab", { name: "Pick your own" }).click();
 	const pick = page.getByRole("radio", { name: new RegExp(`^${other}`) });
 	await pick.click();
 	await expect(pick).toBeChecked();
@@ -89,6 +90,7 @@ test("focus.explains and focus.override: every candidate's cost, the pick, an ov
 	await page.reload();
 	await expect(page.getByTestId("focus-effective")).toHaveText(other);
 
+	await page.getByRole("tab", { name: "Pick your own" }).click();
 	const automatic = page.getByRole("radio", { name: /^Automatic/ });
 	await automatic.click();
 	await expect(automatic).toBeChecked();
@@ -115,6 +117,7 @@ test("access.delete-account: a Player confirms deletion, is signed out, and come
 	const { page, email } = await newPlayer(browser, "leaver", app.usersGroup);
 	await backfilled(page, 3);
 	await page.goto("/settings");
+	await page.getByRole("tab", { name: "Account" }).click();
 	await page.getByRole("button", { name: "Delete account" }).click();
 	const confirm = page.getByRole("alertdialog", {
 		name: "Confirm account deletion",
@@ -146,7 +149,7 @@ test("the tab bar fits a 320 px phone: every label shows whole", async ({
 		const tabs = page
 			.getByRole("navigation", { name: "Sections" })
 			.getByRole("link");
-		await expect(tabs).toHaveCount(7);
+		await expect(tabs).toHaveCount(5);
 		// A label wider than its column spills into the next tab and is cut off.
 		const clipped = await tabs.evaluateAll((links) =>
 			links

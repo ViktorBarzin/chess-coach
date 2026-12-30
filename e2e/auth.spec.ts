@@ -38,6 +38,7 @@ test("a signed-out visitor who opens a Player page lands on the landing page", a
 		"/progress",
 		"/settings",
 		"/link",
+		"/more",
 	]) {
 		await page.goto(path);
 		await expect(page).toHaveURL(/\/$/);
@@ -60,14 +61,30 @@ test("the tab bar fits a phone and every tab opens its page", async ({
 		if (!box) throw new Error("tab bar not laid out");
 		expect(box.x + box.width).toBeLessThanOrEqual(390);
 	}).toPass();
+	await expect(nav.getByRole("link")).toHaveCount(5);
 	for (const [tab, heading] of [
-		["Weakness", "Weakness Areas"],
-		["Focus", "Focus"],
+		["Train", "Today's Session"],
+		["Repertoire", "Repertoire"],
 		["Progress", "Progress"],
-		["Settings", "Settings"],
+		["More", "More"],
 		["Home", "Which chess.com account is yours?"],
 	] as const) {
 		await nav.getByRole("link", { name: tab }).click();
+		await expect(
+			page.getByRole("heading", { level: 1, name: heading }),
+		).toBeVisible();
+	}
+	// Weakness, Focus and Settings open from More.
+	for (const [link, heading] of [
+		["Weakness Areas", "Weakness Areas"],
+		["Focus", "Focus"],
+		["Settings", "Settings"],
+	] as const) {
+		await nav.getByRole("link", { name: "More" }).click();
+		await page
+			.getByRole("navigation", { name: "More pages" })
+			.getByRole("link", { name: new RegExp(`^${link}`) })
+			.click();
 		await expect(
 			page.getByRole("heading", { level: 1, name: heading }),
 		).toBeVisible();

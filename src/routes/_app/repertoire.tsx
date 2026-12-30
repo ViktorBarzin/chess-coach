@@ -37,7 +37,7 @@ export const Route = createFileRoute("/_app/repertoire")({
 function RepertoirePage() {
 	const { colour, key } = Route.useSearch();
 	return (
-		<Page title="Repertoire" needsAccount>
+		<Page title="Repertoire" needsAccount scroll={false}>
 			<RepertoireView
 				colour={colour ?? "white"}
 				positionKey={key ?? START_KEY}

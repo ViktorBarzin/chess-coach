@@ -1,8 +1,11 @@
 import { type Browser, expect, type Page } from "@playwright/test";
 import { Chess } from "chess.js";
 
+import { app } from "../src/app.config";
 import { judgeMistake } from "../src/domain/solve";
 import { type MoveScore, SOLVE_POINTS } from "../src/domain/training-types";
+import type { Candidate } from "../src/domain/types";
+import type { CombinationView } from "../src/lib/views";
 
 const control = `http://127.0.0.1:${process.env.E2E_CONTROL_PORT}`;
 
@@ -286,6 +289,8 @@ export async function playLine(page: Page): Promise<void> {
 		await playerTurn(page, colour);
 		await playMove(page, moves[i] ?? "");
 	}
+	// The line ends in its Review (003 `opening-drill.review`).
+	await expect(page.getByTestId("review-moves")).toBeVisible();
 	await expect(page.getByTestId("drill-next")).toBeVisible();
 }
 
@@ -315,15 +320,152 @@ export async function answerAndNext(page: Page): Promise<string> {
 	const verdict = page.getByTestId("drill-verdict");
 	const stop = page.getByTestId("drill-playout-stop");
 	const tryMessage = page.getByTestId("drill-try-message");
-	await expect(verdict.or(stop).or(tryMessage)).toBeVisible({
+	// A right first move may go on into a Combination: the reply, or the
+	// device engine thinking about it, shows in the status line. In a puzzle
+	// the move played may happen to be right: the reply comes and the count
+	// moves on to the next move.
+	const combo = page
+		.getByTestId("drill-combo-good")
+		.or(page.getByTestId("drill-thinking"))
+		.or(
+			page.getByTestId("drill-move-count").filter({ hasText: /^Move [2-9]/ }),
+		);
+	await expect(verdict.or(stop).or(tryMessage).or(combo).first()).toBeVisible({
 		timeout: 20_000,
 	});
 	if (await stop.isVisible()) await stop.click();
-	// A wrong Try is taken back: Show answer ends the Drill.
-	else if (await tryMessage.isVisible()) await tapShowAnswer(page);
-	await expect(verdict).toBeVisible();
+	// A Try is taken back, or a right move went on into a Combination:
+	// Show answer ends the Drill, one move at a time in a Combination.
+	await endDrill(page);
 	await next(page);
 	return id;
+}
+
+/**
+ * End the Drill on the board: Show answer until its Review opens. At the
+ * first move it ends the Drill; at a later Combination move it plays that
+ * move and the reply, so it may take one tap per move (002
+ * `combo.show-answer`). A play-out is stopped.
+ */
+export async function endDrill(page: Page): Promise<void> {
+	const verdict = page.getByTestId("drill-verdict");
+	const stop = page.getByTestId("drill-playout-stop");
+	const show = page.getByTestId("drill-show-answer");
+	for (let i = 0; i < 6; i++) {
+		await expect(verdict.or(stop).or(show)).toBeVisible({ timeout: 30_000 });
+		if (await verdict.isVisible()) return;
+		if (await stop.isVisible()) {
+			await stop.click();
+			continue;
+		}
+		// Show answer waits while the app replies or the device engine thinks.
+		await expect(show.or(verdict)).toBeEnabled({ timeout: 60_000 });
+		if (await verdict.isVisible()) return;
+		const before = await boardFen(page);
+		await show.click();
+		await expect
+			.poll(
+				async () =>
+					(await verdict.isVisible()) || (await boardFen(page)) !== before,
+				{
+					timeout: 30_000,
+				},
+			)
+			.toBe(true);
+	}
+	await expect(verdict).toBeVisible({ timeout: 30_000 });
+}
+
+/** A Player with Mistake Drills whose Combination checks hold COMBO_FIXTURE's line. */
+export interface CombinationPlayer {
+	email: string;
+	playerId: string;
+	username: string;
+	/** The Drills of the copies of COMBO_FIXTURE, in the order they were seeded. */
+	drillIds: string[];
+}
+
+/**
+ * A new Player with `copies` Mistake Drills of the Combination fixture
+ * (scripts/combination-fixture.ts) and no other Drill, through the stack's
+ * `/seed-combination-player`, with `focus` as their Focus.
+ */
+export async function seedCombinationPlayer(
+	name: string,
+	o: { copies?: number; focus?: Candidate | null } = {},
+): Promise<CombinationPlayer> {
+	const email = freshEmail(name);
+	const playerId = await addUser(email, [app.usersGroup]);
+	const username = `combo${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+	const { drillIds } = (await call("/seed-combination-player", {
+		playerId,
+		username,
+		copies: o.copies ?? 1,
+		focus: o.focus ?? null,
+	})) as { drillIds: string[] };
+	return { email, playerId, username, drillIds };
+}
+
+/** The Combination checks the server holds for a Mistake Drill, or null. */
+export async function combinationOf(
+	drillId: string,
+): Promise<CombinationView | null> {
+	return (await call("/combination", { drillId })) as CombinationView | null;
+}
+
+/**
+ * The move to find now in a Mistake Drill with a Combination, on its stored
+ * line: the first move for step 0, else the step's line move. Read from the
+ * board's `data-step` (the Player move to find, 0 first).
+ */
+export async function lineMoveNow(
+	page: Page,
+	mistake: MistakeRow,
+	combination: CombinationView | null,
+): Promise<string> {
+	const step = Number(
+		(await page.getByTestId("drill-board").getAttribute("data-step")) ?? "0",
+	);
+	if (step === 0) return rightMoveOf(mistake);
+	const stored = combination?.steps.find((s) => s.step === step + 1);
+	if (!stored) throw new Error(`no stored step ${step + 1} for ${mistake.fen}`);
+	return stored.lineMove;
+}
+
+/**
+ * Solve the Mistake Drill on the board along the stored line: the best
+ * first move, then each later move of its Combination, until the Review.
+ */
+export async function solveOnLine(page: Page, drillId: string): Promise<void> {
+	const mistake = await mistakeOf(drillId);
+	const combination = await combinationOf(drillId);
+	const verdict = page.getByTestId("drill-verdict");
+	for (let i = 0; i < 3; i++) {
+		await expect(verdict.or(page.getByTestId("drill-prompt"))).toBeVisible();
+		if (await verdict.isVisible()) return;
+		await playerTurn(page);
+		if (await verdict.isVisible()) return;
+		await expect(page.getByTestId("drill-show-answer")).toBeEnabled();
+		const before = await boardFen(page);
+		await playMove(page, await lineMoveNow(page, mistake, combination));
+		await expect
+			.poll(
+				async () =>
+					(await verdict.isVisible()) || (await boardFen(page)) !== before,
+			)
+			.toBe(true);
+		// The reply comes after the Player's move: wait for the next turn or the end.
+		await expect
+			.poll(
+				async () =>
+					(await verdict.isVisible()) ||
+					((await page.getByTestId("drill-show-answer").isEnabled()) &&
+						(await boardFen(page)) !== before),
+				{ timeout: 30_000 },
+			)
+			.toBe(true);
+	}
+	await expect(verdict).toBeVisible();
 }
 
 /** Tap Hint once: the first tap marks the piece, the second its target square. */

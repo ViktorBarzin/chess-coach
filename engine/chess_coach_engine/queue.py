@@ -11,7 +11,7 @@ from typing import Any
 from psycopg import RawCursor
 from psycopg.rows import dict_row
 
-from .analyse import MoveEval, PositionEval
+from .analyse import Combination, MoveEval, PositionEval
 from .db import Conn
 
 log = logging.getLogger("chess_coach_engine.queue")
@@ -262,6 +262,65 @@ def complete_position(conn: Conn, job: Job, result: PositionEval, nodes: int) ->
                  mate = EXCLUDED.mate, best = EXCLUDED.best, pv = EXCLUDED.pv,
                  nodes = EXCLUDED.nodes""",
             (job.target, result.cp, result.mate, result.best, result.pv, nodes),
+        )
+        conn.execute("SELECT pg_notify('engine_done', %s)", (job.id,))
+
+
+def mistake_move_evals(conn: Conn, game_id: str, ply: int) -> list[MoveEval]:
+    """The `moves` job's rows of a Mistake position, in UCI order, where a Combination starts."""
+    rows = conn.execute(
+        "SELECT uci, cp, mate FROM move_eval WHERE game_id = %s AND ply = %s ORDER BY uci",
+        (game_id, ply),
+    ).fetchall()
+    if not rows:
+        raise LookupError(f"no move_eval rows for {game_id}:{ply}")
+    return [MoveEval(str(r[0]), r[1], r[2]) for r in rows]
+
+
+def complete_combination(
+    conn: Conn,
+    job: Job,
+    combo: Combination,
+    nodes: int,
+    move_nodes: int,
+    engine_version: str,
+) -> None:
+    """The combination row, its steps and their move scores, and the job's status in one
+    transaction. Rows of an earlier check of the same Mistake are replaced. The Game's player_game
+    rows take a new change seq, so the device pulls the Game bundle with its checks again (spec
+    004 mirror.combination), as the mistake trigger does for a derive write."""
+    game_id, ply = parse_moves_target(job.target)
+    with conn.transaction():
+        _finish(conn, job)
+        conn.execute(
+            "DELETE FROM combination_move_eval WHERE game_id = %s AND ply = %s", (game_id, ply)
+        )
+        conn.execute("DELETE FROM combination_step WHERE game_id = %s AND ply = %s", (game_id, ply))
+        conn.execute(
+            """INSERT INTO combination (game_id, ply, length, tail_pv, nodes, engine_version)
+               VALUES (%s, %s, %s, %s, %s, %s)
+               ON CONFLICT (game_id, ply) DO UPDATE SET length = EXCLUDED.length,
+                 tail_pv = EXCLUDED.tail_pv, nodes = EXCLUDED.nodes,
+                 engine_version = EXCLUDED.engine_version, created_at = now()""",
+            (game_id, ply, combo.length, combo.tail_pv, nodes, engine_version),
+        )
+        with conn.cursor() as cur:
+            cur.executemany(
+                """INSERT INTO combination_step (game_id, ply, step, reply, fen, line_move)
+                   VALUES (%s, %s, %s, %s, %s, %s)""",
+                [(game_id, ply, s.step, s.reply, s.fen, s.line_move) for s in combo.steps],
+            )
+            cur.executemany(
+                """INSERT INTO combination_move_eval (game_id, ply, step, uci, cp, mate, nodes)
+                   VALUES (%s, %s, %s, %s, %s, %s, %s)""",
+                [
+                    (game_id, ply, s.step, m.uci, m.cp, m.mate, move_nodes)
+                    for s in combo.steps
+                    for m in s.moves
+                ],
+            )
+        conn.execute(
+            "UPDATE player_game SET seq = nextval('change_seq') WHERE game_id = %s", (game_id,)
         )
         conn.execute("SELECT pg_notify('engine_done', %s)", (job.id,))
 

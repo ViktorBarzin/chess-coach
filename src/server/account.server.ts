@@ -84,7 +84,7 @@ export async function runCleanup(
 		jobs as (
 			delete from engine_job j
 			where (j.kind = 'game' and j.target in (select id from gone))
-				or (j.kind = 'moves' and split_part(j.target, ':', 1) in (select id from gone))
+				or (j.kind in ('moves', 'combination') and split_part(j.target, ':', 1) in (select id from gone))
 		)
 		delete from chesscom_archive a
 		where not exists (select 1 from linked_account la where la.username = a.username)

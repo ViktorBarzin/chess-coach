@@ -97,6 +97,14 @@ export function judgeMistake(
 	};
 }
 
+/**
+ * `played` in `fen` with castling given as king-onto-rook (`e1h1`) turned
+ * into king-two-squares (`e1g1`), the form chess.js and the stored lines use.
+ */
+export function canonicalMove(fen: string, played: string): string {
+	return normaliseCastling(new Chess(fen), played);
+}
+
 /** `played` with castling given as king-onto-rook turned into king-two-squares. */
 function normaliseCastling(chess: Chess, played: string): string {
 	const castle = KING_ONTO_ROOK[played];
@@ -148,7 +156,9 @@ function isMateInOne(chess: Chess, uci: string): boolean {
 export type HintSource =
 	| { kind: "mistake"; best: string }
 	| { kind: "puzzle"; puzzle: PuzzleInfo }
-	| { kind: "line"; uci: string };
+	| { kind: "line"; uci: string }
+	/** A later Combination move: the step's line move, or the device engine's best off the line (`combo.hint`). */
+	| { kind: "move"; uci: string };
 
 /**
  * `solve.hint`: the move the Player must find next. For a puzzle `step` is
@@ -166,6 +176,7 @@ export function hintMove(
 			uci = source.best;
 			break;
 		case "line":
+		case "move":
 			uci = source.uci;
 			break;
 		case "puzzle":
@@ -179,36 +190,46 @@ export function hintMove(
 }
 
 /**
- * `solve.first-try`, `schedule.grades-tries`: Again when the first Try was
- * wrong, Show answer was used, the clock ran out or the play-out failed;
- * else Hard after any Hint or with a right move that is not the best; else
- * Good. Solved is every grade but Again.
+ * `solve.first-try`, `schedule.grades-tries`, `combo.grade`: Again when the
+ * first Try was wrong, Show answer was used, the clock ran out or the
+ * play-out failed; else Hard after any Hint, with a right move that is not
+ * the best, or with a slip at a later Combination move; else Good. Solved
+ * is every grade but Again, except that a wrong Try, Show answer or the
+ * clock at a later Combination move also leaves it not Solved (a Hint keeps
+ * it Solved). An Attempt without `combo` grades as before Combinations.
  */
 export function gradeDrill(a: Attempt): { solved: boolean; grade: Grade } {
 	const grade: Grade =
 		a.wrongTry || a.shown || a.timedOut || a.playout === "failed"
 			? "again"
-			: a.hints > 0 || !a.best
+			: a.hints > 0 ||
+					!a.best ||
+					(a.combo !== undefined && a.combo.slipAt !== null)
 				? "hard"
 				: "good";
-	return { solved: grade !== "again", grade };
+	const slip = a.combo?.slip ?? null;
+	const comboUnsolved =
+		slip === "wrong" || slip === "shown" || slip === "clock";
+	return { solved: grade !== "again" && !comboUnsolved, grade };
 }
 
+type AttemptFields = Pick<
+	AnswerPayload,
+	"wrongTry" | "hints" | "shown" | "timedOut" | "combo"
+>;
+
 /**
- * The Attempt's fields of an Answer (`answer.records`), only those that are
- * true or non-zero, so an Answer with none of them stays byte-identical to
- * one written before they existed.
+ * The Attempt's fields of an Answer (`answer.records`,
+ * `answer.combination`), only those that are true, non-zero or set, so an
+ * Answer with none of them stays byte-identical to one written before they
+ * existed.
  */
-export function attemptFields(
-	a: Attempt,
-): Pick<AnswerPayload, "wrongTry" | "hints" | "shown" | "timedOut"> {
-	const fields: Pick<
-		AnswerPayload,
-		"wrongTry" | "hints" | "shown" | "timedOut"
-	> = {};
+export function attemptFields(a: Attempt): AttemptFields {
+	const fields: AttemptFields = {};
 	if (a.wrongTry) fields.wrongTry = true;
 	if (a.hints !== 0) fields.hints = a.hints;
 	if (a.shown) fields.shown = true;
 	if (a.timedOut) fields.timedOut = true;
+	if (a.combo !== undefined) fields.combo = { ...a.combo };
 	return fields;
 }

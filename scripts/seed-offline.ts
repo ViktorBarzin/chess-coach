@@ -21,6 +21,8 @@
  * Missed Win: after 1.e4 e5 2.Nf3 Qg5 the Player (White) played 3.Nc3
  * instead of 3.Nxg5, which wins the queen. Solving it with Nxg5 starts the
  * Missed Wins play-out, which the device engine plays to a win at once.
+ * Every Mistake has a `combination` row of length 1, so its Drill asks for
+ * the first move only and no Combination check is queued for it.
  */
 import { resolve } from "node:path";
 import { parseArgs } from "node:util";
@@ -71,6 +73,14 @@ export interface SeedOfflineOptions {
 	focus?: Candidate | null;
 	/** Answers over past days, some leaving Drills due today. */
 	answers?: number;
+	/**
+	 * Import the 1,000 sample puzzles; default true. The puzzle table is
+	 * shared by every Player of the database, so a seed that does not need
+	 * them leaves it alone: e2e specs that train on the hand-made puzzles of
+	 * e2e/fixtures/puzzles.csv find them in the Session only while the pool
+	 * holds few others.
+	 */
+	puzzles?: boolean;
 }
 
 export interface SeededOfflinePlayer {
@@ -438,6 +448,23 @@ async function seedGame(
 			})
 			.onConflictDoNothing();
 	}
+	// Each Mistake's Combination checks ended after the first move, so its
+	// Drill asks for one move and the derive sweep queues no backlog check
+	// (001 queue.combination-backlog).
+	if (planned.length > 0)
+		await db
+			.insert(schema.combination)
+			.values(
+				planned.map((p) => ({
+					gameId: id,
+					ply: p.ply,
+					length: 1,
+					tailPv: evals.get(p.ply)?.pv.slice(1) ?? [],
+					nodes: 100_000,
+					engineVersion: "seed",
+				})),
+			)
+			.onConflictDoNothing();
 	const flagOf = (o: Outcome): Outcome =>
 		o === "win" ? "loss" : o === "loss" ? "win" : "draw";
 	await db
@@ -531,7 +558,7 @@ async function positionJobsOpen(client: SQL): Promise<boolean> {
 }
 
 /** The current week's pick set to `focus`, the other candidates not picked. */
-async function pickFocus(
+export async function pickFocus(
 	db: Db,
 	playerId: string,
 	focus: Candidate,
@@ -658,12 +685,15 @@ export async function seedOfflinePlayer(
 		mistakes += seeded.mistakes;
 	}
 
-	const puzzles = await importPuzzles(
-		db,
-		Bun.file(
-			resolve(import.meta.dir, "../test/fixtures/puzzles/sample.csv"),
-		).stream(),
-	);
+	const puzzles =
+		o.puzzles === false
+			? { read: 0, kept: 0 }
+			: await importPuzzles(
+					db,
+					Bun.file(
+						resolve(import.meta.dir, "../test/fixtures/puzzles/sample.csv"),
+					).stream(),
+				);
 	await buildRepertoire(db, o.playerId);
 
 	// Every week the Games span, as a Backfill's end writes them, then the pick.

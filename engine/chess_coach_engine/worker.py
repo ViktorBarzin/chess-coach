@@ -14,6 +14,7 @@ import psycopg
 
 from . import queue
 from .analyse import (
+    analyse_combination,
     analyse_game,
     analyse_moves,
     analyse_position,
@@ -55,6 +56,19 @@ def run_one(
             fen = fen_before(queue.game_moves(conn, game_id), ply)
             queue.complete_moves(
                 conn, job, analyse_moves(engine, fen, budgets.move_nodes), budgets.move_nodes
+            )
+        elif job.kind == "combination":
+            game_id, ply = queue.parse_moves_target(job.target)
+            fen = fen_before(queue.game_moves(conn, game_id), ply)
+            combo = analyse_combination(
+                engine,
+                fen,
+                queue.mistake_move_evals(conn, game_id, ply),
+                budgets.nodes,
+                budgets.move_nodes,
+            )
+            queue.complete_combination(
+                conn, job, combo, budgets.nodes, budgets.move_nodes, engine_version(engine)
             )
         elif job.kind == "position":
             fen = queue.position_fen(job.target)

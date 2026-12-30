@@ -11,10 +11,11 @@ import { useBackfill } from "#/components/use-coach";
 
 /**
  * Home. A new Player is asked for their chess.com username (US1.2); a
- * Player with a Linked Account sees their Backfill
- * (`backfill.progress-visible`), today's Session with the Drills left in
- * it, and the way to every page. The signed-out
- * landing page is the `_app` layout's.
+ * Player with a Linked Account sees today's Session with the Drills left in
+ * it, their Backfill (`backfill.progress-visible`), and the way to their
+ * Weakness Areas and Focus. One screen (002 `layout.no-scroll`); the
+ * Linked Account sits in Settings. The signed-out landing page is the
+ * `_app` layout's.
  */
 export const Route = createFileRoute("/_app/")({
 	component: Home,
@@ -58,16 +59,6 @@ function Home() {
 					title="This week's Focus"
 					text="The area to train extra, and why."
 				/>
-				<HomeLink
-					to="/progress"
-					title="Progress"
-					text="Your ratings and each area's cost over time."
-				/>
-				<HomeLink
-					to="/link"
-					title="chess.com account"
-					text={`Linked to ${me.account.username}. Switch account.`}
-				/>
 			</nav>
 		</Page>
 	);
@@ -78,12 +69,12 @@ function HomeLink({
 	title,
 	text,
 }: {
-	to: "/weakness" | "/focus" | "/progress" | "/link";
+	to: "/weakness" | "/focus";
 	title: string;
 	text: string;
 }) {
 	return (
-		<Link to={to} className="flex flex-col py-3">
+		<Link to={to} className="flex min-h-11 flex-col justify-center py-2.5">
 			<span className="font-medium">{title}</span>
 			<span className="text-sm text-ink-soft">{text}</span>
 		</Link>
@@ -97,21 +88,29 @@ function TodayLink() {
 		? progressOf(plan.items).total - progressOf(plan.items).answered
 		: null;
 	return (
-		<section className="flex flex-col gap-2 rounded-md border border-rule bg-well p-4">
+		<section className="flex flex-col gap-2 rounded-xl bg-tint p-4">
 			<Link
 				to="/session"
-				className="self-start text-lg font-semibold underline underline-offset-4"
+				className="inline-flex min-h-12 items-center justify-center rounded-xl bg-club px-5 text-lg font-semibold text-on-club"
 				data-testid="home-session-link"
 			>
 				Start today's Session
 			</Link>
-			<p className="num text-sm text-ink-soft" data-testid="session-due">
-				{left === null
-					? "Counting today's Drills..."
-					: left === 0
+			{left === null ? (
+				<div
+					aria-hidden="true"
+					className="mx-auto h-5 w-40 animate-pulse rounded bg-muted"
+				/>
+			) : (
+				<p
+					className="num h-5 text-center text-sm leading-5 text-ink-soft"
+					data-testid="session-due"
+				>
+					{left === 0
 						? "Nothing left today."
 						: `${left} ${left === 1 ? "Drill" : "Drills"} left today.`}
-			</p>
+				</p>
+			)}
 		</section>
 	);
 }

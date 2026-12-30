@@ -39,10 +39,18 @@ import {
 } from "#/domain/training-types";
 import { CANDIDATES, type TimeClass } from "#/domain/types";
 import { queryKeys } from "#/lib/query-keys";
-import type { MistakeDrillView, TrainingView } from "#/lib/views";
+import type {
+	CombinationStepView,
+	CombinationView,
+	MistakeDrillView,
+	TrainingView,
+} from "#/lib/views";
 import { thresholds } from "#/server/app-settings.server";
 import {
 	analysis,
+	combination,
+	combinationMoveEval,
+	combinationStep,
 	drill,
 	game,
 	linkedAccount,
@@ -234,6 +242,10 @@ export async function mistakeDrillViews(
 		byPosition.set(key, list);
 	}
 
+	const combos = await combinationViews(
+		db,
+		rows.map((r) => r.m),
+	);
 	return rows.map(({ id, m, url, endTime, pv }) => ({
 		id,
 		gameId: m.gameId,
@@ -250,7 +262,85 @@ export async function mistakeDrillViews(
 		phase: m.phase,
 		area: m.area,
 		tags: m.tags,
+		...withCombination(combos.get(`${m.gameId}:${m.ply}`)),
 	}));
+}
+
+/** `{ combination }` when the checks exist, else nothing (`combo.checks-pending`). */
+export function withCombination(view: CombinationView | undefined): {
+	combination?: CombinationView;
+} {
+	return view ? { combination: view } : {};
+}
+
+/**
+ * The Combination checks of `mistakes` (001 `combination`, 004
+ * `mirror.combination`), keyed `<gameId>:<ply>`: steps in order, each
+ * step's move scores sorted by uci. Three queries by Game whatever the
+ * count; a Mistake with no `combination` row has no entry.
+ */
+export async function combinationViews(
+	db: Db | Tx,
+	mistakes: readonly { gameId: string; ply: number }[],
+): Promise<Map<string, CombinationView>> {
+	const out = new Map<string, CombinationView>();
+	if (mistakes.length === 0) return out;
+	const wanted = new Set(mistakes.map((m) => `${m.gameId}:${m.ply}`));
+	const gameIds = [...new Set(mistakes.map((m) => m.gameId))];
+	const heads = (
+		await db
+			.select()
+			.from(combination)
+			.where(inArray(combination.gameId, gameIds))
+	).filter((c) => wanted.has(`${c.gameId}:${c.ply}`));
+	if (heads.length === 0) return out;
+	const steps = await db
+		.select()
+		.from(combinationStep)
+		.where(inArray(combinationStep.gameId, gameIds))
+		.orderBy(asc(combinationStep.step));
+	const evals = await db
+		.select({
+			gameId: combinationMoveEval.gameId,
+			ply: combinationMoveEval.ply,
+			step: combinationMoveEval.step,
+			uci: combinationMoveEval.uci,
+			cp: combinationMoveEval.cp,
+			mate: combinationMoveEval.mate,
+		})
+		.from(combinationMoveEval)
+		.where(inArray(combinationMoveEval.gameId, gameIds))
+		.orderBy(asc(combinationMoveEval.uci));
+	const scores = new Map<string, CombinationStepView["moveEvals"]>();
+	for (const e of evals) {
+		const key = `${e.gameId}:${e.ply}:${e.step}`;
+		const list = scores.get(key) ?? [];
+		list.push({ uci: e.uci, cp: e.cp, mate: e.mate });
+		scores.set(key, list);
+	}
+	const stepsOf = new Map<string, CombinationStepView[]>();
+	for (const st of steps) {
+		const key = `${st.gameId}:${st.ply}`;
+		if (!wanted.has(key)) continue;
+		const list = stepsOf.get(key) ?? [];
+		list.push({
+			step: st.step as 2 | 3,
+			reply: st.reply,
+			fen: st.fen,
+			lineMove: st.lineMove,
+			moveEvals: scores.get(`${key}:${st.step}`) ?? [],
+		});
+		stepsOf.set(key, list);
+	}
+	for (const c of heads) {
+		const key = `${c.gameId}:${c.ply}`;
+		out.set(key, {
+			length: c.length as 1 | 2 | 3,
+			steps: stepsOf.get(key) ?? [],
+			tailPv: c.tailPv,
+		});
+	}
+	return out;
 }
 
 function puzzleInfo(p: {

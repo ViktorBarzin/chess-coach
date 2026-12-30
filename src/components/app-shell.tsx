@@ -1,13 +1,12 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { Link, useRouter } from "@tanstack/react-router";
+import { useRouter } from "@tanstack/react-router";
 import { useRealtimeInvalidation } from "@viktorbarzin/realtime/react";
-import { createContext, type ReactNode, useContext, useState } from "react";
+import { type ReactNode, useState } from "react";
 
 import { app } from "#/app.config";
 import { ReadyOffline } from "#/client/ready-offline";
 import { puzzleRatingOf } from "#/client/replica/views";
 import { SyncProvider, useSync } from "#/client/sync/runtime";
-import type { MeView } from "#/lib/views";
 import { getAccessStatus } from "#/server/access.functions";
 import { getSignInLinks } from "#/server/coach.functions";
 import {
@@ -16,42 +15,25 @@ import {
 	needsServer,
 } from "./connection";
 import { RealtimeContext } from "./realtime-context";
-import {
-	LastSync,
-	replicaSnapshot,
-	type ShellMode,
-	ShellProvider,
-} from "./replica";
+import { replicaSnapshot, type ShellMode, ShellProvider } from "./replica";
+import { MeContext } from "./shell/me";
+import { PanelSkeleton } from "./shell/skeletons";
+import { TabBar } from "./shell/tab-bar";
 import { openPopup, signInWithPopup } from "./sign-in";
 import { SyncStatusText } from "./sync-status";
 import { useMe } from "./use-coach";
 
 export type { ShellMode } from "./replica";
-
-const TABS = [
-	{ to: "/", label: "Home", exact: true },
-	{ to: "/session", label: "Train", exact: false },
-	{ to: "/repertoire", label: "Repertoire", exact: false },
-	{ to: "/weakness", label: "Weakness", exact: false },
-	{ to: "/focus", label: "Focus", exact: false },
-	{ to: "/progress", label: "Progress", exact: false },
-	{ to: "/settings", label: "Settings", exact: false },
-] as const;
-
-const MeContext = createContext<MeView | null>(null);
-
-/** The Player, inside AppShell, which renders pages only once it is known. */
-export function useCurrentMe(): MeView {
-	const me = useContext(MeContext);
-	if (!me) throw new Error("useCurrentMe outside AppShell");
-	return me;
-}
+export { useCurrentMe } from "./shell/me";
+export { NeedsAccount, Page, ScrollPanel } from "./shell/page";
 
 /**
  * The frame of every signed-in page, mounted once by the `_app` layout so
- * the realtime stream and the sync engine live as long as the session: the
- * name of the Linked Account, Ready Offline and the sync status, the page,
- * and a tab bar at the thumb's reach. It opens the app for the Player
+ * the realtime stream and the sync engine live as long as the session.
+ * One screen high (002 `layout.no-scroll`): a grid of `100dvh` with a
+ * compact header (Ready Offline, the sync status and the name of the Linked
+ * Account), the page body, which never scrolls (each page scrolls inside
+ * its own panels), and the bar of 5 tabs at the thumb's reach. It opens the app for the Player
  * (useMe) before the page renders, so every page can count on the Player
  * existing. `mode` says whether the server answered (`online`), did not
  * (`offline`), or answered that the sign-in is gone (`signed_out`); the last
@@ -86,31 +68,41 @@ export function AppShell({
 		>
 			<RealtimeContext.Provider value={realtime}>
 				<div
-					className="mx-auto flex min-h-dvh max-w-xl flex-col"
+					className="mx-auto grid h-dvh w-full max-w-xl grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden"
 					data-testid="app-shell"
 				>
-					<header className="flex flex-col gap-1 px-5 pt-4">
-						<div className="flex items-baseline justify-between gap-3">
-							<span className="font-book text-sm font-semibold">
-								{app.displayName}
-							</span>
+					<header className="pt-safe border-b border-rule/60 px-4">
+						{/* One line of fixed height that never wraps, so a longer
+						    sync status cannot push the page down (002 layout.no-shift). */}
+						<div className="flex h-11 flex-nowrap items-center gap-x-3 text-xs whitespace-nowrap">
+							{playerId === null ? null : (
+								<>
+									<div className="shrink-0">
+										<ReadyOffline />
+									</div>
+									<div className="flex min-w-0 flex-1 items-center gap-x-3">
+										<SyncStatusLine mode={mode} />
+									</div>
+								</>
+							)}
 							{me.data?.account ? (
 								<span
-									className="truncate text-sm text-ink-soft"
+									className="ml-auto max-w-[40%] min-w-0 shrink-0 truncate text-sm font-semibold"
 									data-testid="linked-username"
 								>
 									{me.data.account.username}
 								</span>
-							) : null}
+							) : (
+								<span className="ml-auto shrink-0 font-book text-sm font-semibold">
+									{app.displayName}
+								</span>
+							)}
 						</div>
-						{playerId === null ? null : (
-							<div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-								<ReadyOffline />
-								<SyncStatusLine mode={mode} />
-							</div>
-						)}
 					</header>
-					<main className="flex flex-1 flex-col gap-6 px-5 pt-3 pb-28">
+					<main
+						data-testid="page-body"
+						className="relative min-h-0 overflow-hidden"
+					>
 						{/* A refetch that fails keeps the Player already shown. */}
 						{me.data ? (
 							<ShellProvider mode={mode} playerId={me.data.playerId}>
@@ -119,11 +111,14 @@ export function AppShell({
 								</MeContext.Provider>
 							</ShellProvider>
 						) : me.isError ? (
-							<p role="alert">
+							<p role="alert" className="px-4 pt-3">
 								Could not open {app.displayName}. Reload to try again.
 							</p>
 						) : (
-							<p className="text-ink-soft">Loading...</p>
+							<div className="flex flex-col gap-4 px-4 pt-3">
+								<div className="h-7 w-1/2 animate-pulse rounded bg-muted" />
+								<PanelSkeleton lines={4} />
+							</div>
 						)}
 					</main>
 					<TabBar />
@@ -173,11 +168,13 @@ function SyncStatusLine({ mode }: { mode: ShellMode }) {
 
 	return (
 		<>
-			<SyncStatusText status={status} />
+			<span className="min-w-0 truncate">
+				<SyncStatusText status={status} />
+			</span>
 			{signedOut ? (
 				<button
 					type="button"
-					className="font-medium underline underline-offset-4 disabled:opacity-50"
+					className="-my-1 min-h-11 shrink-0 font-medium underline underline-offset-4 disabled:opacity-50"
 					data-testid="sync-sign-in"
 					disabled={signIn === "waiting"}
 					onClick={() => void startSignIn()}
@@ -186,80 +183,16 @@ function SyncStatusLine({ mode }: { mode: ShellMode }) {
 				</button>
 			) : null}
 			{signIn === "waiting" ? (
-				<output>Finish signing in in the window that opened.</output>
+				<output className="min-w-0 truncate">
+					Finish signing in in the window that opened.
+				</output>
 			) : signIn === "abandoned" ? (
-				<output>Sign-in did not finish.</output>
+				<output className="min-w-0 truncate">Sign-in did not finish.</output>
 			) : signIn === "offline" ? (
-				<NeedsConnectionNote what="signing in" />
+				<span className="min-w-0 truncate">
+					<NeedsConnectionNote what="signing in" />
+				</span>
 			) : null}
 		</>
-	);
-}
-
-function TabBar() {
-	return (
-		<nav
-			aria-label="Sections"
-			className="pb-safe fixed inset-x-0 bottom-0 border-t border-rule bg-paper/95 backdrop-blur"
-		>
-			<ul className="mx-auto flex max-w-xl">
-				{TABS.map((tab) => (
-					<li key={tab.to} className="flex-auto">
-						<Link
-							to={tab.to}
-							activeOptions={{ exact: tab.exact }}
-							className="flex h-12 items-center justify-center px-0.5 text-center text-[0.6875rem] leading-tight tracking-tight text-ink-soft min-[360px]:text-xs"
-							// The active tab keeps the regular weight: a bold label is
-							// wider, and each tab is as wide as its label, so the tabs
-							// would shift from page to page.
-							activeProps={{
-								className:
-									"text-ink! underline decoration-2 underline-offset-8 decoration-board-dark",
-								"aria-current": "page",
-							}}
-						>
-							{tab.label}
-						</Link>
-					</li>
-				))}
-			</ul>
-		</nav>
-	);
-}
-
-/** A page's title, when the device last synced (`offline.shows-last-sync`), and its body; with `needsAccount`, a Player without a Linked Account is sent to link one. */
-export function Page({
-	title,
-	needsAccount = false,
-	children,
-}: {
-	title: string;
-	needsAccount?: boolean;
-	children: ReactNode;
-}) {
-	const me = useCurrentMe();
-	return (
-		<>
-			<h1 className="text-2xl">{title}</h1>
-			<LastSync />
-			{needsAccount && !me.account ? <NeedsAccount /> : children}
-		</>
-	);
-}
-
-/** What a page that needs a Linked Account shows without one. */
-export function NeedsAccount() {
-	return (
-		<section className="flex flex-col gap-3">
-			<p>
-				Link your chess.com account first; this page fills in from your Games.
-			</p>
-			<Link
-				to="/link"
-				className="self-start font-medium underline underline-offset-4"
-			>
-				Link a chess.com account
-			</Link>
-		</section>
 	);
 }

@@ -37,10 +37,17 @@ export interface WorkerLike {
 	terminate(): void;
 }
 
+/** What a finished search printed: the move, and the last main-line score and line. */
+interface SearchResult {
+	move: string | null;
+	score: Score | null;
+	pv: string[];
+}
+
 interface Search {
 	fen: string;
 	go: string;
-	resolve: (result: { move: string | null; score: Score | null }) => void;
+	resolve: (result: SearchResult) => void;
 	reject: (error: Error) => void;
 }
 
@@ -49,6 +56,7 @@ export function createUciEngine(worker: WorkerLike): Engine {
 	let failed: Error | null = null;
 	let current: Search | null = null;
 	let lastScore: Score | null = null;
+	let lastPv: string[] = [];
 	const queue: Search[] = [];
 
 	function start() {
@@ -56,6 +64,7 @@ export function createUciEngine(worker: WorkerLike): Engine {
 		current = queue.shift() ?? null;
 		if (!current) return;
 		lastScore = null;
+		lastPv = [];
 		worker.postMessage(`position fen ${current.fen}`);
 		worker.postMessage(current.go);
 	}
@@ -76,11 +85,13 @@ export function createUciEngine(worker: WorkerLike): Engine {
 			else if (line.kind === "readyok") {
 				ready = true;
 				start();
-			} else if (line.kind === "info") lastScore = line.score;
-			else if (line.kind === "bestmove" && current) {
+			} else if (line.kind === "info") {
+				lastScore = line.score;
+				lastPv = line.pv;
+			} else if (line.kind === "bestmove" && current) {
 				const done = current;
 				current = null;
-				done.resolve({ move: line.move, score: lastScore });
+				done.resolve({ move: line.move, score: lastScore, pv: lastPv });
 				start();
 			}
 		}
@@ -89,13 +100,11 @@ export function createUciEngine(worker: WorkerLike): Engine {
 	worker.postMessage("uci");
 
 	function search(fen: string, go: string) {
-		return new Promise<{ move: string | null; score: Score | null }>(
-			(resolve, reject) => {
-				if (failed) return reject(failed);
-				queue.push({ fen, go, resolve, reject });
-				start();
-			},
-		);
+		return new Promise<SearchResult>((resolve, reject) => {
+			if (failed) return reject(failed);
+			queue.push({ fen, go, resolve, reject });
+			start();
+		});
 	}
 
 	return {
@@ -110,8 +119,13 @@ export function createUciEngine(worker: WorkerLike): Engine {
 			if (!score) throw new Error(`the engine gave no score for ${fen}`);
 			return toWhiteScore(score, fenSideToMove(fen));
 		},
-		async analyse() {
-			throw new Error("analyse: not built yet");
+		async analyse(fen, nodes) {
+			const { move, score, pv } = await search(fen, `go nodes ${nodes}`);
+			if (!score) throw new Error(`the engine gave no score for ${fen}`);
+			// The line starts with the move the engine played; a last info line
+			// from an earlier depth can name another, so trust bestmove.
+			const line = move === null ? [] : pv[0] === move ? pv : [move];
+			return { move, score: toWhiteScore(score, fenSideToMove(fen)), pv: line };
 		},
 		dispose() {
 			fail(new Error("the engine was stopped"));

@@ -145,6 +145,8 @@ describe.skipIf(!adminUrl)("account.server", () => {
 				status: "done",
 			},
 			{ kind: "moves", target: "mine:10", playerId: null, priority: 3 },
+			// A Combination check of a Mistake of the Game: it goes with the Game.
+			{ kind: "combination", target: "mine:10", playerId: null, priority: 5 },
 			{
 				kind: "game",
 				target: "shared",

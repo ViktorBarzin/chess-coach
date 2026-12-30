@@ -4,11 +4,16 @@ import { Chess } from "chess.js";
 import { app } from "../src/app.config";
 import {
 	boardFen,
+	combinationOf,
 	currentDrill,
 	FIXTURE_PUZZLES,
+	lineMoveNow,
+	mistakeOf,
 	playerTurn,
 	playMove,
 	puzzlePlayer,
+	seedCombinationPlayer,
+	signedInPage,
 	someMove,
 	tapHint,
 	tapReset,
@@ -160,7 +165,7 @@ test("002 US2.7 focus-rule.rushed-each-try: with Rushed Moves the wait and count
 	expect(errors).toEqual([]);
 });
 
-test("002 US2.8 focus-rule.clock-across-tries: with Time Trouble a wrong Try, a Hint and a Reset do not restart the clock, and at zero the line plays", async ({
+test("002 US2.8 focus-rule.clock-across-tries: with Time Trouble a wrong Try, a Hint and a Reset do not restart the clock, and at zero the Review opens", async ({
 	browser,
 }) => {
 	test.setTimeout(90_000);
@@ -201,7 +206,7 @@ test("002 US2.8 focus-rule.clock-across-tries: with Time Trouble a wrong Try, a 
 	await page.clock.runFor(10_000);
 	const verdict = page.getByTestId("drill-verdict");
 	await expect(verdict).toHaveText("Not solved");
-	await expect(page.getByTestId("drill-best-line")).toBeVisible();
+	await expect(page.getByTestId("review-moves")).toBeVisible();
 	await page.clock.resume();
 	// One Answer, saved at the wrong Try.
 	await expect(page.getByTestId("session-progress")).toHaveAttribute(
@@ -209,4 +214,92 @@ test("002 US2.8 focus-rule.clock-across-tries: with Time Trouble a wrong Try, a 
 		"1",
 	);
 	expect(errors).toEqual([]);
+});
+
+/** A Player with one Combination Drill and `focus`, on today's Session with the page clock installed. */
+async function comboOnBoard(
+	browser: import("@playwright/test").Browser,
+	name: string,
+	focus: "rushed" | "time_trouble",
+) {
+	const player = await seedCombinationPlayer(name, { copies: 1, focus });
+	const page = await signedInPage(browser, player.email, "/");
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.clock.install();
+	await page.goto("/session");
+	await page.getByTestId("session-start").click();
+	const { id } = await currentDrill(page);
+	expect(player.drillIds).toContain(id);
+	const mistake = await mistakeOf(id);
+	const combination = await combinationOf(id);
+	expect(combination?.length).toBeGreaterThanOrEqual(2);
+	return { page, id, mistake, combination };
+}
+
+test("002 US6.11 combo.rushed-each-move: with Rushed Moves the board waits 5 seconds again after the opponent's reply in a Combination", async ({
+	browser,
+}) => {
+	test.setTimeout(120_000);
+	const { page, mistake, combination } = await comboOnBoard(
+		browser,
+		"rushedcombo",
+		"rushed",
+	);
+	const errors: string[] = [];
+	page.on("pageerror", (e) => errors.push(e.message));
+	const countdown = page.getByTestId("drill-countdown");
+	await expect(countdown).toBeVisible();
+	await pauseClock(page);
+	await page.clock.runFor(5_100);
+	await expect(countdown).toHaveCount(0);
+	await playMove(page, await lineMoveNow(page, mistake, combination));
+	// The reply comes after 400 ms; the wait starts once it is on the board.
+	await page.clock.runFor(500);
+	await expect(page.getByTestId("drill-prompt")).toContainText("next move");
+	await expect(countdown).toHaveText("5");
+	const fen = await boardFen(page);
+	const move2 = await lineMoveNow(page, mistake, combination);
+	await playMove(page, move2);
+	expect(await boardFen(page)).toBe(fen);
+	await page.clock.runFor(5_100);
+	await expect(countdown).toHaveCount(0);
+	await playMove(page, move2);
+	await expect(page.getByTestId("drill-board")).not.toHaveAttribute(
+		"data-fen",
+		fen,
+	);
+	expect(errors).toEqual([]);
+});
+
+test("002 US6.12 combo.clock-whole: with Time Trouble one clock runs for the whole Combination, gains 10 seconds per later move, stands still during the reply, and at zero after a Solved first move ends graded Hard", async ({
+	browser,
+}) => {
+	test.setTimeout(120_000);
+	const { page, mistake, combination } = await comboOnBoard(
+		browser,
+		"clockcombo",
+		"time_trouble",
+	);
+	const clock = page.getByTestId("drill-clock");
+	await expect(clock).toBeVisible();
+	await pauseClock(page);
+	await expect(clock).toHaveText("0:10");
+	await page.clock.runFor(3_000);
+	await expect(clock).toHaveText("0:07");
+	await playMove(page, await lineMoveNow(page, mistake, combination));
+	// The reply is pending: the clock stands still.
+	await page.clock.runFor(300);
+	await expect(clock).toHaveText("0:07");
+	await page.clock.runFor(200);
+	await expect(page.getByTestId("drill-prompt")).toContainText("next move");
+	// Move 2 adds its 10 seconds to what was left.
+	await expect(clock).toHaveText("0:17");
+	await page.clock.runFor(17_200);
+	const verdict = page.getByTestId("drill-verdict");
+	await expect(verdict).toHaveText("Not solved");
+	await expect(page.getByTestId("drill-grade")).toHaveAttribute(
+		"data-grade",
+		"hard",
+	);
+	await expect(page.getByText("The clock ran out.")).toHaveCount(0);
 });

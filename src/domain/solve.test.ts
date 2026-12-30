@@ -8,6 +8,7 @@ import {
 } from "./solve";
 import type {
 	Attempt,
+	ComboAttempt,
 	Grade,
 	HintStep,
 	MoveScore,
@@ -256,6 +257,79 @@ describe("gradeDrill", () => {
 		}
 	});
 
+	/** Every ComboAttempt: no slip, or each slip at each later move, for each length and line. */
+	function everyCombo(): ComboAttempt[] {
+		const out: ComboAttempt[] = [];
+		for (const asked of [2, 3] as const)
+			for (const offLine of [false, true]) {
+				out.push({ asked, slipAt: null, slip: null, offLine });
+				for (const slipAt of [2, 3] as const)
+					for (const slip of ["wrong", "hint", "shown", "clock"] as const)
+						if (slipAt <= asked || offLine)
+							out.push({ asked, slipAt, slip, offLine });
+			}
+		return out;
+	}
+
+	test("002 US6.4 US6.5 US6.6 US6.7 combo.grade: the table over every first move and every Combination", () => {
+		const combos = everyCombo();
+		let checked = 0;
+		for (const first of every())
+			for (const combo of combos) {
+				const a: Attempt = { ...first, combo };
+				const firstGrade = expected(first);
+				const grade: Grade =
+					firstGrade === "again"
+						? "again"
+						: combo.slipAt !== null
+							? "hard"
+							: firstGrade;
+				const solved =
+					grade !== "again" &&
+					combo.slip !== "wrong" &&
+					combo.slip !== "shown" &&
+					combo.slip !== "clock";
+				expect({ a, ...gradeDrill(a) }).toEqual({ a, grade, solved });
+				checked++;
+			}
+		expect(checked).toBe(every().length * combos.length);
+	});
+
+	test("002 US6.12 combo.clock-whole: the clock at zero at a later move is Hard and not Solved", () => {
+		const first: Attempt = {
+			wrongTry: false,
+			shown: false,
+			timedOut: false,
+			hints: 0,
+			best: true,
+		};
+		expect(
+			gradeDrill({
+				...first,
+				combo: { asked: 3, slipAt: 2, slip: "clock", offLine: false },
+			}),
+		).toEqual({ solved: false, grade: "hard" });
+	});
+
+	test("002 US6.4 answer.combination: attemptFields records the Combination only when there was one", () => {
+		const none: Attempt = {
+			wrongTry: false,
+			shown: false,
+			timedOut: false,
+			hints: 0,
+			best: true,
+		};
+		const combo: ComboAttempt = {
+			asked: 3,
+			slipAt: 2,
+			slip: "hint",
+			offLine: true,
+		};
+		expect(attemptFields(none)).toEqual({});
+		expect("combo" in attemptFields(none)).toBe(false);
+		expect(attemptFields({ ...none, combo })).toEqual({ combo });
+	});
+
 	test("002 US1.15 answer.records: attemptFields writes only the fields that are set, so an Answer without them is unchanged", () => {
 		const none: Attempt = {
 			wrongTry: false,
@@ -294,6 +368,13 @@ describe("hintMove", () => {
 		expect(hintMove({ kind: "mistake", best: "a7a8q" }, 0)).toEqual({
 			from: "a7",
 			to: "a8",
+		});
+	});
+
+	test("002 US6.7 combo.hint: a Combination step's Hint is the move given to it", () => {
+		expect(hintMove({ kind: "move", uci: "b5a4" }, 2)).toEqual({
+			from: "b5",
+			to: "a4",
 		});
 	});
 

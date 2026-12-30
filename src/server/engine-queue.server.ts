@@ -1,6 +1,6 @@
 /**
  * The TypeScript side of the engine queue (contract/README.md): queueing
- * `game`, `moves` and `position` jobs for the Python worker. The helpers run inside the
+ * `game`, `moves`, `position` and `combination` jobs for the Python worker. The helpers run inside the
  * caller's transaction when given one, so a job exists only if the write
  * that caused it commits.
  *
@@ -85,12 +85,46 @@ export async function enqueuePositionEval(
 	await insertJob(tx, "position", positionKey, playerId, 4, true);
 }
 
+/**
+ * Queue the Combination check of a ready Mistake (001
+ * `analysis.combination-checks`), target `<gameId>:<ply>`: priority 1 for a
+ * Mistake of a new Game, right after its `moves` jobs; 5 for every other
+ * Mistake, Backfill and backlog ones, which run only when no other class has
+ * work (`queue.combination-after-backfill`, `queue.combination-backlog`).
+ * No job when the `combination` row exists or a job for the target ran,
+ * runs or failed: a failed check is not queued again. A queued one keeps the
+ * lower priority.
+ */
+export async function enqueueCombinationCheck(
+	tx: Db | Tx,
+	job: {
+		gameId: string;
+		ply: number;
+		playerId: string | null;
+		priority: 1 | 5;
+	},
+): Promise<void> {
+	const [known] = (await tx.execute(sql`
+		select 1 as one from combination
+		where game_id = ${job.gameId} and ply = ${job.ply}
+	`)) as unknown as { one: number }[];
+	if (known) return;
+	await insertJob(
+		tx,
+		"combination",
+		`${job.gameId}:${job.ply}`,
+		job.playerId,
+		job.priority,
+		true,
+	);
+}
+
 /** `once`: no job when one for this target already left the queue. */
 async function insertJob(
 	tx: Db | Tx,
-	kind: "game" | "moves" | "position",
+	kind: "game" | "moves" | "position" | "combination",
 	target: string,
-	playerId: string,
+	playerId: string | null,
 	priority: number,
 	once: boolean,
 ): Promise<void> {

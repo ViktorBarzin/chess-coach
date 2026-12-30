@@ -424,6 +424,8 @@ export function mistakeDrillViewsOf(
 		phase: m.phase,
 		area: m.area,
 		tags: m.tags,
+		// 004 mirror.combination: the checks as the server's view carries them.
+		...(m.combination ? { combination: m.combination } : {}),
 	}));
 }
 

@@ -5,6 +5,7 @@ import { and, asc, eq, inArray } from "drizzle-orm";
 
 import {
 	analysis,
+	combination,
 	engineJob,
 	gameFlag,
 	linkedAccount,
@@ -15,7 +16,7 @@ import {
 } from "#/server/db/schema.server";
 
 import { drain, gameEvals, runOnce } from "../../scripts/fake-engine";
-import { runDerive } from "./derive.server";
+import { COMBINATION_BACKLOG_PER_SWEEP, runDerive } from "./derive.server";
 import { enqueueGameAnalysis } from "./engine-queue.server";
 import {
 	LONG_GAME,
@@ -189,13 +190,23 @@ describe.skipIf(!testDatabaseUrl)("derive", () => {
 			flags: await t.db.select().from(gameFlag),
 		});
 		const once = await snapshot();
-		expect(await derive()).toEqual({ games: 0, mistakesReady: 0, failed: 0 });
+		expect(await derive()).toEqual({
+			games: 0,
+			mistakesReady: 0,
+			failed: 0,
+			backlog: 0,
+		});
 		expect(await snapshot()).toEqual(once);
 
 		await engine();
 		await derive();
 		const done = await snapshot();
-		expect(await derive()).toEqual({ games: 0, mistakesReady: 0, failed: 0 });
+		expect(await derive()).toEqual({
+			games: 0,
+			mistakesReady: 0,
+			failed: 0,
+			backlog: 0,
+		});
 		expect(await snapshot()).toEqual(done);
 	});
 
@@ -307,7 +318,7 @@ describe.skipIf(!testDatabaseUrl)("derive", () => {
 
 		// The rest of the Backfill: Players keep alternating while both have
 		// work, and every check of a Game runs before that Player's next Game.
-		const rest: Awaited<ReturnType<typeof step>>[] = [third];
+		const ran: Awaited<ReturnType<typeof step>>[] = [third];
 		while (
 			(
 				await t.db
@@ -316,8 +327,27 @@ describe.skipIf(!testDatabaseUrl)("derive", () => {
 					.where(eq(engineJob.status, "queued"))
 			).length > 0
 		) {
-			rest.push(await step());
+			ran.push(await step());
 		}
+		// queue.combination-after-backfill: the new Game's Combination checks
+		// (class 1) go first; the Backfill's (class 5) wait for every Game and
+		// first-move check.
+		const combo = ran.map((j) => j.kind === "combination");
+		const firstBackfillCombo = ran.findIndex(
+			(j) => j.kind === "combination" && j.gameId !== fresh.gameId,
+		);
+		expect(firstBackfillCombo).toBeGreaterThan(0);
+		expect(combo.slice(firstBackfillCombo).every(Boolean)).toBe(true);
+		expect(
+			ran
+				.filter((j) => j.gameId === fresh.gameId)
+				.every((j) => j.kind === "combination"),
+		).toBe(true);
+		const freshLast = ran.map((j) => j.gameId).lastIndexOf(fresh.gameId);
+		expect(freshLast).toBeLessThan(
+			ran.findIndex((j, i) => i > 0 && j.kind !== "combination"),
+		);
+		const rest = ran.filter((j) => j.kind !== "combination");
 		for (const p of [x, y]) {
 			const own = rest.filter((j) => j.playerId === p.playerId);
 			const nextGame = own.findIndex((j) => j.kind === "game");
@@ -437,4 +467,174 @@ describe.skipIf(!testDatabaseUrl)("derive", () => {
 		});
 		expect(gameId).toBeTruthy();
 	});
+
+	async function comboJobs(gameId?: string) {
+		const rows = await t.db
+			.select()
+			.from(engineJob)
+			.where(eq(engineJob.kind, "combination"))
+			.orderBy(asc(engineJob.target));
+		return rows.filter((r) => !gameId || r.target.startsWith(`${gameId}:`));
+	}
+
+	/** Analyse, derive, check every Mistake position and derive again. */
+	async function readyGame(priority: 0 | 2) {
+		const g = await whiteGame(priority);
+		await engine();
+		await derive();
+		await engine();
+		await derive();
+		return g;
+	}
+
+	test("001 US3.8 queue.combination-after-backfill: a new Game's ready Mistakes get their Combination checks at class 1, a Backfill Game's at class 5", async () => {
+		const fresh = await readyGame(0);
+		const backfill = await readyGame(2);
+		const found = await mistakes(fresh.gameId);
+		expect(found.length).toBeGreaterThan(0);
+		expect(found.every((m) => m.ready)).toBe(true);
+
+		const freshJobs = await comboJobs(fresh.gameId);
+		expect(freshJobs.map((j) => j.target)).toEqual(
+			found.map((m) => `${fresh.gameId}:${m.ply}`).sort(),
+		);
+		expect(new Set(freshJobs.map((j) => j.priority))).toEqual(new Set([1]));
+		expect(new Set(freshJobs.map((j) => j.playerId))).toEqual(
+			new Set([fresh.playerId]),
+		);
+		const backfillJobs = await comboJobs(backfill.gameId);
+		expect(backfillJobs.length).toBe((await mistakes(backfill.gameId)).length);
+		expect(new Set(backfillJobs.map((j) => j.priority))).toEqual(new Set([5]));
+	}, 60_000);
+
+	test("001 US4.7 analysis.combination-checks: a done check is stored once and never queued again, a failed one is not requeued", async () => {
+		const { gameId } = await readyGame(2);
+		const [first, second] = await comboJobs(gameId);
+		if (!first || !second) throw new Error("two Mistakes expected");
+		await t.db
+			.update(engineJob)
+			.set({ status: "failed" })
+			.where(eq(engineJob.id, second.id));
+		await engine();
+		await derive();
+		await derive();
+		const after = await comboJobs(gameId);
+		expect(after.length).toBe((await mistakes(gameId)).length);
+		expect(after.find((j) => j.id === second.id)?.status).toBe("failed");
+		const rows = await t.db
+			.select()
+			.from(combination)
+			.where(eq(combination.gameId, gameId));
+		expect(rows.length).toBe(after.length - 1);
+	}, 60_000);
+
+	test("001 US3.6 queue.combination-backlog: ready Mistakes with no checks get class-5 jobs, at most 500 per sweep, newest Game first", async () => {
+		const p = await seedPlayer(t.db);
+		const old = await seedGame(t.db, {
+			white: p.username,
+			black: "opp",
+			endTime: new Date("2026-01-01T00:00:00Z"),
+		});
+		const recent = await seedGame(t.db, {
+			white: p.username,
+			black: "opp",
+			endTime: new Date("2026-06-01T00:00:00Z"),
+		});
+		for (const gameId of [old, recent])
+			await linkGame(t.db, { ...p, gameId, colour: "white" });
+		const row = (gameId: string, ply: number) => ({
+			gameId,
+			ply,
+			colour: "white" as const,
+			fen: "8/8/8/8/8/8/8/K6k w - - 0 1",
+			played: "a1a2",
+			best: "a1b1",
+			winBefore: 60,
+			winAfter: 40,
+			loss: 20,
+			phase: "endgame" as const,
+			tags: [],
+			area: "endgame" as const,
+			ready: true,
+		});
+		const plies = (n: number, from = 0) =>
+			Array.from({ length: n }, (_, i) => from + 2 * i);
+		await t.db.insert(mistake).values(plies(300).map((ply) => row(old, ply)));
+		await t.db
+			.insert(mistake)
+			.values(plies(250).map((ply) => row(recent, ply)));
+		// Not backlog: a Mistake with its checks, one whose check failed, one not ready.
+		await t.db
+			.insert(mistake)
+			.values([
+				row(recent, 1001),
+				row(recent, 1003),
+				{ ...row(recent, 1005), ready: false },
+			]);
+		await t.db.insert(combination).values({
+			gameId: recent,
+			ply: 1001,
+			length: 1,
+			tailPv: [],
+			nodes: 1,
+			engineVersion: "test",
+		});
+		await t.db.insert(engineJob).values({
+			kind: "combination",
+			target: `${recent}:1003`,
+			playerId: p.playerId,
+			priority: 5,
+			status: "failed",
+		});
+
+		const first = await derive();
+		expect(first.backlog).toBe(COMBINATION_BACKLOG_PER_SWEEP);
+		const queued = (await comboJobs()).filter((j) => j.status === "queued");
+		expect(new Set(queued.map((j) => j.priority))).toEqual(new Set([5]));
+		expect(new Set(queued.map((j) => j.playerId))).toEqual(
+			new Set([p.playerId]),
+		);
+		// The newer Game's 250 first, then 250 of the older one.
+		expect(queued.filter((j) => j.target.startsWith(`${recent}:`)).length).toBe(
+			250,
+		);
+		expect((await derive()).backlog).toBe(50);
+		expect((await derive()).backlog).toBe(0);
+		const targets = new Set((await comboJobs()).map((j) => j.target));
+		expect(targets.has(`${recent}:1001`)).toBe(false);
+		expect(targets.has(`${recent}:1005`)).toBe(false);
+		expect(
+			(await comboJobs()).filter((j) => j.target === `${recent}:1003`).length,
+		).toBe(1);
+	}, 60_000);
+
+	test("004 mirror.combination: a done Combination check moves the Game's seq and tells the Player's devices once", async () => {
+		const { gameId, playerId } = await readyGame(2);
+		const seqOf = async () => {
+			const [row] = (await t.database.client`
+				select seq::text as seq from player_game where game_id = ${gameId}
+			`) as { seq: string }[];
+			return BigInt(row?.seq ?? "0");
+		};
+		const before = await seqOf();
+		await engine();
+		expect(await seqOf()).toBeGreaterThan(before);
+
+		const sql = t.database.client;
+		const heard: string[] = [];
+		const sub = await sql.listen("chess_coach_events", (p) => heard.push(p));
+		try {
+			await derive();
+			await Bun.sleep(100);
+			const first = heard.length;
+			expect(
+				heard.map((h) => JSON.parse(h)).some((m) => m.to === playerId),
+			).toBe(true);
+			await derive();
+			await Bun.sleep(100);
+			expect(heard.length).toBe(first);
+		} finally {
+			await sub.unlisten();
+		}
+	}, 60_000);
 });

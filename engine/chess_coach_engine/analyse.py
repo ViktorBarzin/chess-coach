@@ -128,6 +128,93 @@ def analyse_position(engine: chess.engine.SimpleEngine, fen: str, nodes: int) ->
     return _evaluate(engine, chess.Board(fen), 0, nodes, object())
 
 
+def engine_key(move: MoveEval, white: bool) -> float:
+    """Engine order from the mover's side, as `engineKey` in src/domain/solve.ts: mates for the
+    mover first, the fastest first, then centipawns, then mates against, the slowest first. Scores
+    are from White's side; `mate = 0` means the side to move after the move is mated."""
+    sign = 1 if white else -1
+    if move.mate is not None:
+        if move.mate == 0:
+            return 1e9
+        for_us = (move.mate > 0) == (sign > 0)
+        return 1e9 - abs(move.mate) if for_us else -1e9 + abs(move.mate)
+    return float(sign * (move.cp or 0))
+
+
+def best_move(moves: list[MoveEval], white: bool) -> MoveEval:
+    """The top of `moves` in engine order, the first of equals in list order (UCI order for stored
+    rows), as `bestMoveScore` in src/domain/solve.ts picks a Drill's best move. The shared fixture
+    contract/fixtures/best-move-order.json checks both."""
+    if not moves:
+        raise ValueError("best_move needs at least one move score")
+    best = moves[0]
+    for move in moves[1:]:
+        if engine_key(move, white) > engine_key(best, white):
+            best = move
+    return best
+
+
+@dataclass(frozen=True)
+class ComboStep:
+    """A later Player move of a Combination (step 2 or 3): the opponent's reply into it, the
+    position after the reply, the line's move and every legal move's score there."""
+
+    step: int
+    reply: str
+    fen: str
+    line_move: str
+    moves: list[MoveEval]
+
+
+@dataclass(frozen=True)
+class Combination:
+    """The Combination check of one Mistake (spec 001 analysis.combination-checks)."""
+
+    length: int  # Player moves the line asks for, the first included: 1 to 3
+    steps: list[ComboStep]
+    tail_pv: list[str]  # the engine's line after the line's last Player move
+
+
+# 002 combo.after-first-move: a Combination asks for at most this many Player moves.
+COMBO_MAX_MOVES = 3
+
+
+def analyse_combination(
+    engine: chess.engine.SimpleEngine,
+    fen: str,
+    first_moves: list[MoveEval],
+    nodes: int,
+    move_nodes: int,
+) -> Combination:
+    """The engine line from a Mistake position `fen`, the Player to move. The line starts with the
+    best of the stored `first_moves` (the `moves` job's rows, UCI order); for steps 2 and 3 it
+    plays the opponent's reply, a search at `nodes`, scores every legal move of the new position
+    at `move_nodes` as a `moves` job does and plays the best of them. It stops early when a move
+    ends the game. The tail is the line of a `nodes` search after the last Player move, extended
+    to 8 half-moves unless the game ends."""
+    game = object()
+    board = chess.Board(fen)
+    white = board.turn == chess.WHITE
+    board.push_uci(best_move(first_moves, white).uci)
+    steps: list[ComboStep] = []
+    for step in range(2, COMBO_MAX_MOVES + 1):
+        if board.is_game_over():
+            break
+        line = list(_search(engine, board, nodes, game).get("pv", []))
+        if not line:
+            raise RuntimeError(f"Stockfish gave no reply at Combination step {step}")
+        reply = line[0]
+        board.push(reply)
+        if board.is_game_over():
+            break
+        moves = analyse_moves(engine, board.fen(), move_nodes)
+        line_move = best_move(moves, white).uci
+        steps.append(ComboStep(step, reply.uci(), board.fen(), line_move, moves))
+        board.push_uci(line_move)
+    tail = _evaluate(engine, board, 0, nodes, game).pv
+    return Combination(1 + len(steps), steps, tail)
+
+
 def fen_before(moves: list[str], ply: int) -> str:
     """The position before move `ply` of a Game from the standard start."""
     board = chess.Board()

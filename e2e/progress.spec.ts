@@ -56,6 +56,7 @@ test("001 US6.2 progress.area-history: each Weakness Area's cost per week", asyn
 	const { page } = await newPlayer(browser, "weekly", app.usersGroup);
 	await backfilled(page, username);
 	await page.goto("/progress");
+	await page.getByRole("tab", { name: "Areas by week" }).click();
 	const rows = page.getByTestId("area-week-row");
 	await expect(rows).toHaveCount(6, { timeout: 60_000 });
 	for (const candidate of [

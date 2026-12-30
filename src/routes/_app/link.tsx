@@ -70,7 +70,7 @@ function LinkBody() {
 									type="button"
 									disabled={switchBack.isPending}
 									onClick={() => switchBack.mutate(a.username)}
-									className="h-9 rounded-md border border-ink px-3 text-sm font-medium disabled:opacity-50"
+									className="h-11 rounded-md border border-ink px-3 text-sm font-medium disabled:opacity-50"
 								>
 									Switch back
 								</button>

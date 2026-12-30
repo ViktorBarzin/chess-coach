@@ -9,6 +9,7 @@ import { resolve } from "node:path";
 import { Chess } from "chess.js";
 import { z } from "zod";
 
+import { bestMoveScore } from "#/domain/solve";
 import type { MoveEval, PositionEval } from "#/domain/types";
 
 const FIXTURES = resolve(import.meta.dir, "../../contract/fixtures");
@@ -115,4 +116,27 @@ describe("engine contract fixtures", () => {
 			}
 		});
 	}
+});
+
+describe("engine contract: best-move order", () => {
+	const order = z
+		.object({
+			cases: z.array(
+				z.object({
+					name: z.string(),
+					colour: z.enum(["white", "black"]),
+					moves: z.array(z.object({ uci, ...score })),
+					best: uci,
+				}),
+			),
+		})
+		.parse(
+			JSON.parse(
+				readFileSync(resolve(FIXTURES, "best-move-order.json"), "utf8"),
+			),
+		);
+	for (const c of order.cases)
+		test(`analysis.combination-checks: bestMoveScore picks the fixture's best move, ${c.name}`, () => {
+			expect(bestMoveScore(c.moves, c.colour).uci).toBe(c.best);
+		});
 });

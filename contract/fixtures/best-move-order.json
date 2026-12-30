@@ -1,0 +1,102 @@
+{
+  "about": "The best move of a list of move scores in engine order, for the mover `colour`: bestMoveScore in src/domain/solve.ts and best_move in engine/chess_coach_engine/analyse.py must both pick `best`. Scores are from White's side, the moves in UCI order as move_eval rows are read.",
+  "cases": [
+    {
+      "name": "centipawns for White: the highest",
+      "colour": "white",
+      "moves": [
+        { "uci": "a2a3", "cp": 10, "mate": null },
+        { "uci": "e2e4", "cp": 45, "mate": null },
+        { "uci": "g1f3", "cp": 30, "mate": null }
+      ],
+      "best": "e2e4"
+    },
+    {
+      "name": "centipawns for Black: the lowest from White's side",
+      "colour": "black",
+      "moves": [
+        { "uci": "a7a6", "cp": 10, "mate": null },
+        { "uci": "e7e5", "cp": -20, "mate": null },
+        { "uci": "g8f6", "cp": 5, "mate": null }
+      ],
+      "best": "e7e5"
+    },
+    {
+      "name": "a mate for the mover beats any centipawns, the fastest first",
+      "colour": "white",
+      "moves": [
+        { "uci": "a1a8", "cp": 900, "mate": null },
+        { "uci": "d1d8", "cp": null, "mate": 3 },
+        { "uci": "h5f7", "cp": null, "mate": 1 }
+      ],
+      "best": "h5f7"
+    },
+    {
+      "name": "a mate for Black is a negative mate, the fastest first",
+      "colour": "black",
+      "moves": [
+        { "uci": "d8h4", "cp": null, "mate": -1 },
+        { "uci": "e7e5", "cp": -800, "mate": null },
+        { "uci": "f8c5", "cp": null, "mate": -4 }
+      ],
+      "best": "d8h4"
+    },
+    {
+      "name": "mate 0, the opponent mated, beats a mate in one",
+      "colour": "white",
+      "moves": [
+        { "uci": "a1a8", "cp": null, "mate": 1 },
+        { "uci": "h5f7", "cp": null, "mate": 0 }
+      ],
+      "best": "h5f7"
+    },
+    {
+      "name": "mates against the mover come last, the slowest first",
+      "colour": "white",
+      "moves": [
+        { "uci": "a2a3", "cp": null, "mate": -1 },
+        { "uci": "b2b3", "cp": null, "mate": -5 },
+        { "uci": "c2c3", "cp": null, "mate": -2 }
+      ],
+      "best": "b2b3"
+    },
+    {
+      "name": "any centipawns beat a mate against the mover",
+      "colour": "black",
+      "moves": [
+        { "uci": "a7a6", "cp": null, "mate": 2 },
+        { "uci": "b7b6", "cp": 700, "mate": null }
+      ],
+      "best": "b7b6"
+    },
+    {
+      "name": "equal scores: the first in UCI order",
+      "colour": "white",
+      "moves": [
+        { "uci": "b1c3", "cp": 25, "mate": null },
+        { "uci": "e2e4", "cp": 25, "mate": null },
+        { "uci": "g1f3", "cp": 25, "mate": null }
+      ],
+      "best": "b1c3"
+    },
+    {
+      "name": "equal mates: the first in UCI order",
+      "colour": "black",
+      "moves": [
+        { "uci": "c8g4", "cp": 0, "mate": null },
+        { "uci": "d8d1", "cp": null, "mate": -2 },
+        { "uci": "d8h4", "cp": null, "mate": -2 }
+      ],
+      "best": "d8d1"
+    },
+    {
+      "name": "a missing cp counts as 0",
+      "colour": "white",
+      "moves": [
+        { "uci": "a2a3", "cp": -5, "mate": null },
+        { "uci": "b2b3", "cp": null, "mate": null }
+      ],
+      "best": "b2b3"
+    }
+  ]
+}

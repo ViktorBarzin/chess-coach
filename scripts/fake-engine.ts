@@ -17,6 +17,14 @@
  *   `best` the first legal move in UCI order, `pv` up to 8 plies of first
  *   legal moves from it, `cp` 0; a terminal position follows the contract.
  *
+ * - `combination` jobs: the line starts with the best stored move_eval of
+ *   the Mistake (`bestMoveScore`), then the reply and the line's move at
+ *   each later step are the first legal move in UCI order; the line's move
+ *   scores cp 0 and every other move 300 cp worse for the mover, so only
+ *   the line's move is right. `length` 3 unless the game ends; `tail_pv`
+ *   up to 8 first legal plies. The Game's player_game rows take a new seq,
+ *   as the worker's do.
+ *
  * Each job's rows, its `done` status and (for a Game) the analysis row commit in one
  * transaction with `NOTIFY engine_done`. It takes FAKE_ENGINE_MS per job and
  * polls at that interval when the queue is empty.
@@ -27,6 +35,8 @@ import { createSqlClient } from "@viktorbarzin/pg";
 import type { SQL } from "bun";
 import { Chess } from "chess.js";
 
+import { bestMoveScore } from "#/domain/solve";
+import type { MoveScore } from "#/domain/training-types";
 import { pgSettings } from "#/server/env.server";
 
 const CLAIM_SQL = readFileSync(
@@ -43,7 +53,7 @@ const ENGINE_VERSION = "fake-engine";
 
 interface ClaimedJob {
 	id: string;
-	kind: "game" | "moves" | "position";
+	kind: "game" | "moves" | "position" | "combination";
 	target: string;
 	player_id: string | null;
 	priority: number;
@@ -165,6 +175,59 @@ export function positionEval(positionKey: string): Omit<PositionRow, "ply"> {
 	return { cp: 0, mate: null, best, pv: line(chess.fen(), best) };
 }
 
+/** One later Player move of a synthetic Combination. */
+export interface FakeComboStep {
+	step: 2 | 3;
+	reply: string;
+	fen: string;
+	lineMove: string;
+	moveEvals: MoveScore[];
+}
+
+/** Cp the fake scores every move but the line's worse, for the mover. */
+const COMBO_WRONG_CP = 300;
+
+/**
+ * The synthetic Combination of the Mistake position `fen`, given its
+ * stored move scores (sorted by uci): see the header.
+ */
+export function combination(
+	fen: string,
+	firstMoves: MoveScore[],
+): { length: 1 | 2 | 3; steps: FakeComboStep[]; tailPv: string[] } {
+	const chess = new Chess(fen);
+	const colour = chess.turn() === "w" ? "white" : "black";
+	const sign = colour === "white" ? 1 : -1;
+	play(chess, bestMoveScore(firstMoves, colour).uci);
+	const steps: FakeComboStep[] = [];
+	for (const step of [2, 3] as const) {
+		const reply = legal(chess)[0];
+		if (reply === undefined) break;
+		play(chess, reply);
+		const options = legal(chess);
+		const lineMove = options[0];
+		if (lineMove === undefined) break;
+		steps.push({
+			step,
+			reply,
+			fen: chess.fen(),
+			lineMove,
+			moveEvals: options.map((uci) => ({
+				uci,
+				cp: uci === lineMove ? 0 : -sign * COMBO_WRONG_CP,
+				mate: null,
+			})),
+		});
+		play(chess, lineMove);
+	}
+	const next = legal(chess)[0];
+	return {
+		length: (1 + steps.length) as 1 | 2 | 3,
+		steps,
+		tailPv: next === undefined ? [] : line(chess.fen(), next),
+	};
+}
+
 async function finish(tx: SQL, jobId: string): Promise<void> {
 	await tx`
 		update engine_job set status = 'done', finished_at = now()
@@ -225,6 +288,10 @@ export async function runOnce(sql: SQL): Promise<boolean> {
 		});
 		return true;
 	}
+	if (job.kind === "combination") {
+		await runCombination(sql, job, nodes, moveNodes);
+		return true;
+	}
 	const gameId = job.target.split(":")[0] as string;
 	const [game] = (await sql`
 		select moves from game where id = ${gameId}
@@ -272,6 +339,55 @@ export async function runOnce(sql: SQL): Promise<boolean> {
 		await finish(tx, job.id);
 	});
 	return true;
+}
+
+async function runCombination(
+	sql: SQL,
+	job: ClaimedJob,
+	nodes: number,
+	moveNodes: number,
+): Promise<void> {
+	const [gameId, plyText] = job.target.split(":") as [string, string];
+	const ply = Number(plyText);
+	const [game] = (await sql`
+		select moves from game where id = ${gameId}
+	`) as { moves: string[] }[];
+	if (!game) throw new Error(`fake engine: no game ${gameId}`);
+	const chess = new Chess();
+	for (const move of game.moves.slice(0, ply)) play(chess, move);
+	const first = (await sql`
+		select uci, cp, mate from move_eval
+		where game_id = ${gameId} and ply = ${ply} order by uci
+	`) as MoveScore[];
+	if (first.length === 0)
+		throw new Error(`fake engine: no move_eval of ${job.target}`);
+	const combo = combination(chess.fen(), first);
+	await sql.begin(async (tx) => {
+		await tx`delete from combination_move_eval where game_id = ${gameId} and ply = ${ply}`;
+		await tx`delete from combination_step where game_id = ${gameId} and ply = ${ply}`;
+		await tx`
+			insert into combination (game_id, ply, length, tail_pv, nodes, engine_version)
+			values (${gameId}, ${ply}, ${combo.length}, ${tx.array(combo.tailPv, "text")}, ${nodes}, ${ENGINE_VERSION})
+			on conflict (game_id, ply) do update set
+				length = excluded.length, tail_pv = excluded.tail_pv,
+				nodes = excluded.nodes, engine_version = excluded.engine_version
+		`;
+		for (const s of combo.steps) {
+			await tx`
+				insert into combination_step (game_id, ply, step, reply, fen, line_move)
+				values (${gameId}, ${ply}, ${s.step}, ${s.reply}, ${s.fen}, ${s.lineMove})
+			`;
+			for (const e of s.moveEvals)
+				await tx`
+					insert into combination_move_eval (game_id, ply, step, uci, cp, mate, nodes)
+					values (${gameId}, ${ply}, ${s.step}, ${e.uci}, ${e.cp}, ${e.mate}, ${moveNodes})
+				`;
+		}
+		await tx`
+			update player_game set seq = nextval('change_seq') where game_id = ${gameId}
+		`;
+		await finish(tx, job.id);
+	});
 }
 
 /** Finish every queued job; returns how many ran. */

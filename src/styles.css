@@ -7,19 +7,27 @@
  * chess-coach: an annotated chess book on a phone. Club-board greens for the
  * board, ink on a cool paper, a red for lost win chance, a green for the
  * engine's move and brass for the goals the Player sets (Focus, target).
- * System fonts only: the 004 PWA works offline and loads no web fonts.
+ * System fonts only (002 `layout.system-fonts`): the 004 PWA works offline
+ * and loads no web fonts; the mock's Onest and Newsreader map to the
+ * system sans and serif stacks below.
  */
 :root {
-	--paper: #f3f5f2;
-	--ink: #16202a;
-	--ink-soft: #5b6670;
-	--rule: #d5dbd3;
-	--board-light: #e4e9d8;
-	--board-dark: #7a9a7e;
-	--loss: #b3261e;
+	/* Mock "A. Club table" (spec 002 layout): club-board greens, ink on a
+	 * pale green paper, a deep green for the current tab and the next move. */
+	--paper: #f9fbf7;
+	--ink: #172e29;
+	--ink-soft: #52645f;
+	--rule: #c9d7cd;
+	--board-light: #eff2df;
+	--board-dark: #85a78e;
+	--loss: #a6312b;
+	--blush: #fce7e4;
 	--gain: #2e6b4e;
 	--brass: #9a7318;
-	--well: #e8ece6;
+	--well: #eaf0e9;
+	--club: #10664f;
+	--on-club: #ffffff;
+	--tint: #d9ede2;
 
 	--background: var(--paper);
 	--foreground: var(--ink);
@@ -35,22 +43,26 @@
 	--destructive-foreground: #ffffff;
 	--border: var(--rule);
 	--input: var(--rule);
-	--ring: var(--board-dark);
-	--radius: 0.375rem;
+	--ring: var(--club);
+	--radius: 0.5rem;
 }
 
 @media (prefers-color-scheme: dark) {
 	:root {
-		--paper: #10161b;
-		--ink: #e6eae3;
-		--ink-soft: #9aa6ae;
-		--rule: #27323b;
-		--board-light: #c9d3bc;
-		--board-dark: #5e7d63;
+		--paper: #152a25;
+		--ink: #eff7ef;
+		--ink-soft: #b3cbc0;
+		--rule: #425c51;
+		--board-light: #d0dfcf;
+		--board-dark: #628673;
 		--loss: #f07167;
+		--blush: #4a2622;
 		--gain: #6bc29a;
 		--brass: #d9ae4e;
-		--well: #1a232a;
+		--well: #2b423c;
+		--club: #99dcb9;
+		--on-club: #152a25;
+		--tint: #244c40;
 	}
 }
 
@@ -80,12 +92,17 @@
 	--color-brass: var(--brass);
 	--color-board-light: var(--board-light);
 	--color-board-dark: var(--board-dark);
+	--color-club: var(--club);
+	--color-on-club: var(--on-club);
+	--color-tint: var(--tint);
+	--color-blush: var(--blush);
 	--radius-sm: calc(var(--radius) - 2px);
 	--radius-md: var(--radius);
 	--radius-lg: calc(var(--radius) + 2px);
 	--font-book: "Iowan Old Style", "Charter", "Bitstream Charter",
 		"Palatino Linotype", Palatino, Georgia, serif;
-	--font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+	--font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue",
+		Arial, sans-serif;
 }
 
 @layer base {
@@ -129,5 +146,11 @@
 	}
 	.pb-safe {
 		padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+	}
+	.pt-safe {
+		padding-top: env(safe-area-inset-top);
+	}
+	.pb-safe-0 {
+		padding-bottom: env(safe-area-inset-bottom);
 	}
 }

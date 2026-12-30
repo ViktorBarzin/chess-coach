@@ -1,6 +1,7 @@
 -- Claim the next engine job of one priority class.
--- $1: the class, the lowest priority (0 to 4) with queued work.
--- Classes 0 and 1: oldest job first. Class 2, the Backfill: the Player whose
+-- $1: the class, the lowest priority (0 to 5) with queued work.
+-- Classes 0, 1 and 4: oldest job first. Classes 2 and 5 take Player turns.
+-- Class 2, the Backfill: the Player whose
 -- active linked_account.engine_turn_at is oldest (never served first), then
 -- that Player's queued Mistake checks (`moves` jobs) before their next Game
 -- (queue.mistakes-before-next-game), each by newest Game first
@@ -8,8 +9,12 @@
 -- Player's turn. derive queues a Game's checks only after the Game finishes,
 -- so this claim may take the Player's next Game first and those checks run
 -- one Game late. A job with no Player (its Player left and no one else holds
--- its Game) has no turn: it waits for every Player's work in its class. A
--- claimed `game` job also sets its analysis row to running.
+-- its Game) has no turn: it waits for every Player's work in its class.
+-- Class 5, the Combination checks of every Mistake not from a new Game
+-- (queue.combination-after-backfill, queue.combination-backlog), is ordered
+-- and turn-stamped as class 2: the Player whose turn is oldest, then that
+-- Player's newest Game first. A claimed `game` job also sets its analysis
+-- row to running.
 WITH next AS (
 	SELECT j.id
 	FROM engine_job j
@@ -17,11 +22,11 @@ WITH next AS (
 	LEFT JOIN game g ON g.id = split_part(j.target, ':', 1)
 	WHERE j.status = 'queued' AND j.priority = $1::smallint
 	ORDER BY
-		CASE WHEN $1::smallint = 2 THEN j.player_id IS NULL END,
-		CASE WHEN $1::smallint = 2 THEN a.engine_turn_at END ASC NULLS FIRST,
-		CASE WHEN $1::smallint = 2 THEN j.player_id END,
-		CASE WHEN $1::smallint = 2 THEN j.kind = 'game' END,
-		CASE WHEN $1::smallint = 2 THEN g.end_time END DESC NULLS LAST,
+		CASE WHEN $1::smallint IN (2, 5) THEN j.player_id IS NULL END,
+		CASE WHEN $1::smallint IN (2, 5) THEN a.engine_turn_at END ASC NULLS FIRST,
+		CASE WHEN $1::smallint IN (2, 5) THEN j.player_id END,
+		CASE WHEN $1::smallint IN (2, 5) THEN j.kind = 'game' END,
+		CASE WHEN $1::smallint IN (2, 5) THEN g.end_time END DESC NULLS LAST,
 		j.created_at,
 		j.id
 	LIMIT 1
@@ -38,7 +43,7 @@ turn AS (
 	UPDATE linked_account
 	SET engine_turn_at = now()
 	FROM claimed
-	WHERE $1::smallint = 2
+	WHERE $1::smallint IN (2, 5)
 		AND linked_account.player_id = claimed.player_id
 		AND linked_account.active
 ),

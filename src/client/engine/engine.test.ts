@@ -132,6 +132,48 @@ describe("createUciEngine", () => {
 		expect(await second).toEqual({ cp: null, mate: 1 });
 	});
 
+	test("002 US6.3 combo.off-line: analyse searches by nodes and gives the move, White's score and the line", async () => {
+		const worker = fakeWorker();
+		const engine = createUciEngine(worker);
+		worker.print("uciok");
+		worker.print("readyok");
+		const result = engine.analyse(BLACK_TO_MOVE, 100_000);
+		expect(worker.sent.slice(-2)).toEqual([
+			`position fen ${BLACK_TO_MOVE}`,
+			"go nodes 100000",
+		]);
+		worker.print(
+			"info depth 9 score cp -700 pv g8f8 d1d8\ninfo depth 10 score cp -900 upperbound pv h7h6\ninfo depth 10 score cp -950 pv h7h6 d1d8 g8h7",
+		);
+		worker.print("bestmove h7h6 ponder d1d8");
+		expect(await result).toEqual({
+			move: "h7h6",
+			score: { cp: 950, mate: null },
+			pv: ["h7h6", "d1d8", "g8h7"],
+		});
+	});
+
+	test("002 US7.3 review.continuation: analyse of a mated side gives no move and an empty line; a stale line is cut to the move", async () => {
+		const worker = fakeWorker();
+		const engine = createUciEngine(worker);
+		worker.print("uciok");
+		worker.print("readyok");
+		const mated = engine.analyse(WHITE_TO_MOVE, 100_000);
+		worker.print("info depth 0 score mate 0\nbestmove (none)");
+		expect(await mated).toEqual({
+			move: null,
+			score: { cp: null, mate: 0 },
+			pv: [],
+		});
+		const stale = engine.analyse(WHITE_TO_MOVE, 100_000);
+		worker.print("info depth 3 score cp 30 pv h2h3 g8f8\nbestmove d1d8");
+		expect(await stale).toEqual({
+			move: "d1d8",
+			score: { cp: 30, mate: null },
+			pv: ["d1d8"],
+		});
+	});
+
 	test("a Worker error rejects the searches waiting on it", async () => {
 		const worker = fakeWorker();
 		const engine = createUciEngine(worker);

@@ -31,12 +31,12 @@ export const Route = createRootRouteWithContext<RouterContext>()({
 			},
 			{
 				name: "theme-color",
-				content: "#f3f5f2",
+				content: "#f9fbf7",
 				media: "(prefers-color-scheme: light)",
 			},
 			{
 				name: "theme-color",
-				content: "#10161b",
+				content: "#152a25",
 				media: "(prefers-color-scheme: dark)",
 			},
 			{ name: "apple-mobile-web-app-capable", content: "yes" },

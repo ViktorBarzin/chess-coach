@@ -172,19 +172,25 @@ export function ReadyOffline() {
 				aria-expanded={open}
 				aria-controls={panelId}
 				onClick={() => setOpen((o) => !o)}
-				className={`rounded-full border px-2.5 py-0.5 text-xs ${
-					result.ready
-						? "border-board-dark text-ink"
-						: "border-rule text-ink-soft"
-				}`}
+				// A 44-point tap target around a small chip (002 `layout.actions-reachable`).
+				className="-my-1 flex min-h-11 items-center"
 			>
-				{result.ready ? "Ready Offline" : "Not ready offline"}
+				{/* One width and left-aligned text in both states, so neither
+				    the label nor the header's other items move when it changes
+				    (002 layout.no-shift). 8rem holds "Not ready offline". */}
+				<span
+					className={`min-w-32 rounded-full border px-2.5 py-0.5 text-left text-xs whitespace-nowrap ${
+						result.ready ? "border-club text-club" : "border-rule text-ink-soft"
+					}`}
+				>
+					{result.ready ? "Ready Offline" : "Not ready offline"}
+				</span>
 			</button>
 			{open ? (
 				<div
 					id={panelId}
 					data-testid="ready-missing"
-					className="absolute left-0 z-20 mt-2 w-[min(18rem,calc(100vw-2.5rem))] rounded-lg border border-rule bg-paper p-3 text-sm shadow-lg"
+					className="absolute left-0 z-30 mt-1 max-h-[60dvh] w-[min(18rem,calc(100vw-2.5rem))] overflow-y-auto rounded-lg border border-rule bg-paper p-3 text-sm shadow-lg"
 				>
 					{result.ready ? (
 						<p>

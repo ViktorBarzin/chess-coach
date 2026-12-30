@@ -14,7 +14,13 @@ import { START_KEY } from "#/domain/position-key";
 import { CANDIDATES, type Candidate } from "#/domain/types";
 import type { PullQuery } from "#/lib/sync-types";
 import { appendAnswer } from "#/server/answers.server";
-import { linkedAccount, puzzle } from "#/server/db/schema.server";
+import {
+	combination,
+	combinationMoveEval,
+	combinationStep,
+	linkedAccount,
+	puzzle,
+} from "#/server/db/schema.server";
 import {
 	addMistakeDrills,
 	mistakeDrillViews,
@@ -151,6 +157,65 @@ describe.skipIf(!testDatabaseUrl)("replica parity", () => {
 		for (const id of games)
 			await addMistakeDrills(t.db, id, new Date(NOW.getTime() - 48 * HOUR));
 
+		// Combination checks: a 3-move line on ag01's first Mistake, a line
+		// of one on ag03's; every other Mistake has none yet (004
+		// mirror.combination). Each check moves its Game's seq, as the worker does.
+		await t.db.insert(combination).values([
+			{
+				gameId: "ag01",
+				ply: 10,
+				length: 3,
+				tailPv: ["e7e5", "g1f3"],
+				nodes: 200_000,
+				engineVersion: "test",
+			},
+			{
+				gameId: "ag03",
+				ply: 11,
+				length: 1,
+				tailPv: [],
+				nodes: 200_000,
+				engineVersion: "test",
+			},
+		]);
+		await t.db.insert(combinationStep).values([
+			{
+				gameId: "ag01",
+				ply: 10,
+				step: 3,
+				reply: "b8c6",
+				fen: "r1bqkbnr/pppppppp/2n5/8/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 1 2",
+				lineMove: "g1f3",
+			},
+			{
+				gameId: "ag01",
+				ply: 10,
+				step: 2,
+				reply: "e7e5",
+				fen: "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2",
+				lineMove: "d2d4",
+			},
+		]);
+		await t.db.insert(combinationMoveEval).values(
+			[
+				[2, "g1f3", 30],
+				[2, "d2d4", 40],
+				[3, "g1f3", 25],
+				[3, "a2a3", -10],
+			].map(([step, uci, cp]) => ({
+				gameId: "ag01",
+				ply: 10,
+				step: step as number,
+				uci: uci as string,
+				cp: cp as number,
+				mate: null,
+				nodes: 100_000,
+			})),
+		);
+		await t.database.client`
+			update player_game set seq = nextval('change_seq')
+			where game_id in ('ag01', 'ag03')`;
+
 		// Three Games that open 1.e4 make Opening Drills; then an edit.
 		for (let i = 0; i < 3; i++) {
 			const gameId = await seedGame(t.db, {
@@ -280,6 +345,47 @@ describe.skipIf(!testDatabaseUrl)("replica parity", () => {
 		const device = mistakeDrillViewsOf(snap, ids);
 		expect(device.length).toBeGreaterThan(20);
 		expect(device).toEqual(await mistakeDrillViews(t.db, playerId, ids));
+	});
+
+	test("004 mirror.combination: the device holds each Mistake's Combination checks as the server's view carries them", async () => {
+		const ids = ["m:ag01:10", "m:ag03:11", "m:ag02:10"];
+		const device = mistakeDrillViewsOf(snap, ids);
+		expect(device).toEqual(await mistakeDrillViews(t.db, playerId, ids));
+		const byId = new Map(device.map((v) => [v.id, v]));
+		expect(byId.get("m:ag01:10")?.combination).toEqual({
+			length: 3,
+			steps: [
+				{
+					step: 2,
+					reply: "e7e5",
+					fen: "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2",
+					lineMove: "d2d4",
+					moveEvals: [
+						{ uci: "d2d4", cp: 40, mate: null },
+						{ uci: "g1f3", cp: 30, mate: null },
+					],
+				},
+				{
+					step: 3,
+					reply: "b8c6",
+					fen: "r1bqkbnr/pppppppp/2n5/8/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 1 2",
+					lineMove: "g1f3",
+					moveEvals: [
+						{ uci: "a2a3", cp: -10, mate: null },
+						{ uci: "g1f3", cp: 25, mate: null },
+					],
+				},
+			],
+			tailPv: ["e7e5", "g1f3"],
+		});
+		expect(byId.get("m:ag03:11")?.combination).toEqual({
+			length: 1,
+			steps: [],
+			tailPv: [],
+		});
+		// combo.checks-pending: no checks, no field, on both sides.
+		expect(byId.get("m:ag02:10")).toBeDefined();
+		expect("combination" in (byId.get("m:ag02:10") ?? {})).toBe(false);
 	});
 
 	test("004 offline.full-training: focusViewOf equals focusView", async () => {

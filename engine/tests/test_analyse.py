@@ -3,9 +3,12 @@ contract/README.md, "Scores" and "Fixtures")."""
 
 from __future__ import annotations
 
+import json
+
 import chess
 import pytest
 from conftest import (
+    FIXTURES,
     NODES,
     add_game,
     add_job,
@@ -20,8 +23,11 @@ from conftest import (
 
 from chess_coach_engine.analyse import (
     BEST_LINE_PLIES,
+    MoveEval,
+    analyse_combination,
     analyse_game,
     analyse_moves,
+    best_move,
     fen_before,
 )
 from chess_coach_engine.worker import run_one
@@ -134,3 +140,106 @@ def test_001_us2_8_analysis_deep_new_games_a_new_game_is_searched_deep_and_a_bac
     assert analysis_row(conn, new["id"]) == ("done", 30_000, "Stockfish 19")
     assert analysis_row(conn, backfill["id"]) == ("done", NODES, "Stockfish 19")
     assert position_rows(conn, backfill["id"]) == fixture_evals(backfill["id"])["positions"]
+
+
+BEST_MOVE_ORDER = json.loads((FIXTURES / "best-move-order.json").read_text())["cases"]
+
+
+@pytest.mark.parametrize("case", BEST_MOVE_ORDER, ids=[c["name"] for c in BEST_MOVE_ORDER])
+def test_analysis_combination_checks_best_move_follows_the_shared_engine_order(case: dict) -> None:
+    """The same fixture checks bestMoveScore in src/domain/solve.ts (contract.server.test.ts)."""
+    moves = [MoveEval(m["uci"], m["cp"], m["mate"]) for m in case["moves"]]
+    assert best_move(moves, case["colour"] == "white").uci == case["best"]
+
+
+ITALIAN = ["e2e4", "e7e5", "g1f3", "b8c6", "f1c4", "g8f6"]
+
+
+def check_line(fen: str, first_moves: list[MoveEval], combo) -> chess.Board:
+    """Every step of `combo` follows the rules of analysis.combination-checks from `fen`; returns
+    the board after the line's last Player move."""
+    board = chess.Board(fen)
+    white = board.turn == chess.WHITE
+    board.push_uci(best_move(first_moves, white).uci)
+    assert combo.length == 1 + len(combo.steps)
+    assert [s.step for s in combo.steps] == list(range(2, combo.length + 1))
+    for s in combo.steps:
+        board.push_uci(s.reply)  # the reply is legal from the line's position
+        assert s.fen == board.fen()
+        assert [m.uci for m in s.moves] == sorted(m.uci() for m in board.legal_moves)
+        assert s.line_move == best_move(s.moves, white).uci
+        board.push_uci(s.line_move)
+    return board
+
+
+def test_001_us4_7_analysis_combination_checks_a_3_move_line_with_every_legal_move_scored(
+    conn, sql: str, engine
+) -> None:
+    """The worker writes the line's replies, positions, line moves and every legal move's score
+    for the 2nd and 3rd moves, the tail after the last move, and moves the Game's player_game
+    seq so the device pulls the checks (004 mirror.combination)."""
+    add_player(conn, "p")
+    add_game(conn, "g", ITALIAN)
+    conn.execute(
+        """INSERT INTO player_game (player_id, game_id, username, colour, source)
+           VALUES ('p', 'g', 'p', 'white', 'backfill')"""
+    )
+    seq_before = conn.execute("SELECT seq FROM player_game WHERE game_id = 'g'").fetchone()
+    fen = fen_before(ITALIAN, 6)
+    first = analyse_moves(engine, fen, NODES)
+    conn.cursor().executemany(
+        "INSERT INTO move_eval (game_id, ply, uci, cp, mate, nodes) "
+        "VALUES ('g', 6, %s, %s, %s, %s)",
+        [(m.uci, m.cp, m.mate, NODES) for m in first],
+    )
+    job_id = add_job(conn, "combination", "g:6", "p", 5)
+
+    assert run_one(conn, engine, sql) is not None
+
+    assert conn.execute("SELECT status FROM engine_job WHERE id = %s", (job_id,)).fetchone() == (
+        "done",
+    )
+    combo = analyse_combination(engine, fen, first, NODES, NODES)
+    assert combo.length == 3
+    end = check_line(fen, first, combo)
+    assert len(combo.tail_pv) >= BEST_LINE_PLIES
+    for uci in combo.tail_pv:
+        end.push_uci(uci)
+    # The worker wrote what the same search gives.
+    row = conn.execute(
+        "SELECT length, tail_pv, nodes, engine_version FROM combination WHERE game_id = 'g'"
+    ).fetchone()
+    assert row == (3, combo.tail_pv, NODES, "Stockfish 19")
+    steps = conn.execute(
+        """SELECT step, reply, fen, line_move FROM combination_step
+           WHERE game_id = 'g' AND ply = 6 ORDER BY step"""
+    ).fetchall()
+    assert steps == [(s.step, s.reply, s.fen, s.line_move) for s in combo.steps]
+    for s in combo.steps:
+        evals = conn.execute(
+            """SELECT uci, cp, mate, nodes FROM combination_move_eval
+               WHERE game_id = 'g' AND ply = 6 AND step = %s ORDER BY uci""",
+            (s.step,),
+        ).fetchall()
+        assert evals == [(m.uci, m.cp, m.mate, NODES) for m in s.moves]
+    seq_after = conn.execute("SELECT seq FROM player_game WHERE game_id = 'g'").fetchone()
+    assert seq_before is not None and seq_after is not None and seq_after[0] > seq_before[0]
+
+
+def test_001_us4_7_analysis_combination_checks_a_line_ending_in_mate_stops_early(engine) -> None:
+    """White mates in 2 (Kb6, then Rh8 mate): the line asks for 2 moves, has one stored step and
+    no tail, since the game is over."""
+    fen = "k7/8/2K5/8/8/8/8/7R w - - 0 1"
+    first = analyse_moves(engine, fen, NODES)
+    combo = analyse_combination(engine, fen, first, NODES, NODES)
+    end = check_line(fen, first, combo)
+    assert combo.length == 2
+    assert end.is_checkmate()
+    assert combo.tail_pv == []
+
+
+def test_analysis_combination_checks_a_first_move_that_mates_is_a_line_of_one(engine) -> None:
+    fen = "k7/8/1K6/8/8/8/8/7R w - - 0 1"
+    first = analyse_moves(engine, fen, NODES)
+    combo = analyse_combination(engine, fen, first, NODES, NODES)
+    assert (combo.length, combo.steps, combo.tail_pv) == (1, [], [])

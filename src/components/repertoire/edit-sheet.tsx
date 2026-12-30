@@ -5,8 +5,13 @@
  * on-device engine compares it with its best move and shows the loss when
  * it is 10 points or more (`edit.shows-loss`). Keyed by the position, so
  * moving to another position closes whatever was open.
+ *
+ * The caller places its two parts (`children`): the buttons that open it,
+ * beside the Player's move or the replies, and the open sheet, which takes
+ * the place of the main line and note tabs while it is open, so the page
+ * stays one screen (002 `layout.no-scroll`).
  */
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 
 import { lossAgainstBest } from "#/client/drill-player/line-engine";
 import { useEngine } from "#/client/engine/context";
@@ -28,14 +33,23 @@ type Mode =
 	| { name: "add" }
 	| { name: "remove"; uci: string };
 
+export interface EditSheetParts {
+	/** The buttons that open the sheet; null while it is open or has nothing to edit. */
+	buttons: ReactNode;
+	/** The open sheet; null while it is closed. */
+	panel: ReactNode;
+}
+
 export function EditSheet({
 	colour,
 	position,
 	onEdit,
+	children,
 }: {
 	colour: Colour;
 	position: PositionInfo;
 	onEdit: (payload: RepertoireEditPayload) => void;
+	children: (parts: EditSheetParts) => ReactNode;
 }) {
 	const [mode, setMode] = useState<Mode>({ name: "closed" });
 	const getEngine = useEngine();
@@ -71,102 +85,118 @@ export function EditSheet({
 	};
 
 	if (position.playerToMove) {
-		if (!move) return null;
-		return (
-			<section className="flex flex-col gap-2" data-testid="edit-sheet">
-				{mode.name === "closed" ? (
-					<div className="flex flex-wrap gap-2">
+		if (!move) return children({ buttons: null, panel: null });
+		if (mode.name === "closed")
+			return children({
+				buttons: (
+					<div className="flex shrink-0 gap-1" data-testid="edit-sheet">
 						<Button
-							variant="outline"
+							variant="ghost"
+							size="sm"
+							className="text-club"
 							data-testid="edit-replace"
 							onClick={() => setMode({ name: "replace" })}
 						>
-							Change this move
+							<PencilIcon />
+							Change
 						</Button>
 						{move.source === "edit" ? (
 							<Button
-								variant="outline"
+								variant="ghost"
+								size="sm"
 								data-testid="edit-reset"
 								onClick={() => edit({ op: "reset" })}
 							>
-								Back to the move from your Games
+								Undo edit
 							</Button>
 						) : null}
 					</div>
-				) : null}
-				{mode.name === "replace" ? (
-					<MovePicker
-						title={`Instead of ${move.san}, play`}
-						fen={fen}
-						exclude={[move.uci]}
-						onPick={(uci) => setMode({ name: "confirm", uci, loss: null })}
-						onCancel={() => setMode({ name: "closed" })}
-					/>
-				) : null}
-				{mode.name === "confirm" ? (
-					<div className="flex flex-col gap-2" data-testid="edit-check">
-						<p>
-							Play <span className="font-semibold">{san(mode.uci)}</span>{" "}
-							instead of <span className="font-semibold">{move.san}</span>?
-						</p>
-						{mode.loss === null ? (
-							<p className="text-sm text-ink-soft" data-testid="edit-checking">
-								Checking {san(mode.uci)} with the engine...
+				),
+				panel: null,
+			});
+		return children({
+			buttons: null,
+			panel: (
+				<section className="flex flex-col gap-2" data-testid="edit-sheet">
+					{mode.name === "replace" ? (
+						<MovePicker
+							title={`Instead of ${move.san}, play`}
+							fen={fen}
+							exclude={[move.uci]}
+							onPick={(uci) => setMode({ name: "confirm", uci, loss: null })}
+							onCancel={() => setMode({ name: "closed" })}
+						/>
+					) : null}
+					{mode.name === "confirm" ? (
+						<div className="flex flex-col gap-2" data-testid="edit-check">
+							<p>
+								Play <span className="font-semibold">{san(mode.uci)}</span>{" "}
+								instead of <span className="font-semibold">{move.san}</span>?
 							</p>
-						) : mode.loss === "failed" ? (
-							<p
-								className="text-sm text-ink-soft"
-								data-testid="edit-check-failed"
-							>
-								The engine on this device could not check this move.
-							</p>
-						) : mode.loss >= CORRECTION_POINTS ? (
-							<p
-								role="alert"
-								className="text-sm text-loss"
-								data-testid="edit-loss"
-								data-loss={mode.loss.toFixed(1)}
-							>
-								{san(mode.uci)} loses {formatPoints(mode.loss)} points of win
-								chance against the engine's best move.
-							</p>
-						) : (
-							<p
-								className="text-sm text-ink-soft"
-								data-testid="edit-no-loss"
-								data-loss={mode.loss.toFixed(1)}
-							>
-								{san(mode.uci)} is within {CORRECTION_POINTS} points of the
-								engine's best move.
-							</p>
-						)}
-						<div className="flex gap-2">
-							<Button
-								data-testid="edit-confirm"
-								disabled={mode.loss === null}
-								onClick={() => edit({ op: "replace", uci: mode.uci })}
-							>
-								Use {san(mode.uci)}
-							</Button>
-							<Button
-								variant="ghost"
-								onClick={() => setMode({ name: "closed" })}
-							>
-								Cancel
-							</Button>
+							{mode.loss === null ? (
+								<p
+									className="text-sm text-ink-soft"
+									data-testid="edit-checking"
+								>
+									Checking {san(mode.uci)} with the engine...
+								</p>
+							) : mode.loss === "failed" ? (
+								<p
+									className="text-sm text-ink-soft"
+									data-testid="edit-check-failed"
+								>
+									The engine on this device could not check this move.
+								</p>
+							) : mode.loss >= CORRECTION_POINTS ? (
+								<p
+									role="alert"
+									className="text-sm text-loss"
+									data-testid="edit-loss"
+									data-loss={mode.loss.toFixed(1)}
+								>
+									{san(mode.uci)} loses {formatPoints(mode.loss)} points of win
+									chance against the engine's best move.
+								</p>
+							) : (
+								<p
+									className="text-sm text-ink-soft"
+									data-testid="edit-no-loss"
+									data-loss={mode.loss.toFixed(1)}
+								>
+									{san(mode.uci)} is within {CORRECTION_POINTS} points of the
+									engine's best move.
+								</p>
+							)}
+							<div className="flex gap-2">
+								<Button
+									data-testid="edit-confirm"
+									disabled={mode.loss === null}
+									onClick={() => edit({ op: "replace", uci: mode.uci })}
+								>
+									Use {san(mode.uci)}
+								</Button>
+								<Button
+									variant="ghost"
+									onClick={() => setMode({ name: "closed" })}
+								>
+									Cancel
+								</Button>
+							</div>
 						</div>
-					</div>
-				) : null}
-			</section>
-		);
+					) : null}
+				</section>
+			),
+		});
 	}
 
-	return (
-		<section className="flex flex-col gap-2" data-testid="edit-sheet">
-			{mode.name === "closed" ? (
-				<div className="flex flex-wrap gap-2">
+	if (mode.name === "closed")
+		return children({
+			buttons: (
+				<div className="flex flex-wrap gap-1" data-testid="edit-sheet">
 					<Button
-						variant="outline"
+						variant="ghost"
+						size="sm"
+						className="text-club"
 						data-testid="edit-add-reply"
 						onClick={() => setMode({ name: "add" })}
 					>
@@ -176,6 +206,7 @@ export function EditSheet({
 						<Button
 							key={r.uci}
 							variant="ghost"
+							size="sm"
 							data-testid={`reply-remove-${r.uci}`}
 							onClick={() => setMode({ name: "remove", uci: r.uci })}
 						>
@@ -183,51 +214,76 @@ export function EditSheet({
 						</Button>
 					))}
 				</div>
-			) : null}
-			{mode.name === "add" ? (
-				<MovePicker
-					title="Prepare for the reply"
-					fen={fen}
-					exclude={replies.map((r) => r.uci)}
-					onPick={(uci) => edit({ op: "add_reply", uci })}
-					onCancel={() => setMode({ name: "closed" })}
-				/>
-			) : null}
-			{mode.name === "remove"
-				? (() => {
-						const reply = replies.find((r) => r.uci === mode.uci);
-						return (
-							<div className="flex flex-col gap-2" data-testid="edit-remove">
-								<p>
-									Remove <span className="font-semibold">{san(mode.uci)}</span>{" "}
-									and every move below it?
-								</p>
-								<div className="flex gap-2">
-									<Button
-										variant="destructive"
-										data-testid="edit-remove-confirm"
-										onClick={() =>
-											// A reply the Player added is undone; any other is removed.
-											edit({
-												op: reply?.source === "edit" ? "reset" : "remove_reply",
-												uci: mode.uci,
-											})
-										}
-									>
-										Remove
-									</Button>
-									<Button
-										variant="ghost"
-										onClick={() => setMode({ name: "closed" })}
-									>
-										Cancel
-									</Button>
+			),
+			panel: null,
+		});
+	return children({
+		buttons: null,
+		panel: (
+			<section className="flex flex-col gap-2" data-testid="edit-sheet">
+				{mode.name === "add" ? (
+					<MovePicker
+						title="Prepare for the reply"
+						fen={fen}
+						exclude={replies.map((r) => r.uci)}
+						onPick={(uci) => edit({ op: "add_reply", uci })}
+						onCancel={() => setMode({ name: "closed" })}
+					/>
+				) : null}
+				{mode.name === "remove"
+					? (() => {
+							const reply = replies.find((r) => r.uci === mode.uci);
+							return (
+								<div className="flex flex-col gap-2" data-testid="edit-remove">
+									<p>
+										Remove{" "}
+										<span className="font-semibold">{san(mode.uci)}</span> and
+										every move below it?
+									</p>
+									<div className="flex gap-2">
+										<Button
+											variant="destructive"
+											data-testid="edit-remove-confirm"
+											onClick={() =>
+												// A reply the Player added is undone; any other is removed.
+												edit({
+													op:
+														reply?.source === "edit" ? "reset" : "remove_reply",
+													uci: mode.uci,
+												})
+											}
+										>
+											Remove
+										</Button>
+										<Button
+											variant="ghost"
+											onClick={() => setMode({ name: "closed" })}
+										>
+											Cancel
+										</Button>
+									</div>
 								</div>
-							</div>
-						);
-					})()
-				: null}
-		</section>
+							);
+						})()
+					: null}
+			</section>
+		),
+	});
+}
+
+function PencilIcon() {
+	return (
+		<svg
+			aria-hidden="true"
+			viewBox="0 0 24 24"
+			fill="none"
+			stroke="currentColor"
+			strokeWidth="2"
+			strokeLinecap="round"
+			strokeLinejoin="round"
+		>
+			<path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" />
+		</svg>
 	);
 }
 

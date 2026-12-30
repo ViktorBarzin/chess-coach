@@ -3,6 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { Page } from "#/components/app-shell";
 import { CostBars } from "#/components/cost-bars";
 import { formatPoints } from "#/components/format";
+import { PanelSkeleton } from "#/components/shell/skeletons";
 import { useWeakness } from "#/components/use-coach";
 
 /**
@@ -23,7 +24,7 @@ function WeaknessPage() {
 
 function WeaknessBody() {
 	const weakness = useWeakness();
-	if (weakness.isPending) return <p className="text-ink-soft">Loading...</p>;
+	if (weakness.isPending) return <PanelSkeleton lines={8} />;
 	if (weakness.isError)
 		return <p role="alert">Could not load Weakness Areas.</p>;
 	const view = weakness.data;
@@ -36,7 +37,7 @@ function WeaknessBody() {
 	const t = view.thresholds;
 	return (
 		<>
-			<p className="text-ink-soft" data-testid="weakness-games">
+			<p className="text-sm text-ink-soft" data-testid="weakness-games">
 				Points of win chance each area cost you per Game, over your last{" "}
 				<span className="num">{view.games}</span> Analysed{" "}
 				{view.games === 1 ? "Game" : "Games"}. Tap an area to see its Mistakes.
@@ -47,7 +48,7 @@ function WeaknessBody() {
 					<Link
 						to="/weakness/$area"
 						params={{ area: candidate }}
-						className="underline decoration-rule underline-offset-4"
+						className="-my-2.5 inline-flex min-h-11 items-center underline decoration-rule underline-offset-4"
 					>
 						{children}
 					</Link>

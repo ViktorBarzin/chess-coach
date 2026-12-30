@@ -1,7 +1,12 @@
 import { afterEach, beforeEach, describe, expect, jest, test } from "bun:test";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { Chess } from "chess.js";
-
+import {
+	after,
+	MATE_AT_TWO,
+	NO_CHECKS,
+	THREE_MOVES,
+} from "#/domain/__fixtures__/combination";
 import type {
 	AnswerPayload,
 	MoveScore,
@@ -9,6 +14,7 @@ import type {
 } from "#/domain/training-types";
 import {
 	CLOCK_MS,
+	COMBO_HARD_REASON,
 	PLAYOUT_MAX_MOVES,
 	RUSHED_WAIT_MS,
 } from "#/domain/training-types";
@@ -18,7 +24,6 @@ import { EngineProvider } from "../engine/context";
 import type { Engine } from "../engine/engine";
 import {
 	DrillPlayer,
-	LINE_STEP_MS,
 	type PlayableDrill,
 	PUZZLE_INTRO_MS,
 	PUZZLE_REPLY_MS,
@@ -103,9 +108,14 @@ const mate3Drill: PlayableDrill = {
 };
 
 /** An engine that replies and judges from scripts, and checks every move is legal. */
-function fakeEngine(script: { replies?: string[]; scores?: Score[] }) {
+function fakeEngine(script: {
+	replies?: string[];
+	scores?: Score[];
+	analyses?: { move: string | null; pv: string[]; score: Score }[];
+}) {
 	const replies = [...(script.replies ?? [])];
 	const scores = [...(script.scores ?? [])];
+	const analyses = [...(script.analyses ?? [])];
 	const calls: string[] = [];
 	const engine: Engine = {
 		async bestMove(fen, movetimeMs) {
@@ -121,8 +131,16 @@ function fakeEngine(script: { replies?: string[]; scores?: Score[] }) {
 			if (!score) throw new Error("the script has no score left");
 			return score;
 		},
-		async analyse() {
-			throw new Error("analyse is not scripted");
+		async analyse(fen, nodes) {
+			calls.push(`analyse ${nodes}`);
+			const analysis = analyses.shift();
+			if (!analysis) throw new Error("the script has no analysis left");
+			if (analysis.move)
+				new Chess(fen).move({
+					from: analysis.move.slice(0, 2),
+					to: analysis.move.slice(2, 4),
+				});
+			return analysis;
 		},
 		dispose() {},
 	};
@@ -282,29 +300,30 @@ describe("Mistake Drill", () => {
 		expect(board()).toHaveAttribute("data-hint-to", "d8");
 		tap("d1d8");
 		expect(answers[0]).toMatchObject({ solved: true, grade: "hard", hints: 2 });
-		expect(screen.getByTestId("drill-best-line")).toHaveAttribute(
-			"data-line",
-			"d1d8",
-		);
+		expect(board()).toHaveAttribute("data-last-move", "d1d8");
 	});
 
-	test("002 US1.13 solve.line-on-end drill.game-context solve.no-explanations: a right move plays the best line from the start, and the Game move and its link show", () => {
-		const line = QUIET_LINE.pv;
+	test("002 US1.17 review.at-end drill.game-context solve.no-explanations: a right move with no Combination ends in the Review at the position after it, with the Game's move and its link, and nothing moves by itself", () => {
 		setup(mistakeDrill(QUIET_LINE));
 		tap("g2g3");
-		expect(screen.getByTestId("drill-best-line")).toHaveAttribute(
-			"data-line",
-			line.join(" "),
+		const after = board().getAttribute("data-fen") ?? "";
+		expect(after).toStartWith("6k1/5ppp/8/8/8/6P1/");
+		expect(screen.getByTestId("drill-verdict")).toHaveTextContent("Solved");
+		expect(screen.getByTestId("drill-grade")).toHaveAttribute(
+			"data-grade",
+			"good",
 		);
-		expect(screen.getByTestId("drill-best-line")).toHaveTextContent("Rd8#");
-		// The board goes back to the Drill position, then plays every move of the line.
-		expect(board()).toHaveAttribute("data-fen", BACK_RANK);
-		advance(LINE_STEP_MS);
-		expect(board().getAttribute("data-fen")).toStartWith("6k1/5ppp/8/8/8/6P1/");
-		advance(LINE_STEP_MS);
-		expect(board().getAttribute("data-fen")).toStartWith("7k/");
-		advance(LINE_STEP_MS);
-		expect(board().getAttribute("data-fen")).toStartWith("3R3k/");
+		// The move list holds the move played, then the stored line after it.
+		const chips = screen
+			.getAllByTestId("review-move")
+			.map((c) => c.textContent);
+		expect(chips).toEqual(["g3", "Kh8", "Rd8#"]);
+		expect(screen.getAllByTestId("review-move")[0]).toHaveAttribute(
+			"aria-current",
+			"step",
+		);
+		advance(10_000);
+		expect(board()).toHaveAttribute("data-fen", after);
 		expect(screen.getByTestId("drill-game-move")).toHaveAttribute(
 			"data-uci",
 			"g1f1",
@@ -314,8 +333,23 @@ describe("Mistake Drill", () => {
 			"href",
 			"https://www.chess.com/game/live/123",
 		);
+		expect(screen.queryByTestId("drill-best-named")).toBeNull();
 		const text = screen.getByTestId("drill-player").textContent ?? "";
 		expect(text).not.toMatch(/because|explanation|threat/i);
+	});
+
+	test("002 US1.17 review.best-named: another right first move ends Solved, and the verdict names the engine's best move", () => {
+		const { answers } = setup(mistakeDrill());
+		tap("d1e1");
+		expect(answers[0]).toMatchObject({ solved: true, grade: "hard" });
+		expect(board().getAttribute("data-fen")).toStartWith(
+			"6k1/5ppp/8/8/8/8/5PPP/4R1K1",
+		);
+		expect(screen.getByTestId("drill-best-named")).toHaveAttribute(
+			"data-uci",
+			"d1d8",
+		);
+		expect(screen.getByTestId("drill-best-named")).toHaveTextContent("Rd8#");
 	});
 
 	test("002 US1.9 solve.wrong-try answer.when-final: a wrong Try is taken back with the message and no line; its Again Answer is saved at once, and only once", () => {
@@ -340,7 +374,7 @@ describe("Mistake Drill", () => {
 		advance(TAKE_BACK_MS);
 		expect(board()).toHaveAttribute("data-fen", BACK_RANK);
 		expect(screen.queryByTestId("drill-verdict")).toBeNull();
-		expect(screen.queryByTestId("drill-best-line")).toBeNull();
+		expect(screen.queryByTestId("review-moves")).toBeNull();
 		// More wrong Tries write nothing; the Drill stays on the board.
 		tap("h2h3");
 		advance(TAKE_BACK_MS);
@@ -363,7 +397,7 @@ describe("Mistake Drill", () => {
 		expect(screen.getByTestId("drill-hint")).toBeDisabled();
 	});
 
-	test("002 US1.12 solve.show-answer solve.line-on-end: Show answer ends the Drill not Solved and plays the best line from the start", () => {
+	test("002 US1.16 solve.show-answer review.at-end: Show answer at the first move plays the engine's best move from the board, ends not Solved, and the Review opens after it", () => {
 		const { answers } = setup(mistakeDrill(QUIET_LINE));
 		fireEvent.click(screen.getByTestId("drill-show-answer"));
 		expect(answers).toHaveLength(1);
@@ -375,10 +409,12 @@ describe("Mistake Drill", () => {
 		});
 		expect(answers[0]?.wrongTry).toBeUndefined();
 		expect(screen.getByTestId("drill-verdict")).toHaveTextContent("Not solved");
-		expect(board()).toHaveAttribute("data-fen", BACK_RANK);
-		advance(3 * LINE_STEP_MS);
-		expect(board().getAttribute("data-fen")).toStartWith("3R3k/");
+		expect(board()).toHaveAttribute("data-last-move", "g2g3");
+		expect(board().getAttribute("data-fen")).toStartWith("6k1/5ppp/8/8/8/6P1/");
+		advance(10_000);
+		expect(board().getAttribute("data-fen")).toStartWith("6k1/5ppp/8/8/8/6P1/");
 		expect(screen.getByTestId("drill-game-move")).toBeInTheDocument();
+		expect(screen.getByTestId("drill-next")).toBeInTheDocument();
 	});
 
 	test("002 US1.14 schedule.grades-tries: the best move after a Hint with no wrong Try is Solved, graded Hard", () => {
@@ -410,8 +446,8 @@ describe("Mistake Drill", () => {
 			"data-solved",
 			"false",
 		);
-		// The Drill ends with the line, then Next.
-		expect(screen.getByTestId("drill-best-line")).toBeInTheDocument();
+		// The Drill ends in its Review, then Next.
+		expect(screen.getByTestId("review-moves")).toBeInTheDocument();
 		expect(screen.getByTestId("drill-next")).toBeInTheDocument();
 	});
 
@@ -494,10 +530,11 @@ describe("Puzzle Drill", () => {
 			solved: true,
 			grade: "good",
 		});
-		expect(screen.getByTestId("drill-best-line")).toHaveAttribute(
-			"data-line",
-			"d1d8 c8d8 e1e8",
-		);
+		const chips = screen
+			.getAllByTestId("review-move")
+			.map((c) => c.textContent);
+		expect(chips).toEqual(["Rd8+", "Rxd8", "Re8+"]);
+		expect(screen.queryByTestId("review-divider")).toBeNull();
 		expect(screen.queryByTestId("drill-game-move")).toBeNull();
 	});
 
@@ -534,7 +571,7 @@ describe("Puzzle Drill", () => {
 		);
 		advance(TAKE_BACK_MS);
 		expect(board()).toHaveAttribute("data-fen", MATE3_AT[3]);
-		expect(screen.queryByTestId("drill-best-line")).toBeNull();
+		expect(screen.queryByTestId("drill-verdict")).toBeNull();
 		tap("b3g8");
 		advance(PUZZLE_REPLY_MS);
 		expect(board()).toHaveAttribute("data-fen", MATE3_AT[5]);
@@ -607,7 +644,7 @@ describe("Puzzle Drill", () => {
 		expect(answers[0]?.moves).toEqual(["f7h6", "b3g8", "h6f7"]);
 	});
 
-	test("002 US1.12 solve.show-answer solve.line-on-end: Show answer mid puzzle goes back to the start and plays the solution", () => {
+	test("002 US1.16 solve.show-answer review.at-end: Show answer mid puzzle goes at once to the solution's last position, not Solved, and the Review opens there", () => {
 		const { answers } = setup(mate3Drill);
 		advance(PUZZLE_INTRO_MS);
 		tap("f7h6");
@@ -621,15 +658,17 @@ describe("Puzzle Drill", () => {
 				shown: true,
 			}),
 		]);
-		expect(board()).toHaveAttribute("data-fen", MATE3_AT[1]);
-		expect(screen.getByTestId("drill-best-line")).toHaveAttribute(
-			"data-line",
-			MATE3.moves.slice(1).join(" "),
-		);
-		for (let i = 2; i < MATE3_AT.length; i++) {
-			advance(LINE_STEP_MS);
-			expect(board()).toHaveAttribute("data-fen", MATE3_AT[i] as string);
-		}
+		const last = MATE3_AT.at(-1) as string;
+		expect(board()).toHaveAttribute("data-fen", last);
+		const chips = screen
+			.getAllByTestId("review-move")
+			.map((c) => c.textContent);
+		expect(chips).toEqual(["Nh6+", "Kh8", "Qg8+", "Rxg8", "Nf7#"]);
+		advance(10_000);
+		expect(board()).toHaveAttribute("data-fen", last);
+		// A puzzle has no continuation (`review.continuation`).
+		fireEvent.click(screen.getByTestId("review-forward"));
+		expect(board()).toHaveAttribute("data-fen", last);
 	});
 
 	test("002 US1.14 schedule.grades-tries: every puzzle move found at the first Try with a Hint is Solved, graded Hard", () => {
@@ -834,6 +873,8 @@ describe("Focus play rules", () => {
 			"evaluate 100000",
 			"bestMove 300",
 			"evaluate 100000",
+			// The Review's continuation after the play-out (`review.continuation`).
+			"analyse 100000",
 		]);
 		expect(answers).toHaveLength(1);
 		expect(answers[0]).toMatchObject({
@@ -1030,7 +1071,7 @@ describe("Focus play rules across Tries", () => {
 		expect(answers).toHaveLength(0);
 	});
 
-	test("002 US2.8 focus-rule.clock-across-tries: a wrong Try, a Hint and a Reset do not restart the clock, and at zero the line plays", () => {
+	test("002 US2.8 focus-rule.clock-across-tries: a wrong Try, a Hint and a Reset do not restart the clock, and at zero the Review opens after the best move", () => {
 		const { answers } = setup(mistakeDrill(), { focus: "time_trouble" });
 		advance(3000);
 		tap("h2h3");
@@ -1045,8 +1086,7 @@ describe("Focus play rules across Tries", () => {
 		expect(answers).toHaveLength(1);
 		expect(answers[0]).toMatchObject({ grade: "again", wrongTry: true });
 		expect(screen.getByTestId("drill-verdict")).toHaveTextContent("Not solved");
-		expect(screen.getByTestId("drill-best-line")).toBeInTheDocument();
-		expect(board()).toHaveAttribute("data-fen", BACK_RANK);
+		expect(board()).toHaveAttribute("data-last-move", "d1d8");
 	});
 
 	test("002 US2.8 focus-rule.clock-across-tries: a Hint and a Reset alone leave the clock running to zero, Not solved", () => {
@@ -1115,5 +1155,251 @@ describe("Focus play rules across Tries", () => {
 		expect(answers[0]).toMatchObject({ grade: "again", wrongTry: true });
 		expect(answers[0]?.playout).toBeUndefined();
 		expect(screen.getByTestId("drill-verdict")).toHaveTextContent("Not solved");
+	});
+});
+
+describe("Combination", () => {
+	const OPEN = THREE_MOVES.fen;
+	const combo = (view: MistakeDrillView = THREE_MOVES): PlayableDrill => ({
+		kind: "mistake",
+		id: view.id,
+		mistake: view,
+	});
+	const prompt = () => screen.getByTestId("drill-prompt");
+	const count = () => screen.getByTestId("drill-move-count");
+
+	/** Nf3, Nc6 replied: move 2 waits. */
+	function toMove2() {
+		tap("g1f3");
+		advance(PUZZLE_REPLY_MS);
+		expect(board()).toHaveAttribute("data-fen", after(OPEN, "g1f3", "b8c6"));
+	}
+
+	test("002 US6.1 combo.after-first-move: Solving the first move plays the line's reply and asks for the next move, Move 2 of 3", () => {
+		const { answers } = setup(combo());
+		expect(count()).toHaveTextContent("Move 1 of 3");
+		tap("g1f3");
+		expect(answers).toHaveLength(0);
+		advance(PUZZLE_REPLY_MS);
+		expect(board()).toHaveAttribute("data-fen", after(OPEN, "g1f3", "b8c6"));
+		expect(board()).toHaveAttribute("data-last-move", "b8c6");
+		expect(prompt()).toHaveTextContent("Find White's next move");
+		expect(count()).toHaveTextContent("Move 2 of 3");
+		expect(screen.getByTestId("drill-combo-good")).toHaveTextContent(
+			"Nf3 works. Black replied Nc6.",
+		);
+		expect(answers).toHaveLength(0);
+	});
+
+	test("002 US6.4 combo.grade: every move right at its first Try with the best first move is Solved, graded Good, saved at the end", () => {
+		const { answers } = setup(combo());
+		toMove2();
+		tap("f1b5");
+		advance(PUZZLE_REPLY_MS);
+		expect(count()).toHaveTextContent("Move 3 of 3");
+		expect(answers).toHaveLength(0);
+		tap("b5a4");
+		expect(answers).toEqual([
+			expect.objectContaining({
+				moves: ["g1f3", "f1b5", "b5a4"],
+				solved: true,
+				grade: "good",
+				combo: { asked: 3, slipAt: null, slip: null, offLine: false },
+			}),
+		]);
+		expect(screen.getByTestId("drill-verdict")).toHaveTextContent("Solved");
+		// The Review: the Drill's 5 half-moves, then the stored tail after a divider.
+		const chips = screen
+			.getAllByTestId("review-move")
+			.map((c) => c.textContent);
+		expect(chips).toEqual(["Nf3", "Nc6", "Bb5", "a6", "Ba4", "Nf6", "O-O"]);
+		expect(screen.getByTestId("review-divider")).toBeInTheDocument();
+	});
+
+	test("002 US6.5 combo.wrong-try combo.grade: a wrong first Try at a later move is taken back with the found moves kept; the Answer is Hard, not Solved, saved at the slip", () => {
+		const { answers } = setup(combo());
+		toMove2();
+		tap("f1b5");
+		advance(PUZZLE_REPLY_MS);
+		const move3 = after(OPEN, "g1f3", "b8c6", "f1b5", "a7a6");
+		expect(board()).toHaveAttribute("data-fen", move3);
+		tap("b5c4");
+		expect(screen.getByTestId("drill-try-message")).toHaveTextContent(
+			WRONG_TRY_MESSAGE,
+		);
+		expect(answers).toEqual([
+			expect.objectContaining({
+				solved: false,
+				grade: "hard",
+				combo: { asked: 3, slipAt: 3, slip: "wrong", offLine: false },
+			}),
+		]);
+		advance(TAKE_BACK_MS);
+		expect(board()).toHaveAttribute("data-fen", move3);
+		expect(count()).toHaveTextContent("Move 3 of 3");
+		tap("b5a4");
+		expect(answers).toHaveLength(1);
+		expect(screen.getByTestId("drill-verdict")).toHaveTextContent("Not solved");
+		expect(screen.getByTestId("drill-grade")).toHaveAttribute(
+			"data-grade",
+			"hard",
+		);
+		expect(screen.getByTestId("drill-verdict-reason")).toHaveTextContent(
+			COMBO_HARD_REASON,
+		);
+	});
+
+	test("002 US6.6 combo.show-answer: Show answer at a later move plays only that move, the opponent replies, the Player goes on; graded Hard", () => {
+		const { answers } = setup(combo());
+		toMove2();
+		fireEvent.click(screen.getByTestId("drill-show-answer"));
+		// Only Bb5: the Drill goes on.
+		expect(board()).toHaveAttribute("data-last-move", "f1b5");
+		expect(screen.queryByTestId("drill-verdict")).toBeNull();
+		expect(answers).toEqual([
+			expect.objectContaining({
+				solved: false,
+				grade: "hard",
+				combo: { asked: 3, slipAt: 2, slip: "shown", offLine: false },
+			}),
+		]);
+		advance(PUZZLE_REPLY_MS);
+		expect(board()).toHaveAttribute("data-last-move", "a7a6");
+		expect(count()).toHaveTextContent("Move 3 of 3");
+		tap("b5a4");
+		expect(answers).toHaveLength(1);
+		expect(screen.getByTestId("drill-verdict")).toHaveTextContent("Not solved");
+	});
+
+	test("002 US6.7 combo.hint combo.reset: Hint at a later move marks the piece, then its target square, and grades Hard; Reset goes back to the Drill's start", () => {
+		const { answers } = setup(combo());
+		toMove2();
+		fireEvent.click(screen.getByTestId("drill-hint"));
+		expect(board()).toHaveAttribute("data-hint-from", "f1");
+		expect(board()).toHaveAttribute("data-hint-to", "");
+		fireEvent.click(screen.getByTestId("drill-hint"));
+		expect(board()).toHaveAttribute("data-hint-to", "b5");
+		expect(answers).toEqual([
+			expect.objectContaining({
+				solved: true,
+				grade: "hard",
+				combo: { asked: 3, slipAt: 2, slip: "hint", offLine: false },
+			}),
+		]);
+		fireEvent.click(screen.getByTestId("drill-reset"));
+		expect(board()).toHaveAttribute("data-fen", OPEN);
+		expect(board()).toHaveAttribute("data-hint-from", "");
+		expect(prompt()).toHaveTextContent("Find the best move for White");
+		expect(count()).toHaveTextContent("Move 1 of 3");
+		// From the first move again; each move keeps its first outcome.
+		toMove2();
+		tap("f1b5");
+		advance(PUZZLE_REPLY_MS);
+		tap("b5a4");
+		expect(answers).toHaveLength(1);
+		expect(screen.getByTestId("drill-verdict")).toHaveTextContent("Solved");
+		expect(screen.getByTestId("drill-grade")).toHaveAttribute(
+			"data-grade",
+			"hard",
+		);
+	});
+
+	test("002 US6.8 combo.checks-pending: with no Combination checks yet, Solving the first move ends the Drill", () => {
+		const { answers } = setup(combo(NO_CHECKS));
+		expect(screen.queryByTestId("drill-move-count")).toBeNull();
+		tap("g1f3");
+		expect(answers).toEqual([
+			expect.objectContaining({ solved: true, grade: "good" }),
+		]);
+		expect(answers[0]?.combo).toBeUndefined();
+		expect(screen.getByTestId("drill-verdict")).toHaveTextContent("Solved");
+		advance(PUZZLE_REPLY_MS);
+		expect(board()).toHaveAttribute("data-fen", after(OPEN, "g1f3"));
+	});
+
+	test("002 US6.9 combo.after-first-move: a line that ends in mate after the 2nd move ends the Combination there", () => {
+		const { answers } = setup(combo(MATE_AT_TWO));
+		expect(count()).toHaveTextContent("Move 1 of 2");
+		tap("e3e8");
+		advance(PUZZLE_REPLY_MS);
+		tap("e2e8");
+		expect(answers).toEqual([
+			expect.objectContaining({
+				solved: true,
+				grade: "good",
+				combo: { asked: 2, slipAt: null, slip: null, offLine: false },
+			}),
+		]);
+		expect(screen.getByTestId("drill-verdict")).toHaveTextContent("Solved");
+	});
+
+	test("002 US6.10 combo.after-first-move: a first move found after a wrong Try ends the Drill with no Combination", () => {
+		const { answers } = setup(combo());
+		tap("a2a3");
+		advance(TAKE_BACK_MS);
+		tap("g1f3");
+		advance(PUZZLE_REPLY_MS);
+		expect(answers).toHaveLength(1);
+		expect(answers[0]?.combo).toBeUndefined();
+		expect(screen.getByTestId("drill-verdict")).toHaveTextContent("Not solved");
+		expect(board()).toHaveAttribute("data-fen", after(OPEN, "g1f3"));
+	});
+
+	test("002 US6.3 combo.off-line: after a right move off the line, the device engine replies, searches and judges the next move", async () => {
+		const { engine, calls } = fakeEngine({
+			analyses: [
+				{ move: "g8f6", pv: ["g8f6"], score: { cp: 30, mate: null } },
+				{ move: "d2d3", pv: ["d2d3", "f8c5"], score: { cp: 40, mate: null } },
+				{ move: "f8c5", pv: ["f8c5", "e1g1"], score: { cp: 40, mate: null } },
+			],
+		});
+		const { answers } = setup(combo(), { engine });
+		toMove2();
+		// Bc4 is right by the stored scores but not the line's Bb5.
+		tap("f1c4");
+		expect(screen.getByTestId("drill-thinking")).toHaveTextContent(
+			"Thinking...",
+		);
+		await flush();
+		expect(board()).toHaveAttribute("data-last-move", "g8f6");
+		expect(count()).toHaveTextContent("Move 3 of 3");
+		expect(screen.queryByTestId("drill-thinking")).toBeNull();
+		tap("d2d3");
+		await flush();
+		expect(answers).toEqual([
+			expect.objectContaining({
+				solved: true,
+				grade: "good",
+				combo: { asked: 3, slipAt: null, slip: null, offLine: true },
+			}),
+		]);
+		await flush();
+		expect(calls).toEqual([
+			"analyse 100000",
+			"analyse 100000",
+			"analyse 100000",
+		]);
+		const chips = screen
+			.getAllByTestId("review-move")
+			.map((c) => c.textContent);
+		expect(chips).toEqual(["Nf3", "Nc6", "Bc4", "Nf6", "d3", "Bc5", "O-O"]);
+	});
+
+	test("002 US6.3 combo.off-line: when the device engine fails off the line, the Combination ends at the Player's last right move", async () => {
+		const error = jest.spyOn(console, "error").mockImplementation(() => {});
+		const { answers } = setup(combo());
+		toMove2();
+		tap("f1c4");
+		await flush();
+		error.mockRestore();
+		expect(answers).toEqual([
+			expect.objectContaining({
+				solved: true,
+				grade: "good",
+				combo: expect.objectContaining({ offLine: true }),
+			}),
+		]);
+		expect(screen.getByTestId("drill-combo-ended")).toBeInTheDocument();
+		expect(board()).toHaveAttribute("data-last-move", "f1c4");
 	});
 });

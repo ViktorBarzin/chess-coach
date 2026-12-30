@@ -16,6 +16,7 @@ import { Route as SignedInRouteImport } from './routes/signed-in'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppFocusRouteImport } from './routes/_app/focus'
 import { Route as AppLinkRouteImport } from './routes/_app/link'
+import { Route as AppMoreRouteImport } from './routes/_app/more'
 import { Route as AppProgressRouteImport } from './routes/_app/progress'
 import { Route as AppRepertoireRouteImport } from './routes/_app/repertoire'
 import { Route as AppSessionRouteImport } from './routes/_app/session'
@@ -64,6 +65,11 @@ const AppFocusRoute = AppFocusRouteImport.update({
 const AppLinkRoute = AppLinkRouteImport.update({
   id: '/link',
   path: '/link',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppMoreRoute = AppMoreRouteImport.update({
+  id: '/more',
+  path: '/more',
   getParentRoute: () => AppRoute,
 } as any)
 const AppProgressRoute = AppProgressRouteImport.update({
@@ -149,6 +155,7 @@ export interface FileRoutesByFullPath {
   '/signed-in': typeof SignedInRoute
   '/focus': typeof AppFocusRoute
   '/link': typeof AppLinkRoute
+  '/more': typeof AppMoreRoute
   '/progress': typeof AppProgressRoute
   '/repertoire': typeof AppRepertoireRoute
   '/session': typeof AppSessionRoute
@@ -171,6 +178,7 @@ export interface FileRoutesByTo {
   '/signed-in': typeof SignedInRoute
   '/focus': typeof AppFocusRoute
   '/link': typeof AppLinkRoute
+  '/more': typeof AppMoreRoute
   '/progress': typeof AppProgressRoute
   '/repertoire': typeof AppRepertoireRoute
   '/session': typeof AppSessionRoute
@@ -196,6 +204,7 @@ export interface FileRoutesById {
   '/signed-in': typeof SignedInRoute
   '/_app/focus': typeof AppFocusRoute
   '/_app/link': typeof AppLinkRoute
+  '/_app/more': typeof AppMoreRoute
   '/_app/progress': typeof AppProgressRoute
   '/_app/repertoire': typeof AppRepertoireRoute
   '/_app/session': typeof AppSessionRoute
@@ -222,6 +231,7 @@ export interface FileRouteTypes {
     | '/signed-in'
     | '/focus'
     | '/link'
+    | '/more'
     | '/progress'
     | '/repertoire'
     | '/session'
@@ -244,6 +254,7 @@ export interface FileRouteTypes {
     | '/signed-in'
     | '/focus'
     | '/link'
+    | '/more'
     | '/progress'
     | '/repertoire'
     | '/session'
@@ -268,6 +279,7 @@ export interface FileRouteTypes {
     | '/signed-in'
     | '/_app/focus'
     | '/_app/link'
+    | '/_app/more'
     | '/_app/progress'
     | '/_app/repertoire'
     | '/_app/session'
@@ -351,6 +363,13 @@ declare module '@tanstack/react-router' {
       path: '/link'
       fullPath: '/link'
       preLoaderRoute: typeof AppLinkRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/more': {
+      id: '/_app/more'
+      path: '/more'
+      fullPath: '/more'
+      preLoaderRoute: typeof AppMoreRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/progress': {
@@ -464,6 +483,7 @@ declare module '@tanstack/react-router' {
 interface AppRouteChildren {
   AppFocusRoute: typeof AppFocusRoute
   AppLinkRoute: typeof AppLinkRoute
+  AppMoreRoute: typeof AppMoreRoute
   AppProgressRoute: typeof AppProgressRoute
   AppRepertoireRoute: typeof AppRepertoireRoute
   AppSessionRoute: typeof AppSessionRoute
@@ -476,6 +496,7 @@ interface AppRouteChildren {
 const AppRouteChildren: AppRouteChildren = {
   AppFocusRoute: AppFocusRoute,
   AppLinkRoute: AppLinkRoute,
+  AppMoreRoute: AppMoreRoute,
   AppProgressRoute: AppProgressRoute,
   AppRepertoireRoute: AppRepertoireRoute,
   AppSessionRoute: AppSessionRoute,

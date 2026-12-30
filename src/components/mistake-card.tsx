@@ -25,7 +25,7 @@ export function MistakeCard({ mistake }: { mistake: MistakeView }) {
 	const spent = formatSeconds(mistake.spentCs);
 	return (
 		<article
-			className="flex flex-col gap-3 border-t border-rule pt-5"
+			className="flex flex-col gap-3 border-t border-rule pt-5 first:border-t-0"
 			data-testid="mistake"
 			data-game={mistake.gameId}
 			data-ply={mistake.ply}

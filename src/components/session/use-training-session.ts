@@ -163,6 +163,16 @@ export function useTrainingSession() {
 	const [skipped, setSkipped] = useState<ReadonlySet<string>>(() => new Set());
 	/** Items answered in this tab, by `keyId`. */
 	const answeredHere = useRef(new Set<string>());
+	/**
+	 * Items not to pick next: skipped on this visit, or answered in this tab
+	 * while the plan has not counted that Answer yet (it is saved to the
+	 * device first), so a quick Next never shows the same item again.
+	 */
+	const closed = useCallback(
+		(skippedNow: ReadonlySet<string>): ReadonlySet<string> =>
+			new Set([...skippedNow, ...answeredHere.current]),
+		[],
+	);
 	const currentRef = useRef(current);
 	currentRef.current = current;
 	const [run, setRun] = useState<LineRun | null>(null);
@@ -181,19 +191,14 @@ export function useTrainingSession() {
 		if (currentId !== null) setSave(null);
 	}, [currentId]);
 
-	// Pick the item to play, and skip one another tab answered meanwhile.
+	// Pick the first item to play. Later picks happen on Next, from the
+	// newest plan, so a Drill another tab answered meanwhile is skipped then
+	// and never taken off the board (`session.changes-between-drills`).
 	useEffect(() => {
-		if (!playing || !sessionPlan || run) return;
-		if (current === null) {
-			const first = nextOpen(sessionPlan.items, null, skipped);
-			if (first) setCurrent(first);
-			return;
-		}
-		const item = itemAt(sessionPlan.items, current);
-		const mine = answeredHere.current.has(keyId(current));
-		if (!item || (item.answered && !mine))
-			setCurrent(nextOpen(sessionPlan.items, current, skipped));
-	}, [playing, sessionPlan, current, skipped, run]);
+		if (!playing || !sessionPlan || run || current !== null) return;
+		const first = nextOpen(sessionPlan.items, null, closed(skipped));
+		if (first) setCurrent(first);
+	}, [playing, sessionPlan, current, skipped, run, closed]);
 
 	// At the first unanswered Opening Drill item, play the lines that cover
 	// every unanswered Opening Drill item, from move 1 (US2.1).
@@ -214,13 +219,13 @@ export function useTrainingSession() {
 		if (uncovered.length > 0) setSkipped(nextSkipped);
 		const first = lines[0];
 		if (!first) {
-			setCurrent(nextOpen(sessionPlan.items, current, nextSkipped));
+			setCurrent(nextOpen(sessionPlan.items, current, closed(nextSkipped)));
 			return;
 		}
 		runs.current += 1;
 		setRun({ lines, at: 0, id: runs.current });
 		setCurrent(lineKey(sessionPlan.items, first, current));
-	}, [playing, sessionPlan, view, run, current, skipped]);
+	}, [playing, sessionPlan, view, run, current, skipped, closed]);
 
 	// Boards of the Mistake Drills coming up, fetched a few ahead.
 	const [boards, setBoards] = useState<Map<string, MistakeDrillView>>(
@@ -322,23 +327,25 @@ export function useTrainingSession() {
 			return;
 		}
 		setRun(null);
-		setCurrent((key) => nextOpen(sessionPlan.items, key, skipped));
-	}, [run, sessionPlan, skipped]);
+		setCurrent((key) => nextOpen(sessionPlan.items, key, closed(skipped)));
+	}, [run, sessionPlan, skipped, closed]);
 
 	const onNext = useCallback(() => {
 		setCurrent((key) =>
-			sessionPlan ? nextOpen(sessionPlan.items, key, skipped) : null,
+			sessionPlan ? nextOpen(sessionPlan.items, key, closed(skipped)) : null,
 		);
-	}, [sessionPlan, skipped]);
+	}, [sessionPlan, skipped, closed]);
 
 	/** Leaves an item whose board will not load, for the rest of this visit. */
 	const onSkip = useCallback(
 		(key: ItemKey) => {
 			const next = new Set(skipped).add(keyId(key));
 			setSkipped(next);
-			setCurrent(sessionPlan ? nextOpen(sessionPlan.items, key, next) : null);
+			setCurrent(
+				sessionPlan ? nextOpen(sessionPlan.items, key, closed(next)) : null,
+			);
 		},
-		[sessionPlan, skipped],
+		[sessionPlan, skipped, closed],
 	);
 
 	// A plan whose open items were all skipped is finished for this visit.
@@ -360,8 +367,27 @@ export function useTrainingSession() {
 		askMore();
 	}, [askMore]);
 
-	const item =
-		current && sessionPlan ? itemAt(sessionPlan.items, current) : null;
+	// `session.changes-between-drills`: the page shows the plan it held
+	// when the item on the board was picked, with this tab's own Answers,
+	// and takes the newest plan when the Player moves on.
+	const holdKey = current
+		? `${keyId(current)}/${run ? `${run.id}/${run.at}` : ""}`
+		: null;
+	const heldPlan = useHeld(holdKey, shownPlan);
+	const displayPlan = heldPlan && {
+		...heldPlan,
+		items: heldPlan.items.map((i) =>
+			!i.answered && answeredHere.current.has(keyId(i))
+				? { ...i, answered: true }
+				: i,
+		),
+	};
+	const item = current && heldPlan ? itemAt(heldPlan.items, current) : null;
+	const live =
+		current && item && !run ? playable(current.drillId, view, boards) : null;
+	// A Drill on the board keeps the board it started with, even when a
+	// refetch drops or changes it.
+	const drillHeld = useHeld(holdKey, live, (value) => value !== null);
 	const runLine = run ? run.lines[run.at] : undefined;
 	const currentDrill: CurrentDrill | null =
 		current && run && runLine
@@ -381,7 +407,7 @@ export function useTrainingSession() {
 				? {
 						key: current,
 						item,
-						drill: playable(current.drillId, view, boards),
+						drill: drillHeld,
 						boardFailed: boardMissing(current.drillId, missing, {
 							failed: prefetch.isError,
 							fetching: prefetch.isFetching,
@@ -394,7 +420,7 @@ export function useTrainingSession() {
 	return {
 		training,
 		view,
-		plan: shownPlan,
+		plan: displayPlan,
 		playing,
 		current: currentDrill,
 		start,
@@ -429,4 +455,27 @@ function playable(
 	}
 	// Opening Drills are played as whole lines (CurrentDrill.line), never alone.
 	return null;
+}
+
+/**
+ * `value` as it was when `key` last changed, while `key` stays the same;
+ * the live value while `key` is null. `ready` says whether a value may be
+ * held yet: until it is, the live value shows.
+ */
+export function useHeld<T>(
+	key: string | null,
+	value: T,
+	ready: (value: T) => boolean = (v) => v !== null && v !== undefined,
+): T {
+	const held = useRef<{ key: string | null; value: T; ready: boolean } | null>(
+		null,
+	);
+	if (
+		key === null ||
+		held.current === null ||
+		held.current.key !== key ||
+		!held.current.ready
+	)
+		held.current = { key, value, ready: ready(value) };
+	return held.current.value;
 }

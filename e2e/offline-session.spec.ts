@@ -68,6 +68,7 @@ test.afterAll(async () => {
 /** Set the Focus on the Focus page, as the Player picks it. */
 async function pickFocus(label: string): Promise<void> {
 	await page.goto("/focus");
+	await page.getByRole("tab", { name: "Pick your own" }).click();
 	const pick = page.getByRole("radio", { name: new RegExp(`^${label}`) });
 	await pick.click();
 	await expect(pick).toBeChecked();
@@ -175,6 +176,7 @@ test("004 US1.4 offline.shows-last-sync: with no connection the Repertoire, Prog
 
 	await page.goto("/progress");
 	await expect(page.getByTestId("rating-blitz-latest")).toBeVisible();
+	await page.getByRole("tab", { name: "Areas by week" }).click();
 	await expect(page.getByTestId("area-week-row").first()).toBeVisible();
 	await expect(page.getByTestId("last-sync")).toBeVisible();
 

@@ -77,7 +77,11 @@ import {
 	weaknessWeek,
 } from "#/server/db/schema.server";
 import type { Db, Tx } from "#/server/db.server";
-import { ratingGames } from "#/server/drills.server";
+import {
+	combinationViews,
+	ratingGames,
+	withCombination,
+} from "#/server/drills.server";
 import type { Send } from "#/server/jobs/queues.server";
 import { getSend } from "#/server/jobs/send.server";
 import { appendSetting, type SettingKey } from "#/server/log.server";
@@ -617,7 +621,8 @@ async function headSeq(tx: Tx, playerId: string): Promise<number> {
 /**
  * The Game bundles of `gameIds` as the Player sees them: the Game, its
  * Analysis state, and the flag and Mistakes of the Player's colour, each
- * Mistake with the principal variation at its ply and every move's score.
+ * Mistake with the principal variation at its ply, every move's score and
+ * its Combination checks once they exist (`mirror.combination`).
  */
 async function gameBundles(
 	tx: Tx,
@@ -701,6 +706,10 @@ async function gameBundles(
 		list.push({ uci: e.uci, cp: e.cp, mate: e.mate });
 		scores.set(key, list);
 	}
+	const combos = await combinationViews(
+		tx,
+		mistakes.map(({ m }) => m),
+	);
 	const byGame = new Map<string, GameBundle["mistakes"]>();
 	for (const { m, pv } of mistakes) {
 		const list = byGame.get(m.gameId) ?? [];
@@ -721,6 +730,7 @@ async function gameBundles(
 			ready: m.ready,
 			createdAt: m.createdAt.toISOString(),
 			moveEvals: scores.get(`${m.gameId}:${m.ply}`) ?? [],
+			...withCombination(combos.get(`${m.gameId}:${m.ply}`)),
 		});
 		byGame.set(m.gameId, list);
 	}

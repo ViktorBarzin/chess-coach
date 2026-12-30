@@ -18,6 +18,7 @@ import {
 	playMove,
 	puzzlePlayer,
 	rightMoveOf,
+	solveOnLine,
 	tapHint,
 	tapReset,
 	tapShowAnswer,
@@ -96,13 +97,10 @@ function positions(fen: string, line: readonly string[]): string[] {
 	return out;
 }
 
-/**
- * The best line a Mistake Drill plays when it ends: the stored line when it
- * starts with the move the Drill judges best, else that move alone.
- */
-function lineOf(mistake: MistakeRow): string[] {
+/** The position after the move a Mistake Drill judges best. */
+function afterBest(mistake: MistakeRow): string {
 	const best = bestMoveScore(mistake.moveEvals, mistake.colour).uci;
-	return mistake.pv[0] === best ? mistake.pv : [best];
+	return positions(mistake.fen, [best]).at(-1) ?? "";
 }
 
 /** The device's Answers to one Drill, oldest first (spec 004 device log). */
@@ -122,7 +120,7 @@ async function deviceAnswers(
 
 const TRY_AGAIN = "Not the best move. Try again.";
 
-test("002 US1.13 solve.line-on-end drill.game-context solve.no-explanations: a right move plays the best line from the start, with the Game's move and its chess.com link, and no explanation", async ({
+test("002 US1.17 review.at-end drill.game-context solve.no-explanations: the right moves end the Drill in its Review at the final position, with the Game's move and its chess.com link, no explanation, and nothing moves by itself", async ({
 	browser,
 }) => {
 	test.setTimeout(150_000);
@@ -132,22 +130,23 @@ test("002 US1.13 solve.line-on-end drill.game-context solve.no-explanations: a r
 	const id = await untilMistake(page);
 	const mistake = await mistakeOf(id);
 
-	await playMove(page, rightMoveOf(mistake));
+	// The best first move, then the stored line of a Combination if it has one.
+	await solveOnLine(page, id);
 	const verdict = page.getByTestId("drill-verdict");
 	await expect(verdict).toHaveText("Solved");
 	await expect(page.getByTestId("drill-try-message")).toHaveCount(0);
-
-	const line = lineOf(mistake);
-	await expect(page.getByTestId("drill-best-line")).toHaveAttribute(
-		"data-line",
-		line.join(" "),
+	const board = page.getByTestId("drill-board");
+	const final = (await board.getAttribute("data-fen")) ?? "";
+	expect(final).not.toBe(mistake.fen);
+	// The last move is the one on the board, highlighted in the move list.
+	const moves = page.getByTestId("review-move");
+	await expect(moves.first()).toBeVisible();
+	const current = page.locator(
+		'[data-testid="review-move"][aria-current="step"]',
 	);
-	// The line is played out on the board, to its last position.
-	await expect(page.getByTestId("drill-board")).toHaveAttribute(
-		"data-fen",
-		positions(mistake.fen, line).at(-1) ?? "",
-		{ timeout: 20_000 },
-	);
+	await expect(current).toHaveCount(1);
+	await page.waitForTimeout(3_000);
+	await expect(board).toHaveAttribute("data-fen", final);
 	await expect(page.getByTestId("drill-game-move")).toHaveAttribute(
 		"data-uci",
 		mistake.played,
@@ -161,6 +160,38 @@ test("002 US1.13 solve.line-on-end drill.game-context solve.no-explanations: a r
 	expect(text).not.toMatch(
 		/because|threat|idea|explanation|weak|plan|attack|defend/i,
 	);
+	expect(errors).toEqual([]);
+});
+
+test("002 US1.16 solve.show-answer review.at-end: Show answer at a Mistake Drill's first move plays the engine's best move, ends not Solved, and the Review opens after it", async ({
+	browser,
+}) => {
+	test.setTimeout(150_000);
+	const { page, playerId } = await newPlayer(
+		browser,
+		"showbest",
+		app.usersGroup,
+	);
+	const errors = collectErrors(page);
+	await sessionWithMistakes(page);
+	const id = await untilMistake(page);
+	const mistake = await mistakeOf(id);
+
+	await tapShowAnswer(page);
+	await expect(page.getByTestId("drill-verdict")).toHaveText("Not solved");
+	await expect(page.getByTestId("drill-board")).toHaveAttribute(
+		"data-fen",
+		afterBest(mistake),
+	);
+	await expect(page.getByTestId("review-moves")).toBeVisible();
+	await expect(page.getByTestId("answer-saved")).toBeVisible();
+	const answers = await deviceAnswers(page, playerId, id);
+	expect(answers).toHaveLength(1);
+	expect(answers[0]).toMatchObject({
+		solved: false,
+		grade: "again",
+		shown: true,
+	});
 	expect(errors).toEqual([]);
 });
 
@@ -183,7 +214,7 @@ test("002 US1.9 solve.wrong-try US1.10 solve.hint: a wrong move is taken back wi
 	await expect(page.getByTestId("drill-try-message")).toHaveText(TRY_AGAIN);
 	await expect(board).toHaveAttribute("data-fen", mistake.fen);
 	await expect(page.getByTestId("drill-verdict")).toHaveCount(0);
-	await expect(page.getByTestId("drill-best-line")).toHaveCount(0);
+	await expect(page.getByTestId("review-moves")).toHaveCount(0);
 	// The Answer is final at the wrong Try and is saved at once.
 	await expect(page.getByTestId("answer-saved")).toBeVisible();
 
@@ -197,12 +228,9 @@ test("002 US1.9 solve.wrong-try US1.10 solve.hint: a wrong move is taken back wi
 	await expect(board).toHaveAttribute("data-hint-to", mistake.best.slice(2, 4));
 
 	await playMove(page, rightMoveOf(mistake));
+	// After a wrong first Try no Combination follows (002 US6.10).
 	await expect(page.getByTestId("drill-verdict")).toHaveText("Not solved");
-	await expect(board).toHaveAttribute(
-		"data-fen",
-		positions(mistake.fen, lineOf(mistake)).at(-1) ?? "",
-		{ timeout: 20_000 },
-	);
+	await expect(board).toHaveAttribute("data-fen", afterBest(mistake));
 	const answers = await deviceAnswers(page, playerId, id);
 	expect(answers).toHaveLength(1);
 	expect(answers[0]).toMatchObject({
@@ -214,10 +242,10 @@ test("002 US1.9 solve.wrong-try US1.10 solve.hint: a wrong move is taken back wi
 	expect(errors).toEqual([]);
 });
 
-test("002 US1.11 solve.reset US1.12 solve.show-answer: Reset mid puzzle goes back to its start, and Show answer plays the solution from there, not Solved", async ({
+test("002 US1.11 solve.reset US1.16 solve.show-answer US7.7 review.continuation: Reset mid puzzle goes back to its start, Show answer goes at once to the solution's end, not Solved, and Forward there changes nothing", async ({
 	browser,
 }) => {
-	test.setTimeout(150_000);
+	test.setTimeout(400_000);
 	const { page, playerId, errors } = await puzzlePlayer(
 		browser,
 		"resetmate",
@@ -225,7 +253,11 @@ test("002 US1.11 solve.reset US1.12 solve.show-answer: Reset mid puzzle goes bac
 		null,
 	);
 	await page.getByTestId("session-start").click();
-	for (let i = 0; i < 10; i++) {
+	// Puzzles are ordered by a hash seeded per Player and day, and the
+	// Session takes a newer plan at each Next (session.changes-between-drills),
+	// so the puzzle can come at any point: answer until it is on the board.
+	for (let i = 0; i < 30; i++) {
+		if ((await page.getByTestId("session-current").count()) === 0) break;
 		if ((await currentDrill(page)).id === "p:e2eMate3") break;
 		await answerAndNext(page);
 	}
@@ -254,13 +286,18 @@ test("002 US1.11 solve.reset US1.12 solve.show-answer: Reset mid puzzle goes bac
 
 	await tapShowAnswer(page);
 	await expect(page.getByTestId("drill-verdict")).toHaveText("Not solved");
-	await expect(page.getByTestId("drill-best-line")).toHaveAttribute(
-		"data-line",
-		puzzle.moves.slice(1).join(" "),
-	);
+	// At once, with no playback (`solve.show-answer`).
 	await expect(board).toHaveAttribute("data-fen", at.at(-1) ?? "", {
-		timeout: 20_000,
+		timeout: 1_000,
 	});
+	await expect(page.getByTestId("review-move")).toHaveCount(
+		puzzle.moves.length - 1,
+	);
+	// US7.7: a puzzle has no continuation; Forward at its last move changes nothing.
+	await expect(page.getByTestId("review-forward")).toBeDisabled();
+	await page.getByTestId("review-forward").click({ force: true });
+	await expect(board).toHaveAttribute("data-fen", at.at(-1) ?? "");
+	await expect(page.getByTestId("review-divider")).toHaveCount(0);
 	await expect(page.getByTestId("answer-saved")).toBeVisible();
 	const answers = await deviceAnswers(page, playerId, "p:e2eMate3");
 	expect(answers).toHaveLength(1);
@@ -320,7 +357,7 @@ test("002 US1.15 solve.first-try answer.when-final: after a wrong first Try and 
 				"data-fen",
 				mistake.fen,
 			);
-			await playMove(page, rightMoveOf(mistake));
+			await solveOnLine(page, id);
 			await expect(page.getByTestId("drill-verdict")).toHaveText("Solved");
 			await expect(item("retry")).toHaveAttribute("data-answered", "true");
 			await next(page);

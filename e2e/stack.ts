@@ -22,10 +22,12 @@ import { migratedTestDatabase } from "@viktorbarzin/pg/testing";
 import { drizzle } from "drizzle-orm/bun-sql";
 
 import { makeGame } from "../scripts/make-chesscom-fixtures";
+import { seedCombinationPlayer } from "../scripts/seed-combination";
 import { seedOfflinePlayer } from "../scripts/seed-offline";
 import { app } from "../src/app.config";
 import type { Candidate } from "../src/domain/types";
 import * as schema from "../src/server/db/schema.server";
+import { combinationViews } from "../src/server/drills.server";
 import { importPuzzles } from "../src/server/puzzles.server";
 
 const APP_DIR = resolve(import.meta.dir, "..");
@@ -223,6 +225,24 @@ async function waitFor(url: string): Promise<void> {
 	throw new Error(`${url} never answered`);
 }
 
+/**
+ * One Game two years old for `username` on the fake chess.com, so a check
+ * of a seeded Player answers 200 and imports nothing.
+ */
+function addOldGame(username: string): Promise<Response> {
+	const old = makeGame({
+		seed: Number(BigInt(Bun.hash(`${username}:old`)) % 1_000_000n),
+		white: username,
+		black: "Rival0",
+		endTime: new Date(Date.now() - 730 * 86400_000),
+	});
+	return fetch(`${chesscomUrl}/_control/add-game`, {
+		method: "POST",
+		headers: { "content-type": "application/json" },
+		body: JSON.stringify({ username, game: old }),
+	});
+}
+
 async function listenPid(): Promise<number | null> {
 	const rows = await database.client`
 		select pid from pg_stat_activity
@@ -309,17 +329,7 @@ const control = Bun.serve({
 			// username gets one Game two years old on the fake chess.com, so a
 			// check of it answers 200 and imports nothing.
 			const username = String(body.username).toLowerCase();
-			const old = makeGame({
-				seed: Number(BigInt(Bun.hash(`${username}:old`)) % 1_000_000n),
-				white: username,
-				black: "Rival0",
-				endTime: new Date(Date.now() - 730 * 86400_000),
-			});
-			const res = await fetch(`${chesscomUrl}/_control/add-game`, {
-				method: "POST",
-				headers: { "content-type": "application/json" },
-				body: JSON.stringify({ username, game: old }),
-			});
+			const res = await addOldGame(username);
 			if (!res.ok) return new Response("add-game failed", { status: 502 });
 			const db = drizzle({ client: database.client, schema }) as never;
 			return slowJson(
@@ -330,8 +340,35 @@ const control = Bun.serve({
 					mistakesPerGame: Number(body.mistakesPerGame ?? 4),
 					focus: (body.focus as Candidate | null | undefined) ?? null,
 					answers: Number(body.answers ?? 0),
+					puzzles: body.puzzles !== false,
 				}),
 			);
+		}
+		if (pathname === "/seed-combination-player") {
+			// A Player whose Drills are copies of the Combination fixture
+			// (scripts/seed-combination.ts), with the fake chess.com set up as
+			// for /seed-offline-player: a check imports nothing.
+			const username = String(body.username).toLowerCase();
+			const res = await addOldGame(username);
+			if (!res.ok) return new Response("add-game failed", { status: 502 });
+			const db = drizzle({ client: database.client, schema }) as never;
+			return slowJson(
+				seedCombinationPlayer(db, {
+					playerId: String(body.playerId),
+					username,
+					copies: Number(body.copies ?? 4),
+					focus: (body.focus as Candidate | null | undefined) ?? null,
+				}),
+			);
+		}
+		if (pathname === "/combination") {
+			// The Combination checks the server holds for a Mistake Drill, or null.
+			const match = /^m:(.+):(\d+)$/.exec(String(body.drillId));
+			if (!match) return new Response("not a Mistake Drill", { status: 400 });
+			const [, gameId, ply] = match as unknown as [string, string, string];
+			const db = drizzle({ client: database.client, schema }) as never;
+			const views = await combinationViews(db, [{ gameId, ply: Number(ply) }]);
+			return Response.json(views.get(`${gameId}:${ply}`) ?? null);
 		}
 		if (pathname === "/new-chesscom-game") {
 			// A Game the Player just finished on chess.com, and their last check

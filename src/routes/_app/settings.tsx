@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
+import { z } from "zod";
 
 import { app } from "#/app.config";
 import { STORAGE_REFUSED } from "#/client/ready";
@@ -14,9 +15,11 @@ import {
 } from "#/components/connection";
 import { RemindersPanel } from "#/components/reminders-panel";
 import { closeReplicaStore, entryStamp, useShell } from "#/components/replica";
+import { Tabs } from "#/components/shell/tabs";
 import { signOut } from "#/components/sign-out";
 import { SignOutControl } from "#/components/sign-out-control";
 import type { TimeClass } from "#/domain/types";
+import { formatUtc } from "#/lib/format-time";
 import { queryKeys } from "#/lib/query-keys";
 import type { MeView } from "#/lib/views";
 import { getAccessStatus } from "#/server/access.functions";
@@ -31,8 +34,18 @@ import { deleteAccount, setTimeZone } from "#/server/coach.functions";
  * entries on the device and work offline (`settings.logged`); the time
  * zone, turning reminders on or off and deleting the account need the
  * server (`offline.says-needs-connection`).
+ *
+ * Three tabs keep the page one screen (002 `layout.no-scroll`): Training,
+ * Reminders, and Account (the Linked Account, this device and signing out,
+ * deleting the account). `?tab=` names the open one.
  */
+const TAB_KEYS = ["training", "reminders", "account"] as const;
+type SettingsTab = (typeof TAB_KEYS)[number];
+
+const search = z.object({ tab: z.enum(TAB_KEYS).optional().catch(undefined) });
+
 export const Route = createFileRoute("/_app/settings")({
+	validateSearch: (raw: Record<string, unknown>) => search.parse(raw),
 	component: SettingsPage,
 });
 
@@ -40,20 +53,85 @@ function SettingsPage() {
 	const me = useCurrentMe();
 	const { playerId } = useShell();
 	const { append } = useSync();
+	const { tab } = Route.useSearch();
+	const navigate = useNavigate({ from: "/settings" });
 	const stamp = () => entryStamp(playerId);
 	return (
-		<Page title="Settings">
-			<TimeZone me={me} />
-			<Targets me={me} />
-			<NewLimit me={me} />
-			<RemindersPanel
-				current={me.settings.reminderTime}
-				append={append}
-				stamp={stamp}
+		<Page title="Settings" scroll={false}>
+			<Tabs<SettingsTab>
+				label="Settings"
+				testId="settings-tabs"
+				value={tab ?? "training"}
+				onChange={(next) =>
+					void navigate({
+						search: { tab: next === "training" ? undefined : next },
+						replace: true,
+					})
+				}
+				panelClassName="flex flex-col gap-6 pt-1"
+				items={[
+					{
+						key: "training",
+						label: "Training",
+						content: (
+							<>
+								<NewLimit me={me} />
+								<Targets me={me} />
+								<TimeZone me={me} />
+							</>
+						),
+					},
+					{
+						key: "reminders",
+						label: "Reminders",
+						content: (
+							<RemindersPanel
+								current={me.settings.reminderTime}
+								append={append}
+								stamp={stamp}
+							/>
+						),
+					},
+					{
+						key: "account",
+						label: "Account",
+						content: (
+							<>
+								<LinkedAccount me={me} />
+								<ThisDevice />
+								<DeleteAccount />
+							</>
+						),
+					},
+				]}
 			/>
-			<ThisDevice />
-			<DeleteAccount />
 		</Page>
+	);
+}
+
+/** The Linked Account and the way to switch it (`link.switch-keeps-work`). */
+function LinkedAccount({ me }: { me: MeView }) {
+	return (
+		<section className="flex flex-col gap-2" data-testid="settings-account">
+			<h2 className="text-lg">chess.com account</h2>
+			{me.account ? (
+				<p className="text-sm">
+					Linked to{" "}
+					<strong data-testid="settings-linked-username">
+						{me.account.username}
+					</strong>{" "}
+					since {formatUtc(me.account.linkedAt)}.
+				</p>
+			) : (
+				<p className="text-sm text-ink-soft">No account linked yet.</p>
+			)}
+			<Link
+				to="/link"
+				className="inline-flex min-h-11 items-center self-start rounded-md border border-ink px-4 font-medium"
+			>
+				{me.account ? "Switch account" : "Link an account"}
+			</Link>
+		</section>
 	);
 }
 
@@ -331,7 +409,7 @@ function DeleteAccount() {
 		},
 	});
 	return (
-		<section className="mt-6 flex flex-col gap-3 border-t border-rule pt-6">
+		<section className="flex flex-col gap-3 border-t border-rule pt-5">
 			<h2 className="text-lg">Delete account</h2>
 			<p className="text-sm text-ink-soft">
 				Deletes your Linked Accounts, Answers, Drills, Repertoire, settings and

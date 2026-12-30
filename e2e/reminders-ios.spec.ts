@@ -16,6 +16,7 @@ test("002 US5.3 reminder.ios-install: turning reminders on in Safari explains th
 	await call("/login-as", { username: email });
 	const errors = collectErrors(page);
 	await page.goto(`/api/auth/start?return=${encodeURIComponent("/settings")}`);
+	await page.getByRole("tab", { name: "Reminders" }).click();
 
 	const toggle = page.getByTestId("reminders-toggle");
 	await expect(toggle).toHaveAttribute("aria-checked", "false");

@@ -159,6 +159,98 @@ def test_001_us3_4_queue_mistakes_before_next_game_checks_take_the_players_next_
     ]  # fmt: skip
 
 
+def test_001_us3_6_queue_combination_backlog_runs_only_when_no_other_job_is_queued_newest_first(
+    conn: Conn, sql: str
+) -> None:
+    """Combination checks of Mistakes stored before the checks existed are class 5: every other
+    class goes first, then the checks, newest Game first."""
+    add_player(conn, "p")
+    for g, days in (("old-30", 30), ("old-10", 10), ("old-20", 20)):
+        add_game(conn, g, SHORT, end_days_ago=days)
+        add_job(conn, "combination", f"{g}:1", "p", 5, created_s_ago=900)
+    add_game(conn, "bf", SHORT, end_days_ago=40)
+    add_job(conn, "game", "bf", "p", 2)
+    add_job(conn, "moves", "bf:1", "p", 2)
+    add_job(conn, "position", "8/8/8/8/8/8/8/K6k w - -", "p", 4)
+    add_game(conn, "new", SHORT, end_days_ago=0.1)
+    add_job(conn, "game", "new", "p", 0)
+
+    assert claim_order(conn, sql) == [
+        "new", "bf:1", "bf", "8/8/8/8/8/8/8/K6k w - -",
+        "old-10:1", "old-20:1", "old-30:1",
+    ]  # fmt: skip
+
+
+def test_001_us3_7_queue_combination_after_backfill_a_backfill_mistakes_checks_wait_for_every_game(
+    conn: Conn, sql: str
+) -> None:
+    """A Backfilling Player's analysed Game has a Mistake whose first-move check is done: the
+    engine takes the Player's next Game, and the Combination check waits until no Game,
+    first-move check or Repertoire position is queued."""
+    add_player(conn, "a")
+    add_game(conn, "a-10", SHORT, end_days_ago=10)
+    add_game(conn, "a-20", SHORT, end_days_ago=20)
+    add_game(conn, "a-30", SHORT, end_days_ago=30)
+    add_job(conn, "combination", "a-10:1", "a", 5, created_s_ago=600)
+    add_job(conn, "game", "a-20", "a", 2, created_s_ago=60)
+    add_job(conn, "game", "a-30", "a", 2, created_s_ago=60)
+    add_job(conn, "moves", "a-20:3", "a", 2, created_s_ago=30)
+    add_job(conn, "position", "8/8/8/8/8/8/8/K6k w - -", "a", 4)
+
+    assert claim_order(conn, sql) == [
+        "a-20:3", "a-20", "a-30", "8/8/8/8/8/8/8/K6k w - -", "a-10:1",
+    ]  # fmt: skip
+
+
+def test_001_us3_8_queue_combination_after_backfill_a_new_games_checks_run_before_any_backfill_game(
+    conn: Conn, sql: str
+) -> None:
+    """A new Game's Combination check is class 1, queued once its first-move check is done: it
+    runs next, before any Backfill Game or Backfill Mistake check."""
+    for p in ("active", "backfiller"):
+        add_player(conn, p)
+    for i in range(3):
+        add_game(conn, f"bf-{i}", SHORT, end_days_ago=10 + i)
+        add_job(conn, "game", f"bf-{i}", "backfiller", 2, created_s_ago=600)
+    add_job(conn, "moves", "bf-0:1", "backfiller", 2, created_s_ago=600)
+    add_game(conn, "new", SHORT, end_days_ago=0.1)
+    add_job(conn, "moves", "new:3", "active", 1, created_s_ago=20)
+    add_job(conn, "combination", "new:1", "active", 1, created_s_ago=10)
+
+    order = claim_order(conn, sql)
+
+    assert order[:2] == ["new:3", "new:1"]
+    assert set(order[2:]) == {"bf-0", "bf-1", "bf-2", "bf-0:1"}
+
+
+def test_001_us3_9_queue_combination_after_backfill_checks_take_player_turns_newest_game_first(
+    conn: Conn, sql: str
+) -> None:
+    """Two Players whose Backfills are done: their Combination checks alternate, one per Player
+    in turn, newest Game first within each Player; the turn is stamped as in class 2."""
+    add_player(conn, "a")
+    add_player(conn, "b")
+    for p in ("a", "b"):
+        for days in (30, 10, 20):
+            add_game(conn, f"{p}-{days}", SHORT, end_days_ago=days)
+            add_job(conn, "combination", f"{p}-{days}:1", p, 5, created_s_ago=days)
+    # Two Mistakes of one Game stay together in the Player's newest-first order.
+    add_job(conn, "combination", "a-10:3", "a", 5, created_s_ago=1)
+
+    order = claim_order(conn, sql)
+
+    assert order == [
+        "a-10:1", "b-10:1",
+        "a-10:3", "b-20:1",
+        "a-20:1", "b-30:1",
+        "a-30:1",
+    ]  # fmt: skip
+    turns = conn.execute(
+        "SELECT count(*) FROM linked_account WHERE active AND engine_turn_at IS NOT NULL"
+    ).fetchone()
+    assert turns == (2,)
+
+
 def test_queue_claim_sets_running_attempts_heartbeat_and_analysis_state(
     conn: Conn, sql: str
 ) -> None:

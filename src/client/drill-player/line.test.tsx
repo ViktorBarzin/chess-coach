@@ -403,3 +403,34 @@ test("003 US2.10 opening-drill.show-answer: Show answer after Reset on an answer
 	expect(fenNow().startsWith(AFTER_E4)).toBe(true);
 	expect(answers).toHaveLength(1);
 });
+
+test("003 US2.11 opening-drill.review: when the line ends the board stays at its last position and the Review steps through the line's moves by hand, with no continuation", () => {
+	const { done } = setup(WHITE_LINE);
+	tap("e2e4");
+	advance(OPPONENT_MOVE_MS);
+	tap("g1f3");
+	const last = fenNow();
+	expect(last.startsWith(AFTER_NF3)).toBe(true);
+	// Nothing moves by itself.
+	advance(10_000);
+	expect(fenNow()).toBe(last);
+	const chips = screen.getAllByTestId("review-move").map((c) => c.textContent);
+	expect(chips).toEqual(["e4", "e5", "Nf3"]);
+	expect(screen.queryByTestId("review-divider")).toBeNull();
+	// Back one half-move, the opponent's included.
+	click("review-back");
+	expect(fenNow().startsWith(AFTER_E5)).toBe(true);
+	click("review-back");
+	expect(fenNow().startsWith(AFTER_E4)).toBe(true);
+	// Replay: the start; Forward one half-move per tap, and no further than the line.
+	click("review-replay");
+	expect(fenNow()).toBe(START_FEN);
+	click("review-forward");
+	expect(fenNow().startsWith(AFTER_E4)).toBe(true);
+	click("review-forward");
+	click("review-forward");
+	expect(fenNow()).toBe(last);
+	expect(screen.getByTestId("review-forward")).toBeDisabled();
+	click("drill-next");
+	expect(done).toHaveBeenCalledTimes(1);
+});

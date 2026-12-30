@@ -25,6 +25,7 @@ import {
 } from "@viktorbarzin/auth/testing";
 import { migratedTestDatabase } from "@viktorbarzin/pg/testing";
 import { SQL } from "bun";
+import { Chess } from "chess.js";
 import { and, eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/bun-sql";
 import { PgDialect } from "drizzle-orm/pg-core";
@@ -53,10 +54,13 @@ import {
 	weaknessWeek,
 } from "#/server/db/schema.server";
 import type { Db } from "#/server/db.server";
+import { drain } from "../../scripts/fake-engine";
 import { deleteAccount } from "./account.server";
 import { addMistakeDrills } from "./drills.server";
 import { entryId } from "./drills.server.testing";
+import { enqueueCombinationCheck } from "./engine-queue.server";
 import {
+	LONG_GAME,
 	openTestDb,
 	recordingDeps,
 	seedPlayer,
@@ -442,6 +446,64 @@ describe.skipIf(!testDatabaseUrl)("sync.server", () => {
 		expect(entriesOf(next.pages).map((e) => e.id)).toContain(later.id);
 		expect(next.cursor).toBeGreaterThanOrEqual(cursor);
 	});
+
+	test("004 mirror.combination: a Mistake's Combination checks reach the device with its Game bundle once the engine stores them", async () => {
+		const p = await trainedPlayer();
+		const first = await pullAll(t.db, p.playerId, 0);
+		const bundleOf = (pages: PullResponse[]) => {
+			const c = changesOf(pages).find(
+				(x) => x.table === "player_game" && x.key === p.gameId,
+			);
+			if (!c || !("row" in c) || c.table !== "player_game")
+				throw new Error("no bundle");
+			return c.row;
+		};
+		// combo.checks-pending: no checks yet, no field.
+		for (const m of bundleOf(first.pages).mistakes)
+			expect("combination" in m).toBe(false);
+
+		// The Game's moves up to the Mistake and its stored move scores, as
+		// the `moves` job leaves them; the engine starts the line there.
+		await t.db
+			.update(schema.game)
+			.set({ moves: LONG_GAME })
+			.where(eq(schema.game.id, p.gameId));
+		const position = new Chess();
+		for (const move of LONG_GAME.slice(0, 10))
+			position.move({ from: move.slice(0, 2), to: move.slice(2, 4) });
+		await t.db.insert(schema.moveEval).values(
+			position.moves({ verbose: true }).map((m, i) => ({
+				gameId: p.gameId,
+				ply: 10,
+				uci: `${m.from}${m.to}${m.promotion ?? ""}`,
+				cp: i === 0 ? 50 : 0,
+				mate: null,
+				nodes: 1,
+			})),
+		);
+		await enqueueCombinationCheck(t.db, {
+			gameId: p.gameId,
+			ply: 10,
+			playerId: p.playerId,
+			priority: 5,
+		});
+		expect(await drain(t.database.client)).toBe(1);
+
+		const next = await pullAll(t.db, p.playerId, first.cursor);
+		const [m10, m12] = bundleOf(next.pages).mistakes;
+		expect(m12 && "combination" in m12).toBe(false);
+		const combo = m10?.combination;
+		if (!combo) throw new Error("no Combination on the pulled Mistake");
+		expect(combo.length as number).toBe(combo.steps.length + 1);
+		expect(combo.steps.map((s) => s.step as number)).toEqual(
+			[2, 3].slice(0, combo.length - 1),
+		);
+		for (const st of combo.steps) {
+			const ucis = st.moveEvals.map((e) => e.uci);
+			expect(ucis).toEqual([...ucis].sort());
+			expect(ucis).toContain(st.lineMove);
+		}
+	}, 60_000);
 
 	test("004 mirror.incremental: a row committed late under a lower seq than one already pulled still reaches the device (the watermark)", async () => {
 		const p = await trainedPlayer();

@@ -24,6 +24,7 @@ import {
 	addUser,
 	call,
 	currentDrill,
+	endDrill,
 	FIXTURE_PUZZLES,
 	freshEmail,
 	playerTurn,
@@ -56,6 +57,8 @@ export async function offlinePlayer(
 		mistakesPerGame?: number;
 		focus?: Candidate | null;
 		answers?: number;
+		/** False leaves the shared puzzle table alone (see seed-offline.ts). */
+		puzzles?: boolean;
 	} = {},
 ): Promise<OfflinePlayer> {
 	const email = freshEmail(name);
@@ -68,6 +71,7 @@ export async function offlinePlayer(
 		mistakesPerGame: o.mistakesPerGame ?? 4,
 		focus: o.focus ?? null,
 		answers: o.answers ?? 300,
+		puzzles: o.puzzles ?? true,
 	})) as SeededOfflinePlayer;
 	return { email, playerId, username, seeded };
 }
@@ -231,6 +235,14 @@ export function deviceLog(
 /** The Game ids the device holds (`games` store). */
 export function deviceGameIds(page: Page, playerId: string): Promise<string[]> {
 	return readStore<string>(page, playerId, "games", true);
+}
+
+/** The keys of the Drills on the device (spec 004 `drills` store). */
+export function deviceDrillKeys(
+	page: Page,
+	playerId: string,
+): Promise<string[]> {
+	return readStore<string>(page, playerId, "drills", true);
 }
 
 /** The server's log_entry rows of a Player. */
@@ -428,15 +440,12 @@ export async function answerCurrent(
 				)
 				.not.toBe("");
 			if (state === "answered") break;
-			if (state === "wrong") {
-				await page.getByTestId("drill-show-answer").click();
-				break;
-			}
+			// A wrong Try, or a right first move that went on into a
+			// Combination (002 `combo.after-first-move`): Show answer ends it.
+			if (state === "wrong" || kind === "mistake") break;
 		}
 	}
-	await expect(verdict.or(stop)).toBeVisible({ timeout: ENGINE_MS });
-	if (await stop.isVisible()) await stop.click();
-	await expect(verdict).toBeVisible();
+	await endDrill(page);
 	return { id, kind };
 }
 

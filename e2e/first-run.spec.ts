@@ -10,7 +10,9 @@ import {
 	importPuzzles,
 	linkFromHome,
 	newPlayer,
+	playerTurn,
 } from "./fixtures";
+import { deviceDrillKeys } from "./offline";
 
 test.use({ viewport: { width: 390, height: 844 } });
 
@@ -76,11 +78,11 @@ test("002 US4.1 firstrun.puzzle-session: before any Game is Analysed, the Backfi
 	expect(errors).toEqual([]);
 });
 
-test("002 US4.2 firstrun.mistakes-join: a Game that finishes Analysis mid-Session adds its Mistake Drills after the current Drill, without a reload", async ({
+test("002 US4.2 firstrun.mistakes-join: a Game that finishes Analysis mid-Session adds its Mistake Drills after the current Drill once it ends, without a reload", async ({
 	browser,
 }) => {
 	test.setTimeout(180_000);
-	const { page } = await newPlayer(browser, "joiner", app.usersGroup);
+	const { page, playerId } = await newPlayer(browser, "joiner", app.usersGroup);
 	const errors = collectErrors(page);
 	await firstRun(page);
 	await page.getByTestId("session-start").click();
@@ -93,14 +95,25 @@ test("002 US4.2 firstrun.mistakes-join: a Game that finishes Analysis mid-Sessio
 	});
 
 	await engine(false);
+	// The device has the analysed Game.
 	await expect
-		.poll(async () => (await items(page)).some((i) => i.id.startsWith("m:")), {
-			timeout: 120_000,
-		})
+		.poll(
+			async () =>
+				(await deviceDrillKeys(page, playerId)).some((k) =>
+					String(k).includes("m:"),
+				),
+			{ timeout: 120_000 },
+		)
 		.toBe(true);
-
-	// The Drill on the board stays, and the new Mistake Drills follow it.
+	// The page's own view of the device follows its store.
+	await page.waitForTimeout(3_000);
+	// The Drill on the board stays, and so does the list, until it ends
+	// (`session.changes-between-drills`).
 	expect(await currentDrill(page)).toEqual(current);
+	await answerAndNext(page);
+
+	// Then the new Mistake Drills follow the Drill that was on the board.
+	expect((await currentDrill(page)).id).toMatch(/^m:/);
 	const plan = await items(page);
 	const at = plan.findIndex(
 		(i) => i.id === current.id && i.reason === current.reason,
@@ -108,14 +121,76 @@ test("002 US4.2 firstrun.mistakes-join: a Game that finishes Analysis mid-Sessio
 	const firstMistake = plan.findIndex((i) => i.id.startsWith("m:"));
 	expect(at).toBeGreaterThanOrEqual(0);
 	expect(firstMistake).toBe(at + 1);
-	expect(plan.slice(0, at).every((i) => i.answered)).toBe(true);
+	expect(plan.slice(0, at + 1).every((i) => i.answered)).toBe(true);
 	expect(
 		await page.evaluate(
 			() => (window as unknown as { stayed?: boolean }).stayed,
 		),
 	).toBe(true);
+	expect(errors).toEqual([]);
+});
 
+test("002 US8.6 session.changes-between-drills: while a Drill is on the board, a finished Analysis and another tab answering that Drill change neither the Drill, its moves, its count nor the list until it ends", async ({
+	browser,
+}) => {
+	test.setTimeout(240_000);
+	const { page, playerId } = await newPlayer(
+		browser,
+		"holdplan",
+		app.usersGroup,
+	);
+	const errors = collectErrors(page);
+	await firstRun(page);
+	await page.getByTestId("session-start").click();
+	const current = await currentDrill(page);
+	expect(current.id).toMatch(/^p:/);
+	const board = page.getByTestId("drill-board");
+	await playerTurn(page);
+	const fen = (await board.getAttribute("data-fen")) ?? "";
+	const plan = await items(page);
+	const count = await page.getByTestId("session-count").textContent();
+	const progress = await page
+		.getByTestId("session-progress")
+		.getAttribute("data-answered");
+
+	// A second tab on the same device answers the Drill on the board.
+	const other = await page.context().newPage();
+	await other.setViewportSize({ width: 390, height: 844 });
+	await other.goto("/session");
+	await other.getByTestId("session-start").click();
+	expect(await currentDrill(other)).toEqual(current);
+	await answerAndNext(other);
+	// The fake engine finishes a Game: Mistake Drills join the Session.
+	await engine(false);
+	await expect
+		.poll(
+			async () =>
+				(await deviceDrillKeys(page, playerId)).some((k) =>
+					String(k).includes("m:"),
+				),
+			{ timeout: 120_000 },
+		)
+		.toBe(true);
+	// The page's own view of the device follows its store.
+	await page.waitForTimeout(3_000);
+	await page.waitForTimeout(5_000);
+
+	// The first tab still shows the Drill as it was.
+	expect(await currentDrill(page)).toEqual(current);
+	await expect(board).toHaveAttribute("data-fen", fen);
+	expect(await page.getByTestId("session-count").textContent()).toBe(count);
+	await expect(page.getByTestId("session-progress")).toHaveAttribute(
+		"data-answered",
+		progress ?? "",
+	);
+	expect(await items(page)).toEqual(plan);
+	await expect(page.getByTestId("drill-verdict")).toHaveCount(0);
+
+	// Once it ends, Next takes the newest list: the Mistakes are in it.
 	await answerAndNext(page);
-	expect((await currentDrill(page)).id).toMatch(/^m:/);
+	await expect
+		.poll(async () => (await items(page)).some((i) => i.id.startsWith("m:")))
+		.toBe(true);
+	await other.close();
 	expect(errors).toEqual([]);
 });
