@@ -34,7 +34,11 @@ function ReportPage() {
 	const { gameId } = Route.useParams();
 	return (
 		<Page title="Game Report" scroll={false}>
-			{me.account ? <ReportBody key={gameId} gameId={gameId} /> : <NeedsAccount />}
+			{me.account ? (
+				<ReportBody key={gameId} gameId={gameId} />
+			) : (
+				<NeedsAccount />
+			)}
 		</Page>
 	);
 }
