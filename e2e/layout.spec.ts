@@ -180,7 +180,9 @@ test.describe("typical data", () => {
 			await page.mouse.wheel(0, 5000);
 			await page.mouse.wheel(0, 5000);
 			await expect
-				.poll(() => page.evaluate(() => window.scrollY + document.body.scrollTop))
+				.poll(() =>
+					page.evaluate(() => window.scrollY + document.body.scrollTop),
+				)
 				.toBe(0);
 		}
 	});
